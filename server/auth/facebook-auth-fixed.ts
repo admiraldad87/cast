@@ -138,76 +138,51 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
           });
         }
         
-        // Check if user exists with the same email
-        if (profile.emails && profile.emails[0]?.value) {
-          const [existingUserByEmail] = await db
-            .select()
-            .from(users)
-            .where(eq(users.email, profile.emails[0].value))
-            .limit(1);
-            
-          if (existingUserByEmail) {
-            // Link Facebook account to existing user
-            const profilePicture = profile.photos && profile.photos[0] ? profile.photos[0].value : null;
-            
-            await db
-              .update(users)
-              .set({
-                facebookId: profile.id,
-                facebookProfileUrl: profilePicture,
-                avatarUrl: existingUserByEmail.avatarUrl || profilePicture,
-                emailVerified: true // Auto-verify email for Facebook accounts
-              })
-              .where(eq(users.id, existingUserByEmail.id));
-              
-            const [updatedUser] = await db
-              .select()
-              .from(users)
-              .where(eq(users.id, existingUserByEmail.id))
-              .limit(1);
-              
-            return done(null, {
-              id: updatedUser.id,
-              username: updatedUser.username,
-              email: updatedUser.email,
-              isAdmin: updatedUser.isAdmin || false,
-              avatarUrl: updatedUser.avatarUrl,
-              emailVerified: updatedUser.emailVerified,
-              facebookId: updatedUser.facebookId,
-              facebookProfileUrl: updatedUser.facebookProfileUrl
-            });
-          }
-        }
+        // Since we removed email scope, we can't check for existing users by email
+        // Instead, we'll create a new user account with Facebook data only
+        console.log('Facebook Auth: Creating new user account from Facebook profile');
         
-        // Create a new user if they don't exist
-        // Use displayName as username if available, or use unique Facebook ID
-        let username = profile.displayName?.replace(/\s+/g, '') || '';
-        if (profile.emails && profile.emails[0]?.value) {
-          username = profile.emails[0].value.split('@')[0];
-        }
-        
-        // Make sure username is unique by adding Facebook ID
-        username = `${username}_fb${profile.id.substring(0, 6)}`;
-        
-        // Generate a random password for the new user
-        const generatedPassword = randomBytes(16).toString('hex');
-        const hashedPassword = await crypto.hash(generatedPassword);
-        
+        // Create a new user with Facebook information
         const profilePicture = profile.photos && profile.photos[0] ? profile.photos[0].value : null;
+        const displayName = profile.displayName || 'Facebook User';
+        
+        // Generate a unique username from Facebook display name
+        const baseUsername = displayName.toLowerCase().replace(/[^a-z0-9]/g, '');
+        let username = baseUsername || 'facebook_user';
+        
+        // Ensure username is unique by adding random suffix if needed
+        const existingUsernames = await db
+          .select({ username: users.username })
+          .from(users)
+          .where(sql`username LIKE ${username + '%'}`);
+          
+        if (existingUsernames.length > 0) {
+          const randomSuffix = Math.floor(Math.random() * 9999);
+          username = `${username}_${randomSuffix}`;
+        }
+        
+        // Create temporary email since we can't get real email from Facebook
+        const tempEmail = `${username}@facebook.temp`;
+        
+        // Generate a temporary password (user can reset it later)
+        const hashedPassword = await crypto.hash(randomBytes(32).toString('hex'));
         
         const [newUser] = await db
           .insert(users)
           .values({
             username,
+            email: tempEmail,
             password: hashedPassword,
-            email: profile.emails?.[0]?.value || `${username}@facebook.placeholder.com`,
             facebookId: profile.id,
             facebookProfileUrl: profilePicture,
             avatarUrl: profilePicture,
-            emailVerified: true // Auto-verify for Facebook logins
+            emailVerified: false, // Can't verify email without email scope
+            isAdmin: false
           })
           .returning();
           
+        console.log(`Facebook Auth: Created new user with username: ${username}`);
+        
         return done(null, {
           id: newUser.id,
           username: newUser.username,
@@ -229,7 +204,7 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
       clientID: process.env.FACEBOOK_APP_ID!,
       clientSecret: process.env.FACEBOOK_APP_SECRET!,
       callbackURL,
-      profileFields: ['id', 'displayName', 'email', 'photos']
+      profileFields: ['id', 'displayName', 'photos']
     }, facebookVerifyCallback));
 
     // Configure Facebook auth routes

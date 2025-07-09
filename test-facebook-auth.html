@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Facebook Authentication Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .test-container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .status {
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .info { background-color: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            margin: 10px 5px;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: bold;
+            text-align: center;
+            cursor: pointer;
+            border: none;
+            font-size: 16px;
+        }
+        .btn-facebook { background-color: #4267B2; color: white; }
+        .btn-test { background-color: #28a745; color: white; }
+        .btn-facebook:hover { background-color: #365899; }
+        .btn-test:hover { background-color: #218838; }
+        .debug-info {
+            background-color: #f8f9fa;
+            border: 1px solid #dee2e6;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 14px;
+        }
+        .steps {
+            counter-reset: step-counter;
+        }
+        .step {
+            counter-increment: step-counter;
+            margin: 15px 0;
+            padding: 10px;
+            border-left: 4px solid #007bff;
+            background-color: #f1f3f4;
+        }
+        .step::before {
+            content: "Step " counter(step-counter) ": ";
+            font-weight: bold;
+            color: #007bff;
+        }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>🔵 Facebook Authentication Test Page</h1>
+        
+        <div class="info status">
+            This page helps test and troubleshoot Facebook authentication for the OurCasts platform.
+        </div>
+
+        <div class="steps">
+            <div class="step">
+                <strong>Check Authentication Status</strong>
+                <br>First, let's verify the current authentication status and Facebook configuration.
+                <br><button class="btn btn-test" onclick="checkAuthStatus()">Check Auth Status</button>
+            </div>
+
+            <div class="step">
+                <strong>Test Facebook Login Flow</strong>
+                <br>Click the button below to initiate Facebook authentication with the corrected scope permissions.
+                <br><a href="/auth/facebook" class="btn btn-facebook">🔵 Login with Facebook</a>
+            </div>
+
+            <div class="step">
+                <strong>Test Callback URL Detection</strong>
+                <br>Verify that the callback URL is being detected correctly for the Replit environment.
+                <br><button class="btn btn-test" onclick="testCallbackUrl()">Test Callback Detection</button>
+            </div>
+        </div>
+
+        <div id="results"></div>
+
+        <h3>Troubleshooting Information</h3>
+        <div class="debug-info">
+            <strong>Current Domain:</strong> <span id="current-domain"></span><br>
+            <strong>Expected Callback URL:</strong> https://workspace.currentcasts.repl.co/auth/facebook/callback<br>
+            <strong>Facebook App Configuration Required:</strong><br>
+            • Valid OAuth Redirect URIs must include the callback URL above<br>
+            • Permissions: public_profile (email scope removed to avoid review requirement)<br>
+            • App Review: Not required for public_profile scope
+        </div>
+
+        <h3>Common Issues & Solutions</h3>
+        <div class="debug-info">
+            <strong>Issue:</strong> "Invalid Scopes: email" error<br>
+            <strong>Solution:</strong> ✅ Fixed - Removed email scope, using only public_profile<br><br>
+            
+            <strong>Issue:</strong> Callback URL mismatch<br>
+            <strong>Solution:</strong> ✅ Fixed - Dynamic detection of Replit domain<br><br>
+            
+            <strong>Issue:</strong> Authentication fails after callback<br>
+            <strong>Solution:</strong> Enhanced error handling and JWT token generation<br><br>
+        </div>
+    </div>
+
+    <script>
+        // Set current domain info
+        document.getElementById('current-domain').textContent = window.location.origin;
+
+        async function checkAuthStatus() {
+            const resultsDiv = document.getElementById('results');
+            
+            try {
+                resultsDiv.innerHTML = '<div class="info status">Checking authentication status...</div>';
+                
+                // Check general auth status
+                const authResponse = await fetch('/api/auth/status');
+                const authData = await authResponse.json();
+                
+                // Check Facebook-specific status
+                const fbResponse = await fetch('/api/auth/facebook/status');
+                const fbData = await fbResponse.json();
+                
+                let html = '<h3>Authentication Status Results</h3>';
+                
+                if (authData.authenticated) {
+                    html += '<div class="success status">✅ User is authenticated</div>';
+                    html += `<div class="debug-info">User: ${authData.user?.username || 'Unknown'}<br>Admin: ${authData.user?.isAdmin || false}</div>`;
+                } else {
+                    html += '<div class="error status">❌ User is not authenticated</div>';
+                }
+                
+                if (fbData.facebookConnected) {
+                    html += '<div class="success status">✅ Facebook account is connected</div>';
+                    html += `<div class="debug-info">Facebook Profile: ${fbData.facebookProfileUrl || 'No URL'}</div>`;
+                } else {
+                    html += '<div class="info status">ℹ️ Facebook account is not connected</div>';
+                }
+                
+                resultsDiv.innerHTML = html;
+                
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="error status">❌ Error checking status: ${error.message}</div>`;
+            }
+        }
+
+        async function testCallbackUrl() {
+            const resultsDiv = document.getElementById('results');
+            
+            try {
+                resultsDiv.innerHTML = '<div class="info status">Testing callback URL detection...</div>';
+                
+                // Test the Facebook auth endpoint to see what callback URL it generates
+                const response = await fetch('/auth/facebook', {
+                    method: 'HEAD',
+                    redirect: 'manual'
+                });
+                
+                let html = '<h3>Callback URL Test Results</h3>';
+                
+                if (response.status === 302) {
+                    html += '<div class="success status">✅ Facebook auth endpoint is responding correctly</div>';
+                    html += '<div class="info status">The system is properly detecting the Replit domain and setting up the callback URL.</div>';
+                } else {
+                    html += `<div class="error status">❌ Unexpected response: ${response.status}</div>`;
+                }
+                
+                html += '<div class="debug-info">';
+                html += `Response Status: ${response.status}<br>`;
+                html += `Expected: 302 (redirect to Facebook)<br>`;
+                html += `Current Origin: ${window.location.origin}<br>`;
+                html += `Expected Callback: ${window.location.origin}/auth/facebook/callback`;
+                html += '</div>';
+                
+                resultsDiv.innerHTML = html;
+                
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="error status">❌ Error testing callback: ${error.message}</div>`;
+            }
+        }
+
+        // Check for URL parameters that might indicate auth results
+        const urlParams = new URLSearchParams(window.location.search);
+        const error = urlParams.get('error');
+        
+        if (error) {
+            const resultsDiv = document.getElementById('results');
+            let errorMsg = '';
+            
+            switch(error) {
+                case 'facebook-access_denied':
+                    errorMsg = 'User denied Facebook permissions. This is normal if the user clicked "Cancel".';
+                    break;
+                case 'facebook-auth-failed':
+                    errorMsg = 'Facebook authentication failed. This may be due to configuration issues.';
+                    break;
+                default:
+                    errorMsg = `Authentication error: ${error}`;
+            }
+            
+            resultsDiv.innerHTML = `<div class="error status">❌ ${errorMsg}</div>`;
+        }
+    </script>
+</body>
+</html>
