@@ -108,7 +108,7 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
         console.log('Facebook Auth: Profile displayName:', profile?.displayName);
         console.log('Facebook Auth: Profile name:', profile?.name);
         console.log('Facebook Auth: Profile emails:', profile?.emails);
-        console.log('Facebook Auth: Profile location:', profile?.location);
+
         console.log('Facebook Auth: Profile photos:', profile?.photos);
         console.log('Facebook Auth: Full profile object:', JSON.stringify(profile, null, 2));
         console.log('Facebook Auth: Request object present:', !!req);
@@ -156,15 +156,15 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
     console.log('Facebook Strategy: Client ID:', process.env.FACEBOOK_APP_ID ? 'Present' : 'MISSING');
     console.log('Facebook Strategy: Client Secret:', process.env.FACEBOOK_APP_SECRET ? 'Present' : 'MISSING');
     console.log('Facebook Strategy: Callback URL:', callbackURL);
-    console.log('Facebook Strategy: Profile Fields:', ['id', 'displayName', 'name', 'emails', 'location', 'photos']);
-    console.log('Facebook Strategy: Scope:', ['public_profile', 'email', 'user_location']);
+    console.log('Facebook Strategy: Profile Fields:', ['id', 'displayName', 'name', 'emails', 'photos']);
+    console.log('Facebook Strategy: Scope:', ['public_profile']);
     
     passport.use('facebook', new FacebookStrategy({
       clientID: process.env.FACEBOOK_APP_ID!,
       clientSecret: process.env.FACEBOOK_APP_SECRET!,
       callbackURL,
-      profileFields: ['id', 'displayName', 'name', 'emails', 'location', 'photos'],
-      scope: ['public_profile', 'email', 'user_location'], // Request proper permissions
+      profileFields: ['id', 'displayName', 'name', 'emails', 'photos'],
+      scope: ['public_profile'], // Using only public_profile as email requires app review
       state: true, // Enable state parameter for CSRF protection
       enableProof: false // Disable app secret proof for simplicity
     }, facebookVerifyCallback));
@@ -264,17 +264,17 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
           clientID: process.env.FACEBOOK_APP_ID!,
           clientSecret: process.env.FACEBOOK_APP_SECRET!,
           callbackURL: dynamicCallbackUrl,
-          profileFields: ['id', 'displayName', 'name', 'emails', 'location', 'photos']
+          profileFields: ['id', 'displayName', 'name', 'emails', 'photos']
         }, facebookVerifyCallback);
         
         // Use the dynamic strategy for this request
         // Note: Removed 'email' scope as it requires Facebook app review
         // Using only basic public_profile which is automatically approved
-        console.log('✅ Facebook Auth: Using dynamic strategy with proper scope (email, location)');
+        console.log('✅ Facebook Auth: Using dynamic strategy with public_profile scope');
         console.log('🔍 FACEBOOK AUTH INITIATION DEBUG - PASSPORT AUTHENTICATE START');
         
         passport.authenticate(dynamicAuthStrategy, { 
-          scope: ['public_profile', 'email', 'user_location'] 
+          scope: ['public_profile'] 
         })(req, res, next);
       }
     });
