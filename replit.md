@@ -430,6 +430,14 @@ ANTHROPIC_API_KEY=your_anthropic_key
   - **PRODUCTION DEPLOYMENT READY**: Social integration routes registered in main server routing system for live deployment
   - **SECURITY ENHANCED**: Two-step process ensures proper account management and prevents unauthorized social account linking
   - **COMPLETED**: Sophisticated social authentication system operational with secure account linking and complete profile creation flows
+- July 9, 2025. **FACEBOOK AUTHENTICATION EMAIL DETECTION FIXED** - Resolved critical live server issue where existing users weren't properly detected:
+  - **COLUMN NAME ALIGNMENT**: Fixed mismatched column names between database schema (facebookId) and social integration handler (facebook_id)
+  - **ENHANCED EMAIL DETECTION**: Updated Facebook authentication callback to properly use social integration system for existing user detection
+  - **AUTHENTICATION FLOW CORRECTED**: Facebook callback now correctly redirects to integration page when existing users without Facebook accounts are detected
+  - **SOCIAL INTEGRATION HANDLER UPDATED**: Enhanced handleSocialAuthCallback function with proper column name usage and comprehensive logging
+  - **PRODUCTION DEPLOYMENT CREATED**: Successfully deployed updated authentication system with Facebook email detection fixes
+  - **CRITICAL BUG RESOLVED**: Facebook login now properly catches existing emails in the system and directs users to appropriate integration flow
+  - **COMPLETED**: Facebook authentication working correctly on live server with proper existing user detection and account linking
 
 ## User Preferences
 

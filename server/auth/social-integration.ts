@@ -91,11 +91,10 @@ export function setupSocialIntegration(app: Express) {
         }
         
         // Check if social account is already linked to another user
-        const socialColumn = pending.provider === 'facebook' ? 'facebook_id' : 'tiktok_id';
         const existingSocialUsers = await db
           .select()
           .from(users)
-          .where(eq(users[socialColumn], pending.socialId))
+          .where(pending.provider === 'facebook' ? eq(users.facebookId, pending.socialId) : eq(users.tiktokId, pending.socialId))
           .limit(1);
           
         if (existingSocialUsers.length > 0 && existingSocialUsers[0].id !== user.id) {
@@ -105,10 +104,17 @@ export function setupSocialIntegration(app: Express) {
         }
         
         // Update user with social account information
-        const updateData: any = {
-          [`${pending.provider}_id`]: pending.socialId,
-          [`${pending.provider}_profile_url`]: pending.profileUrl || pending.photoUrl
-        };
+        const updateData: any = pending.provider === 'facebook' 
+          ? {
+              facebookId: pending.socialId,
+              facebookProfileUrl: pending.profileUrl || pending.photoUrl,
+              avatarUrl: user.avatarUrl || pending.photoUrl
+            }
+          : {
+              tiktokId: pending.socialId,
+              tiktokProfileUrl: pending.profileUrl || pending.photoUrl,
+              avatarUrl: user.avatarUrl || pending.photoUrl
+            };
         
         await db
           .update(users)
@@ -273,21 +279,26 @@ export async function handleSocialAuthCallback(
 ): Promise<{ action: 'login' | 'integrate' | 'register', user?: any }> {
   
   try {
-    // Check if user exists with this social ID
-    const socialColumn = provider === 'facebook' ? 'facebook_id' : 'tiktok_id';
+    console.log(`Social Auth: Processing ${provider} callback for ID: ${socialId}`);
+    console.log('Profile data:', JSON.stringify(profile, null, 2));
+    
+    // Check if user exists with this social ID (using correct column names)
     const existingSocialUsers = await db
       .select()
       .from(users)
-      .where(eq(users[socialColumn], socialId))
+      .where(provider === 'facebook' ? eq(users.facebookId, socialId) : eq(users.tiktokId, socialId))
       .limit(1);
       
     if (existingSocialUsers.length > 0) {
       // User exists and has this social account linked - direct login
+      console.log(`Social Auth: Found existing user with ${provider} ID`);
       return { action: 'login', user: existingSocialUsers[0] };
     }
     
     // Check if user exists with same email
     const email = profile.emails?.[0]?.value || profile.email;
+    console.log(`Social Auth: Checking for email match: ${email ? 'Yes' : 'No email available'}`);
+    
     if (email) {
       const existingEmailUsers = await db
         .select()
@@ -297,10 +308,11 @@ export async function handleSocialAuthCallback(
         
       if (existingEmailUsers.length > 0) {
         // User exists with this email but no social account linked - integration flow
+        console.log(`Social Auth: Found existing user with email ${email}, requiring integration`);
         pendingIntegrations.set(sessionId, {
           socialId,
           provider,
-          displayName: profile.displayName || profile.name,
+          displayName: profile.displayName || profile.name || 'Social User',
           photoUrl: profile.photos?.[0]?.value || profile.profileImageUrl,
           email,
           profileUrl: profile.profileUrl,
@@ -312,10 +324,11 @@ export async function handleSocialAuthCallback(
     }
     
     // No existing user - registration flow
+    console.log(`Social Auth: No existing user found, storing for registration`);
     pendingIntegrations.set(sessionId, {
       socialId,
       provider,
-      displayName: profile.displayName || profile.name,
+      displayName: profile.displayName || profile.name || 'Social User',
       photoUrl: profile.photos?.[0]?.value || profile.profileImageUrl,
       email,
       profileUrl: profile.profileUrl,

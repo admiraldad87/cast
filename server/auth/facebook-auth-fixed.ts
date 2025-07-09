@@ -97,106 +97,34 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
     const callbackURL = detectCallbackURL();
     console.log(`Facebook Auth: Using callback URL: ${callbackURL}`);
     
-    // Define the verification callback
-    const facebookVerifyCallback = async (accessToken: string, refreshToken: string, profile: any, done: any) => {
+    // Define the verification callback using social integration system
+    const facebookVerifyCallback = async (accessToken: string, refreshToken: string, profile: any, done: any, req?: any) => {
       try {
-        console.log('Facebook authentication successful, profile:', profile);
+        console.log('Facebook Auth: Processing authentication for profile:', profile.id);
+        console.log('Facebook Auth: Profile details:', JSON.stringify({
+          id: profile.id,
+          displayName: profile.displayName,
+          photos: profile.photos
+        }, null, 2));
         
-        // Check if the user already exists by Facebook ID
-        const [existingUserByFacebookId] = await db
-          .select()
-          .from(users)
-          .where(eq(users.facebookId, profile.id))
-          .limit(1);
-          
-        if (existingUserByFacebookId) {
-          // User exists, update their Facebook information
-          const profilePicture = profile.photos && profile.photos[0] ? profile.photos[0].value : null;
-          
-          await db
-            .update(users)
-            .set({
-              facebookProfileUrl: profilePicture,
-              avatarUrl: existingUserByFacebookId.avatarUrl || profilePicture
-            })
-            .where(eq(users.id, existingUserByFacebookId.id));
-            
-          const [updatedUser] = await db
-            .select()
-            .from(users)
-            .where(eq(users.id, existingUserByFacebookId.id))
-            .limit(1);
-            
-          return done(null, {
-            id: updatedUser.id,
-            username: updatedUser.username,
-            email: updatedUser.email,
-            isAdmin: updatedUser.isAdmin || false,
-            avatarUrl: updatedUser.avatarUrl,
-            emailVerified: updatedUser.emailVerified,
-            facebookId: updatedUser.facebookId,
-            facebookProfileUrl: updatedUser.facebookProfileUrl
-          });
+        // Use the new social integration handler with proper session ID
+        const sessionId = req?.sessionID || 'temp-session';
+        const result = await handleSocialAuthCallback(profile.id, 'facebook', profile, sessionId);
+        
+        if (result.action === 'login') {
+          // User exists and has Facebook linked - direct login
+          console.log('Facebook Auth: Direct login for existing user');
+          return done(null, result.user);
+        } else {
+          // User needs integration or registration - don't authenticate yet
+          console.log(`Facebook Auth: Redirecting to ${result.action} flow`);
+          // Return false to indicate authentication should not proceed
+          return done(null, false, { action: result.action });
         }
         
-        // Since we removed email scope, we can't check for existing users by email
-        // Instead, we'll create a new user account with Facebook data only
-        console.log('Facebook Auth: Creating new user account from Facebook profile');
-        
-        // Create a new user with Facebook information
-        const profilePicture = profile.photos && profile.photos[0] ? profile.photos[0].value : null;
-        const displayName = profile.displayName || 'Facebook User';
-        
-        // Generate a unique username from Facebook display name
-        const baseUsername = displayName.toLowerCase().replace(/[^a-z0-9]/g, '');
-        let username = baseUsername || 'facebook_user';
-        
-        // Ensure username is unique by adding random suffix if needed
-        const existingUsernames = await db
-          .select({ username: users.username })
-          .from(users)
-          .where(sql`username LIKE ${username + '%'}`);
-          
-        if (existingUsernames.length > 0) {
-          const randomSuffix = Math.floor(Math.random() * 9999);
-          username = `${username}_${randomSuffix}`;
-        }
-        
-        // Create temporary email since we can't get real email from Facebook
-        const tempEmail = `${username}@facebook.temp`;
-        
-        // Generate a temporary password (user can reset it later)
-        const hashedPassword = await crypto.hash(randomBytes(32).toString('hex'));
-        
-        const [newUser] = await db
-          .insert(users)
-          .values({
-            username,
-            email: tempEmail,
-            password: hashedPassword,
-            facebookId: profile.id,
-            facebookProfileUrl: profilePicture,
-            avatarUrl: profilePicture,
-            emailVerified: false, // Can't verify email without email scope
-            isAdmin: false
-          })
-          .returning();
-          
-        console.log(`Facebook Auth: Created new user with username: ${username}`);
-        
-        return done(null, {
-          id: newUser.id,
-          username: newUser.username,
-          email: newUser.email,
-          isAdmin: newUser.isAdmin || false,
-          avatarUrl: newUser.avatarUrl,
-          emailVerified: newUser.emailVerified,
-          facebookId: newUser.facebookId,
-          facebookProfileUrl: newUser.facebookProfileUrl
-        });
-      } catch (err) {
-        console.error('Facebook authentication error:', err);
-        return done(err);
+      } catch (error) {
+        console.error('Facebook Auth: Error in verify callback:', error);
+        return done(error);
       }
     };
     
@@ -304,7 +232,7 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
       }
     });
 
-    // Facebook callback route - simplified approach using the default strategy
+    // Facebook callback route with integration flow support
     app.get('/auth/facebook/callback', (req, res, next) => {
       console.log('Facebook Auth: Callback received with query params:', req.query);
       
@@ -318,14 +246,34 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
         return res.redirect(`/login?error=facebook-${req.query.error}`);
       }
       
-      // Use the default configured strategy for callback processing
-      // This is simpler and more reliable than creating dynamic strategies
-      console.log('Facebook Auth: Processing callback with default strategy');
-      
-      passport.authenticate('facebook', {
-        failureRedirect: '/login?error=facebook-auth-failed',
-        successRedirect: '/', // Simplified success redirect
-        session: true
+      // Use passport authentication with custom callback handling
+      passport.authenticate('facebook', (err, user, info) => {
+        if (err) {
+          console.error('Facebook callback error:', err);
+          return res.redirect('/login?error=facebook-auth-failed');
+        }
+        
+        if (!user) {
+          // Check if we have an action from the verification callback
+          if (info && info.action) {
+            console.log(`Facebook Auth: Redirecting to ${info.action} flow`);
+            return res.redirect('/facebook-integration');
+          }
+          
+          console.log('Facebook Auth: No user returned, redirecting to login');
+          return res.redirect('/login?error=facebook-auth-failed');
+        }
+        
+        // User authenticated successfully - log them in
+        req.logIn(user, (loginErr) => {
+          if (loginErr) {
+            console.error('Login error:', loginErr);
+            return res.redirect('/login?error=login-failed');
+          }
+          
+          console.log('Facebook Auth: User logged in successfully');
+          return res.redirect('/');
+        });
       })(req, res, next);
     });
 
