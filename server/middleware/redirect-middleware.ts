@@ -21,6 +21,11 @@ export const redirectMiddleware = async (req: Request, res: Response, next: Next
       return next();
     }
 
+    // Prevent redirect loops by checking if we've already processed a redirect in this request
+    if (req.headers['x-redirect-processed']) {
+      return next();
+    }
+
     // Check for active redirects for this path
     const redirect = await db.select()
       .from(redirects)
@@ -30,6 +35,15 @@ export const redirectMiddleware = async (req: Request, res: Response, next: Next
 
     if (redirect.length > 0) {
       const redirectRule = redirect[0];
+      
+      // Prevent self-redirects (from and to are the same)
+      if (redirectRule.fromPath === redirectRule.toPath) {
+        console.warn(`⚠️ Self-redirect detected and skipped: ${redirectRule.fromPath} → ${redirectRule.toPath}`);
+        return next();
+      }
+
+      // Mark this request as having been processed for redirects
+      req.headers['x-redirect-processed'] = 'true';
       
       // Increment click count
       await db.update(redirects)
