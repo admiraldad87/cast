@@ -15,6 +15,7 @@ import { eq, sql } from 'drizzle-orm';
 import { crypto } from '../auth';
 import { setupFacebookDiagnostics } from './facebook-diagnostic';
 import { setupFacebookUrlDebug } from './facebook-debug-url';
+import { handleSocialAuthCallback } from './social-integration.js';
 
 // Extend SessionData to include our redirect URL and callback URL
 declare module 'express-session' {

@@ -54,6 +54,7 @@ import adminDashboardRoutes from "./routes/admin-dashboard-comprehensive";
 // Removed problematic import - will load dynamically
 import { faqs, insertFaqSchema } from '@shared/schema';
 import { verifyToken } from './jwt-auth';
+import { setupSocialIntegration } from "./auth/social-integration.js";
 
 // Import our newly created API routes
 import popularCreeksRoutes from './routes/popular-creeks';
@@ -9616,6 +9617,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/api/weather', weatherAlertsRoutes); // Weather alerts API routes
   app.use('/api/admin/weather-alerts', weatherAlertsAdminRoutes); // Admin weather monitoring
   app.use('/api/weather-enhanced', weatherAlertsEnhancedRoutes); // Enhanced weather alerts with 120s monitoring
+  
+  // Setup social integration routes for Facebook/TikTok authentication flows
+  setupSocialIntegration(app);
   registerCreekReportsRoutes(app); // Add creek reports routes with /api prefix
   registerFollowRoutes(app); // Register follow system routes
   

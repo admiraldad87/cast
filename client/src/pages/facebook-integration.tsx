@@ -40,9 +40,9 @@ export default function FacebookIntegration() {
     },
   });
 
-  // Check if there's pending Facebook integration data
+  // Check if there's pending social integration data
   const { data: pendingIntegration } = useQuery({
-    queryKey: ['/api/auth/facebook/pending-integration'],
+    queryKey: ['/api/auth/social/pending-integration'],
     enabled: !integrationData,
   });
 
@@ -56,10 +56,10 @@ export default function FacebookIntegration() {
     }
   }, [pendingIntegration, form]);
 
-  // Mutation to verify login and integrate Facebook account
+  // Mutation to verify login and integrate social account
   const integrateMutation = useMutation({
     mutationFn: async (data: LoginForm) => {
-      const response = await fetch('/api/auth/facebook/integrate', {
+      const response = await fetch('/api/auth/social/integrate', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -67,7 +67,6 @@ export default function FacebookIntegration() {
         body: JSON.stringify({
           email: data.email,
           password: data.password,
-          facebookId: integrationData?.facebookId,
         }),
       });
 
@@ -80,12 +79,12 @@ export default function FacebookIntegration() {
     },
     onSuccess: (data) => {
       toast({
-        title: 'Facebook Account Linked!',
-        description: 'Your Facebook account has been successfully linked to your OurCasts account.',
+        title: `${integrationData?.provider || 'Social'} Account Linked!`,
+        description: `Your ${integrationData?.provider || 'social'} account has been successfully linked to your OurCasts account.`,
       });
       
       // Clear pending integration data
-      queryClient.invalidateQueries({ queryKey: ['/api/auth/facebook/pending-integration'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/auth/social/pending-integration'] });
       
       // Redirect to dashboard or home
       window.location.href = '/';
@@ -102,7 +101,7 @@ export default function FacebookIntegration() {
   // Cancel integration
   const cancelIntegration = async () => {
     try {
-      await fetch('/api/auth/facebook/cancel-integration', {
+      await fetch('/api/auth/social/cancel-integration', {
         method: 'POST',
       });
       

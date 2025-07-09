@@ -615,6 +615,7 @@ function Router() {
       <Route path="/tutorials" component={() => <PublicRoute component={UserTutorialsPage} />} />
       <Route path="/weather" component={() => <PublicRoute component={WeatherPage} />} />
       <Route path="/bass-coins" component={() => <ProtectedRoute component={BassCoinsPage} />} />
+      <Route path="/facebook-integration" component={() => <PublicRoute component={FacebookIntegration} layout={({ children }) => <>{children}</>} />} />
       
       {/* 404 fallback */}
       <Route component={NotFound} />
