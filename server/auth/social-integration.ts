@@ -340,7 +340,8 @@ export async function handleSocialAuthCallback(
         return { action: 'integrate' };
       }
     } else {
-      console.log('🚨 Social Auth: No email found in profile - cannot check for existing users');
+      console.log('🚨 Social Auth: No email found in profile - proceeding with registration flow');
+      console.log('🚨 Social Auth: This is expected for Facebook public_profile scope');
     }
     
     // No existing user - registration flow
@@ -350,13 +351,18 @@ export async function handleSocialAuthCallback(
       provider,
       displayName: profile.displayName || profile.name || 'Social User',
       photoUrl: profile.photos?.[0]?.value || profile.profileImageUrl,
-      email,
+      email: email || null, // Explicitly set to null if no email
       profileUrl: profile.profileUrl,
       timestamp: Date.now()
     };
     
     console.log('Social Auth: Storing pending registration:', JSON.stringify(pendingData, null, 2));
+    console.log('Social Auth: Setting session data for sessionId:', sessionId);
     pendingIntegrations.set(sessionId, pendingData);
+    
+    // Verify the data was stored
+    const storedData = pendingIntegrations.get(sessionId);
+    console.log('Social Auth: Verification - stored data retrieved:', !!storedData);
     
     console.log('🔍 SOCIAL AUTH HANDLER DEBUG - REGISTER END');
     return { action: 'register' };
