@@ -381,6 +381,7 @@ ANTHROPIC_API_KEY=your_anthropic_key
   - **REDIRECT LOOP CRISIS RESOLVED**: Fixed infinite redirect loops that were causing browser crashes by temporarily disabling middleware and adding comprehensive loop prevention logic
   - **REDIRECT SYSTEM FULLY OPERATIONAL**: Fixed SQL query parameter binding issues, enabling proper 301/302 redirects with accurate path matching
   - **HOMEPAGE WEATHER ALERT SIMPLIFIED**: Modified weather alert banner to show simple summary ("3 areas affected - Find out more!") instead of listing all counties
+  - **TRENDING CASTS VISUAL ENHANCEMENT**: Updated trending casts section to display actual video thumbnails instead of generic Fish icons for better visual usability
   - **COMPLETED**: Bass coins page accessible via direct URL, redirect management system operational with working custom redirects, browser crashes eliminated
 
 ## User Preferences

@@ -326,12 +326,28 @@ export default function Home() {
                         <motion.div 
                           key={cast.id}
                           whileHover={{ scale: 1.02 }}
-                          className="flex items-center gap-4 p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
+                          className="flex items-center gap-4 p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
+                          onClick={() => window.open(cast.url, '_blank')}
                         >
-                          <div className="w-16 h-16 bg-gradient-to-br from-blue-400 to-green-400 rounded-lg flex items-center justify-center">
-                            <Fish className="h-8 w-8 text-white" />
+                          <div className="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0">
+                            {cast.thumbnailUrl ? (
+                              <img 
+                                src={cast.thumbnailUrl} 
+                                alt={cast.title}
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  // Fallback to gradient with fish icon if thumbnail fails to load
+                                  const target = e.target as HTMLImageElement;
+                                  target.style.display = 'none';
+                                  target.nextElementSibling?.classList.remove('hidden');
+                                }}
+                              />
+                            ) : null}
+                            <div className={`w-full h-full bg-gradient-to-br from-blue-400 to-green-400 rounded-lg flex items-center justify-center ${cast.thumbnailUrl ? 'hidden' : ''}`}>
+                              <Fish className="h-8 w-8 text-white" />
+                            </div>
                           </div>
-                          <div className="flex-1">
+                          <div className="flex-1 min-w-0">
                             <h4 className="font-semibold text-gray-900 line-clamp-1">{cast.title}</h4>
                             <p className="text-sm text-gray-600 line-clamp-2">{cast.description}</p>
                             <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
