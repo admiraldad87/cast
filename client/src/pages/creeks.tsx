@@ -1,18 +1,43 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Card } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { SimplePagination } from '@/components/ui/pagination';
-import { HeartIcon, ChevronRightIcon, ExternalLinkIcon, AlertTriangle, AlertCircle } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
+import { 
+  HeartIcon, 
+  ChevronRightIcon, 
+  ExternalLinkIcon, 
+  AlertTriangle, 
+  AlertCircle,
+  Search,
+  MapPin,
+  Waves,
+  TrendingUp,
+  Star,
+  Filter,
+  Globe,
+  Fish,
+  Activity,
+  Droplets,
+  Wind,
+  Sun,
+  Cloud,
+  Calendar,
+  Users,
+  BarChart3,
+  Target
+} from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useCreeks, useRefreshCreekData } from '@/hooks/use-creeks';
 import { useCreekSearch, useCounties } from '@/hooks/use-creek-search';
 import { useCreekFavorite, useToggleFavorite, useBatchCreekFavorites, useCreekFavorites } from '@/hooks/use-creek-favorites';
-// Pooled weather alerts instead of per-creek API calls
+import { useUser } from '@/hooks/use-user';
 import { Link } from 'wouter';
-import { Badge } from '@/components/ui/badge';
+import { motion } from 'framer-motion';
 import FavoritedCreeks from '@/components/creeks/favorited-creeks';
 import CreekWeatherIcon from '@/components/creeks/creek-weather-icon';
 import { createCreekUrl } from '@/utils/url-helpers';
@@ -33,33 +58,33 @@ const FavoriteStatusContext = createContext<FavoriteStatusContext>({
 
 export default function CreeksPage() {
   const { toast } = useToast();
-
+  const { user, isLoggedIn } = useUser();
+  
   // Search states
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [selectedState, setSelectedState] = useState<string | undefined>(undefined);
   const [selectedCounty, setSelectedCounty] = useState<number | undefined>(undefined);
   const [currentPage, setCurrentPage] = useState(1);
+  const [activeTab, setActiveTab] = useState("explore");
   const limit = 10;
 
   // Debounce search query to avoid excessive API calls
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearchQuery(searchQuery);
-    }, 1000); // 1000ms debounce time
+    }, 1000);
 
     return () => {
       clearTimeout(timer);
     };
   }, [searchQuery]);
 
-  // User information (would normally come from an auth context)
-  const userId = 4; // This should come from your auth context
+  // User information
+  const userId = isLoggedIn && user?.id ? user.id : 4;
 
   // Data fetching
   const { data: countiesData } = useCounties(selectedState);
-  console.log('Counties data:', countiesData);
-  console.log('Selected state:', selectedState);
   const counties = countiesData?.counties || [];
 
   // Always use these hardcoded state options
@@ -90,6 +115,18 @@ export default function CreeksPage() {
 
   // Use batch favorite query instead of individual queries
   const { data: batchFavorites, isLoading: favoritesLoading } = useBatchCreekFavorites(creekIds, userId);
+
+  // Fetch stats for dashboard
+  const { data: stats } = useQuery({
+    queryKey: ['/api/stats/overview'],
+    enabled: true,
+  });
+
+  // Fetch weather alerts for hero section
+  const { data: weatherAlerts } = useQuery({
+    queryKey: ['/api/weather-enhanced/alerts'],
+    enabled: true,
+  });
 
   // Helper function to convert state names to abbreviations
   const convertStateNameToAbbrev = (stateName: string): string | null => {
@@ -260,140 +297,452 @@ export default function CreeksPage() {
 
   const totalPages = searchResults?.totalPages || 1;
 
+  if (searchLoading || creeksLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <motion.div 
+          animate={{ rotate: 360 }}
+          transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+          className="h-12 w-12 border-4 border-primary rounded-full border-t-transparent"
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-8">
-      <div className="border-b pb-8">
-        <h1 className="text-4xl font-bold">Creeks</h1>
-        <p className="text-muted-foreground mt-2 text-lg">
-          Explore, search, and favorite creek information and water levels
-        </p>
-      </div>
-
-      {/* Mobile guide for favoriting creeks */}
-      <div className="bg-muted p-4 rounded-lg mb-4 md:hidden">
-        <h3 className="font-semibold flex items-center">
-          <HeartIcon className="h-4 w-4 mr-2" />
-          How to Favorite Creeks
-        </h3>
-        <p className="text-sm mt-2 text-muted-foreground">
-          To favorite creeks for quick access:
-        </p>
-        <ol className="list-decimal ml-5 text-sm mt-1 text-muted-foreground">
-          <li>Tap the heart icon on any creek to favorite it</li>
-          <li>Favorited creeks will appear in your favorites list for quick access</li>
-          <li>Check your favorites any time for quick access to creek information</li>
-        </ol>
-      </div>
-
-      {/* Favorited Creeks Component */}
-      <div className="mb-8">
-        <FavoritedCreeks userId={userId} />
-      </div>
-
-      {/* Search and filter section */}
-      <div className="border-t pt-8 space-y-6">
-        {/* State filter buttons */}
-        <div>
-          <h3 className="text-lg font-medium mb-3">Select State</h3>
-          <div className="flex flex-wrap gap-2">
-            <Button 
-              variant={!selectedState ? "default" : "outline"}
-              size="sm"
-              onClick={() => {
-                setSelectedState(undefined);
-                setSelectedCounty(undefined);
-              }}
-            >
-              All States
-            </Button>
-            {stateOptions.map((state: any) => (
-              <Button
-                key={state.code}
-                variant={selectedState === state.code ? "default" : "outline"}
-                size="sm"
-                onClick={() => {
-                  setSelectedState(state.code);
-                  setSelectedCounty(undefined);
-                }}
+    <div className="relative w-full min-h-screen bg-gradient-to-br from-blue-50 via-white to-green-50">
+      
+      {/* Hero Section */}
+      <div className="relative">
+        {/* Background Elements */}
+        <div className="absolute inset-0 overflow-hidden">
+          <div className="absolute -top-40 -right-40 w-80 h-80 bg-blue-100 rounded-full opacity-50 blur-3xl" />
+          <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-green-100 rounded-full opacity-50 blur-3xl" />
+        </div>
+        
+        {/* Hero Content */}
+        <div className="relative px-4 py-16 md:py-24">
+          <div className="max-w-7xl mx-auto">
+            
+            {/* Weather Alert Banner */}
+            {weatherAlerts?.alerts && weatherAlerts.alerts.length > 0 && (
+              <motion.div 
+                initial={{ opacity: 0, y: -20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mb-8 bg-gradient-to-r from-orange-500 to-red-500 text-white rounded-xl p-4 shadow-lg"
               >
-                {state.name}
-              </Button>
-            ))}
-          </div>
-        </div>
-
-        {/* Search and county filter */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="md:col-span-2">
-            {selectedState && (
-              <div className="space-y-3">
-                <div className="flex justify-between items-center mb-3">
-                  <h3 className="text-lg font-medium">Select County</h3>
-                  <span className="text-sm text-muted-foreground">
-                    Showing {creeksToDisplay.length} of {searchResults?.total || 0} creeks
-                  </span>
+                <div className="flex items-center gap-3">
+                  <Cloud className="h-5 w-5" />
+                  <span className="font-semibold">Weather Alert:</span>
+                  <span>{weatherAlerts.alerts[0].event} - {weatherAlerts.alerts[0].areaDesc}</span>
+                  <Button size="sm" variant="secondary" className="ml-auto">
+                    <Link href="/weather">View Details</Link>
+                  </Button>
                 </div>
-                <Select
-                  value={selectedCounty?.toString() || 'all'}
-                  onValueChange={(value) => setSelectedCounty(value !== 'all' ? parseInt(value) : undefined)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="All Counties" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Counties</SelectItem>
-                    {counties?.map((county: any) => (
-                      <SelectItem key={county.id} value={county.id.toString()}>
-                        {county.countyName}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+              </motion.div>
             )}
-          </div>
-          <div>
-            <h3 className="text-lg font-medium mb-3">Search</h3>
-            <Input
-              placeholder="Search creeks by name or ID..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full"
-            />
+
+            <div className="grid lg:grid-cols-2 gap-12 items-center">
+              
+              {/* Left Column - Welcome & Stats */}
+              <motion.div 
+                initial={{ opacity: 0, x: -50 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.8 }}
+                className="space-y-8"
+              >
+                <div>
+                  <h1 className="text-5xl md:text-6xl font-bold bg-gradient-to-r from-blue-600 to-green-600 bg-clip-text text-transparent mb-4">
+                    Creek Explorer
+                  </h1>
+                  <p className="text-xl text-gray-600 leading-relaxed mb-8">
+                    Discover, monitor, and track water conditions across 755+ creeks and rivers. 
+                    Get real-time data, weather alerts, and fishing insights.
+                  </p>
+                </div>
+
+                {/* Quick Stats Grid */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <motion.div 
+                    whileHover={{ scale: 1.05 }}
+                    className="bg-white/60 backdrop-blur-sm rounded-xl p-4 text-center border border-white/20"
+                  >
+                    <Waves className="h-6 w-6 text-blue-600 mx-auto mb-2" />
+                    <div className="text-2xl font-bold text-gray-900">{stats?.totalCreeks || "755"}</div>
+                    <div className="text-sm text-gray-600">Creeks</div>
+                  </motion.div>
+                  
+                  <motion.div 
+                    whileHover={{ scale: 1.05 }}
+                    className="bg-white/60 backdrop-blur-sm rounded-xl p-4 text-center border border-white/20"
+                  >
+                    <Activity className="h-6 w-6 text-green-600 mx-auto mb-2" />
+                    <div className="text-2xl font-bold text-gray-900">Live</div>
+                    <div className="text-sm text-gray-600">Updates</div>
+                  </motion.div>
+                  
+                  <motion.div 
+                    whileHover={{ scale: 1.05 }}
+                    className="bg-white/60 backdrop-blur-sm rounded-xl p-4 text-center border border-white/20"
+                  >
+                    <Sun className="h-6 w-6 text-yellow-600 mx-auto mb-2" />
+                    <div className="text-2xl font-bold text-gray-900">{weatherAlerts?.alerts?.length || 0}</div>
+                    <div className="text-sm text-gray-600">Alerts</div>
+                  </motion.div>
+                  
+                  <motion.div 
+                    whileHover={{ scale: 1.05 }}
+                    className="bg-white/60 backdrop-blur-sm rounded-xl p-4 text-center border border-white/20"
+                  >
+                    <MapPin className="h-6 w-6 text-purple-600 mx-auto mb-2" />
+                    <div className="text-2xl font-bold text-gray-900">5</div>
+                    <div className="text-sm text-gray-600">States</div>
+                  </motion.div>
+                </div>
+              </motion.div>
+
+              {/* Right Column - Quick Actions */}
+              <motion.div 
+                initial={{ opacity: 0, x: 50 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.8, delay: 0.2 }}
+                className="space-y-6"
+              >
+                
+                {/* Quick Action Cards */}
+                <div className="grid gap-4">
+                  <Card className="bg-white/80 backdrop-blur-sm border-white/20 hover:shadow-lg transition-all duration-300">
+                    <CardContent className="p-6">
+                      <div className="flex items-center gap-4">
+                        <div className="p-3 bg-blue-100 rounded-xl">
+                          <Target className="h-6 w-6 text-blue-600" />
+                        </div>
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-gray-900">Find Perfect Conditions</h3>
+                          <p className="text-sm text-gray-600">Search by location, water levels, and fishing conditions</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="bg-white/80 backdrop-blur-sm border-white/20 hover:shadow-lg transition-all duration-300">
+                    <CardContent className="p-6">
+                      <div className="flex items-center gap-4">
+                        <div className="p-3 bg-green-100 rounded-xl">
+                          <Star className="h-6 w-6 text-green-600" />
+                        </div>
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-gray-900">Save Favorites</h3>
+                          <p className="text-sm text-gray-600">Track your go-to fishing spots and get alerts</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="bg-white/80 backdrop-blur-sm border-white/20 hover:shadow-lg transition-all duration-300">
+                    <CardContent className="p-6">
+                      <div className="flex items-center gap-4">
+                        <div className="p-3 bg-purple-100 rounded-xl">
+                          <BarChart3 className="h-6 w-6 text-purple-600" />
+                        </div>
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-gray-900">Real-Time Data</h3>
+                          <p className="text-sm text-gray-600">USGS water levels, flow rates, and fishability scores</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </motion.div>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Creek listings */}
-      <FavoriteStatusContext.Provider value={{ favorites: batchFavorites || null, isLoading: favoritesLoading }}>
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-          {creeksToDisplay.length === 0 ? (
-            <div className="text-center py-10 col-span-full">
-              <p className="text-muted-foreground">No creeks found matching your search criteria.</p>
-            </div>
-          ) : (
-            creeksToDisplay.map((creek: any) => (
-              <CreekCard 
-                key={creek.id} 
-                creek={creek} 
-                userId={userId} 
-                pooledAlerts={getAlertsForCreek(creek)}
-              />
-            ))
-          )}
-        </div>
-      </FavoriteStatusContext.Provider>
+      {/* Main Content Tabs */}
+      <div className="relative bg-white/50 backdrop-blur-sm">
+        <div className="max-w-7xl mx-auto px-4 py-8">
+          
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:grid-cols-3 mb-8">
+              <TabsTrigger value="favorites" className="flex items-center gap-2">
+                <Star className="h-4 w-4" />
+                <span className="hidden sm:inline">My Favorites</span>
+              </TabsTrigger>
+              <TabsTrigger value="explore" className="flex items-center gap-2">
+                <Search className="h-4 w-4" />
+                <span className="hidden sm:inline">Explore</span>
+              </TabsTrigger>
+              <TabsTrigger value="trending" className="flex items-center gap-2">
+                <TrendingUp className="h-4 w-4" />
+                <span className="hidden sm:inline">Trending</span>
+              </TabsTrigger>
+            </TabsList>
 
-      {/* Pagination controls */}
-      {searchResults && totalPages > 1 && (
-        <div className="flex justify-center mt-6">
-          <SimplePagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={handlePageChange}
-          />
+            {/* Favorites Tab */}
+            <TabsContent value="favorites" className="space-y-6">
+              <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="space-y-6"
+              >
+                <div className="text-center">
+                  <h2 className="text-2xl font-bold text-gray-900 mb-2">Your Favorite Creeks</h2>
+                  <p className="text-gray-600">Quick access to your saved fishing spots</p>
+                </div>
+                
+                {isLoggedIn ? (
+                  <FavoritedCreeks userId={userId} />
+                ) : (
+                  <Card className="p-8 text-center">
+                    <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2">Sign In to Save Favorites</h3>
+                    <p className="text-gray-600 mb-4">Create an account to save your favorite creeks and get personalized alerts</p>
+                    <Button>
+                      <Link href="/auth">Get Started</Link>
+                    </Button>
+                  </Card>
+                )}
+              </motion.div>
+            </TabsContent>
+
+            {/* Explore Tab */}
+            <TabsContent value="explore" className="space-y-6">
+              <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="space-y-6"
+              >
+                {/* Search and Filter Interface */}
+                <Card className="p-6">
+                  <CardHeader className="px-0 pt-0">
+                    <CardTitle className="flex items-center gap-2">
+                      <Filter className="h-5 w-5" />
+                      Find Your Perfect Creek
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="px-0 space-y-6">
+                    
+                    {/* State Selection */}
+                    <div>
+                      <h3 className="text-lg font-medium mb-3 flex items-center gap-2">
+                        <Globe className="h-4 w-4" />
+                        Select State
+                      </h3>
+                      <div className="flex flex-wrap gap-2">
+                        <Button 
+                          variant={!selectedState ? "default" : "outline"}
+                          size="sm"
+                          onClick={() => {
+                            setSelectedState(undefined);
+                            setSelectedCounty(undefined);
+                          }}
+                        >
+                          All States
+                        </Button>
+                        {stateOptions.map((state: any) => (
+                          <Button
+                            key={state.code}
+                            variant={selectedState === state.code ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => {
+                              setSelectedState(state.code);
+                              setSelectedCounty(undefined);
+                            }}
+                          >
+                            {state.name}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Search and County Filter */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <h3 className="text-lg font-medium mb-3 flex items-center gap-2">
+                          <Search className="h-4 w-4" />
+                          Search Creeks
+                        </h3>
+                        <Input
+                          placeholder="Search by name or ID..."
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          className="w-full"
+                        />
+                      </div>
+                      
+                      {selectedState && (
+                        <div>
+                          <h3 className="text-lg font-medium mb-3 flex items-center gap-2">
+                            <MapPin className="h-4 w-4" />
+                            County Filter
+                          </h3>
+                          <Select
+                            value={selectedCounty?.toString() || 'all'}
+                            onValueChange={(value) => setSelectedCounty(value !== 'all' ? parseInt(value) : undefined)}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="All Counties" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="all">All Counties</SelectItem>
+                              {counties?.map((county: any) => (
+                                <SelectItem key={county.id} value={county.id.toString()}>
+                                  {county.countyName}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      )}
+                    </div>
+                    
+                    {/* Results Summary */}
+                    <div className="flex items-center justify-between p-4 bg-blue-50 rounded-lg">
+                      <span className="text-sm font-medium text-blue-900">
+                        Found {creeksToDisplay.length} creek{creeksToDisplay.length !== 1 ? 's' : ''}
+                        {searchResults?.total && ` of ${searchResults.total} total`}
+                      </span>
+                      {searchQuery && (
+                        <Badge variant="secondary">
+                          Searching: "{searchQuery}"
+                        </Badge>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Creek Results */}
+                <FavoriteStatusContext.Provider value={{ favorites: batchFavorites || null, isLoading: favoritesLoading }}>
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                    {creeksToDisplay.length === 0 ? (
+                      <Card className="col-span-full p-8 text-center">
+                        <Waves className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                        <h3 className="text-lg font-semibold text-gray-900 mb-2">No Creeks Found</h3>
+                        <p className="text-gray-600">Try adjusting your search criteria or browse all creeks</p>
+                      </Card>
+                    ) : (
+                      creeksToDisplay.map((creek: any) => (
+                        <CreekCard 
+                          key={creek.id} 
+                          creek={creek} 
+                          userId={userId} 
+                          pooledAlerts={getAlertsForCreek(creek)}
+                        />
+                      ))
+                    )}
+                  </div>
+                </FavoriteStatusContext.Provider>
+
+                {/* Pagination */}
+                {searchResults && totalPages > 1 && (
+                  <div className="flex justify-center mt-8">
+                    <SimplePagination
+                      currentPage={currentPage}
+                      totalPages={totalPages}
+                      onPageChange={handlePageChange}
+                    />
+                  </div>
+                )}
+              </motion.div>
+            </TabsContent>
+
+            {/* Trending Tab */}
+            <TabsContent value="trending" className="space-y-6">
+              <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="space-y-6"
+              >
+                <div className="text-center">
+                  <h2 className="text-2xl font-bold text-gray-900 mb-2">Trending Creeks</h2>
+                  <p className="text-gray-600">Popular fishing spots and recent activity</p>
+                </div>
+                
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  {/* Trending Content */}
+                  <Card className="lg:col-span-2 p-6">
+                    <CardHeader className="px-0 pt-0">
+                      <CardTitle className="flex items-center gap-2">
+                        <Fish className="h-5 w-5" />
+                        Most Active This Week
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="px-0">
+                      <FavoriteStatusContext.Provider value={{ favorites: batchFavorites || null, isLoading: favoritesLoading }}>
+                        <div className="grid gap-4">
+                          {creeksToDisplay.slice(0, 6).map((creek: any) => (
+                            <CreekCard 
+                              key={creek.id} 
+                              creek={creek} 
+                              userId={userId} 
+                              pooledAlerts={getAlertsForCreek(creek)}
+                            />
+                          ))}
+                        </div>
+                      </FavoriteStatusContext.Provider>
+                    </CardContent>
+                  </Card>
+
+                  {/* Sidebar Stats */}
+                  <div className="space-y-4">
+                    <Card className="p-6">
+                      <CardHeader className="px-0 pt-0">
+                        <CardTitle className="flex items-center gap-2">
+                          <Activity className="h-5 w-5" />
+                          Activity Overview
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="px-0 space-y-4">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm text-gray-600">Active Monitoring</span>
+                          <Badge variant="secondary">755 Creeks</Badge>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm text-gray-600">Weather Alerts</span>
+                          <Badge variant={weatherAlerts?.alerts?.length > 0 ? "destructive" : "secondary"}>
+                            {weatherAlerts?.alerts?.length || 0} Active
+                          </Badge>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm text-gray-600">States Covered</span>
+                          <Badge variant="secondary">5 States</Badge>
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    <Card className="p-6">
+                      <CardHeader className="px-0 pt-0">
+                        <CardTitle>Quick Links</CardTitle>
+                      </CardHeader>
+                      <CardContent className="px-0 space-y-3">
+                        <Button className="w-full justify-start" variant="outline">
+                          <Link href="/weather" className="flex items-center gap-2">
+                            <Cloud className="h-4 w-4" />
+                            Weather Alerts
+                          </Link>
+                        </Button>
+                        <Button className="w-full justify-start" variant="outline">
+                          <Link href="/add-cast" className="flex items-center gap-2">
+                            <Fish className="h-4 w-4" />
+                            Share a Catch
+                          </Link>
+                        </Button>
+                        <Button className="w-full justify-start" variant="outline">
+                          <Link href="/creators" className="flex items-center gap-2">
+                            <Users className="h-4 w-4" />
+                            Follow Creators
+                          </Link>
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  </div>
+                </div>
+              </motion.div>
+            </TabsContent>
+          </Tabs>
         </div>
-      )}
+      </div>
     </div>
   );
 }

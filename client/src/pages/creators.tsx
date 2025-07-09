@@ -1,8 +1,33 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Link, Redirect, useParams, useLocation } from "wouter";
-import { Video, Heart, Share, Search } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { 
+  Video, 
+  Heart, 
+  Share, 
+  Search, 
+  Users,
+  TrendingUp,
+  Star,
+  Fish,
+  Play,
+  Eye,
+  MessageCircle,
+  Award,
+  Calendar,
+  MapPin,
+  Filter,
+  Globe,
+  UserPlus,
+  UserCheck,
+  Activity,
+  Target,
+  Crown,
+  Zap
+} from "lucide-react";
 import type { Creator, Cast } from "@db/schema";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -14,6 +39,7 @@ import { usePermission } from "@/hooks/use-permission";
 import { useUser } from "@/hooks/use-user";
 import type { User } from "@db/schema";
 import { CelebrationAnimation } from "@/components/celebration-animation";
+import { motion } from "framer-motion";
 
 const creatorTypes = [
   { value: "bass", label: "Bass Fishing" },
@@ -38,6 +64,7 @@ export default function CreatorsPage() {
   const [search, setSearch] = useState("");
   const [selectedType, setSelectedType] = useState<string>("all");
   const [showFollowing, setShowFollowing] = useState(false);
+  const [activeTab, setActiveTab] = useState("discover");
   const { user } = useUser();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -188,74 +215,258 @@ export default function CreatorsPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin h-8 w-8 border-4 border-primary rounded-full border-t-transparent" />
+        <motion.div 
+          animate={{ rotate: 360 }}
+          transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+          className="h-12 w-12 border-4 border-primary rounded-full border-t-transparent"
+        />
       </div>
     );
   }
 
-  return (
-    <div className="container mx-auto px-4 py-8 space-y-8">
-      {/* Header Section */}
-      <div className="space-y-6">
-        <div className="flex flex-col space-y-2">
-          <h1 className="text-4xl font-bold">Fishing Content Creators</h1>
-          <p className="text-muted-foreground text-lg">
-            Discover amazing fishing enthusiasts sharing their best catches and
-            techniques.
-          </p>
-        </div>
+  // Get stats for dashboard
+  const totalCreators = creators?.length || 0;
+  const followingCount = filteredCreators?.filter(c => c.isFollowing).length || 0;
+  const activeTodayCount = Math.floor(totalCreators * 0.7); // Simulate active creators
 
-        {/* Search and Filter Section */}
-        <div className="flex gap-4 items-center">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search creators..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
-            />
-          </div>
-          <ToggleGroup
-            type="single"
-            value={selectedType}
-            onValueChange={(value) => value && setSelectedType(value)}
-            className="flex flex-wrap gap-2"
-          >
-            {creatorTypes.map((type) => (
-              <ToggleGroupItem
-                key={type.value}
-                value={type.value}
-                className="px-3 py-2"
+  return (
+    <div className="relative w-full min-h-screen bg-gradient-to-br from-purple-50 via-white to-orange-50">
+      
+      {/* Hero Section */}
+      <div className="relative">
+        {/* Background Elements */}
+        <div className="absolute inset-0 overflow-hidden">
+          <div className="absolute -top-40 -right-40 w-80 h-80 bg-purple-100 rounded-full opacity-50 blur-3xl" />
+          <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-orange-100 rounded-full opacity-50 blur-3xl" />
+        </div>
+        
+        {/* Hero Content */}
+        <div className="relative px-4 py-16 md:py-24">
+          <div className="max-w-7xl mx-auto">
+            <div className="grid lg:grid-cols-2 gap-12 items-center">
+              
+              {/* Left Column - Welcome & Stats */}
+              <motion.div 
+                initial={{ opacity: 0, x: -50 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.8 }}
+                className="space-y-8"
               >
-                {type.label}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-          {/* Only show Following button for logged-in users with valid IDs */}
-          {user && user.id !== -1 && (
-            <Button
-              onClick={() => setShowFollowing(!showFollowing)}
-              className="px-4 py-2"
-              variant={showFollowing ? "default" : "outline"}
-            >
-              {showFollowing ? "My Followed Creators" : "All Creators"}
-            </Button>
-          )}
+                <div>
+                  <h1 className="text-5xl md:text-6xl font-bold bg-gradient-to-r from-purple-600 to-orange-600 bg-clip-text text-transparent mb-4">
+                    Creator Hub
+                  </h1>
+                  <p className="text-xl text-gray-600 leading-relaxed mb-8">
+                    Connect with passionate fishing creators sharing their expertise, catches, and adventures. 
+                    Join a community of authentic fishing enthusiasts.
+                  </p>
+                </div>
+
+                {/* Quick Stats Grid */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <motion.div 
+                    whileHover={{ scale: 1.05 }}
+                    className="bg-white/60 backdrop-blur-sm rounded-xl p-4 text-center border border-white/20"
+                  >
+                    <Users className="h-6 w-6 text-purple-600 mx-auto mb-2" />
+                    <div className="text-2xl font-bold text-gray-900">{totalCreators}</div>
+                    <div className="text-sm text-gray-600">Creators</div>
+                  </motion.div>
+                  
+                  <motion.div 
+                    whileHover={{ scale: 1.05 }}
+                    className="bg-white/60 backdrop-blur-sm rounded-xl p-4 text-center border border-white/20"
+                  >
+                    <Activity className="h-6 w-6 text-green-600 mx-auto mb-2" />
+                    <div className="text-2xl font-bold text-gray-900">{activeTodayCount}</div>
+                    <div className="text-sm text-gray-600">Active</div>
+                  </motion.div>
+                  
+                  <motion.div 
+                    whileHover={{ scale: 1.05 }}
+                    className="bg-white/60 backdrop-blur-sm rounded-xl p-4 text-center border border-white/20"
+                  >
+                    <Heart className="h-6 w-6 text-red-600 mx-auto mb-2" />
+                    <div className="text-2xl font-bold text-gray-900">{followingCount}</div>
+                    <div className="text-sm text-gray-600">Following</div>
+                  </motion.div>
+                  
+                  <motion.div 
+                    whileHover={{ scale: 1.05 }}
+                    className="bg-white/60 backdrop-blur-sm rounded-xl p-4 text-center border border-white/20"
+                  >
+                    <Video className="h-6 w-6 text-blue-600 mx-auto mb-2" />
+                    <div className="text-2xl font-bold text-gray-900">Live</div>
+                    <div className="text-sm text-gray-600">Content</div>
+                  </motion.div>
+                </div>
+              </motion.div>
+
+              {/* Right Column - Quick Actions */}
+              <motion.div 
+                initial={{ opacity: 0, x: 50 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.8, delay: 0.2 }}
+                className="space-y-6"
+              >
+                
+                {/* Quick Action Cards */}
+                <div className="grid gap-4">
+                  <Card className="bg-white/80 backdrop-blur-sm border-white/20 hover:shadow-lg transition-all duration-300">
+                    <CardContent className="p-6">
+                      <div className="flex items-center gap-4">
+                        <div className="p-3 bg-purple-100 rounded-xl">
+                          <Crown className="h-6 w-6 text-purple-600" />
+                        </div>
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-gray-900">Top Creators</h3>
+                          <p className="text-sm text-gray-600">Discover verified fishing experts and pro anglers</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="bg-white/80 backdrop-blur-sm border-white/20 hover:shadow-lg transition-all duration-300">
+                    <CardContent className="p-6">
+                      <div className="flex items-center gap-4">
+                        <div className="p-3 bg-orange-100 rounded-xl">
+                          <Fish className="h-6 w-6 text-orange-600" />
+                        </div>
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-gray-900">Fresh Content</h3>
+                          <p className="text-sm text-gray-600">Latest catches, techniques, and fishing adventures</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="bg-white/80 backdrop-blur-sm border-white/20 hover:shadow-lg transition-all duration-300">
+                    <CardContent className="p-6">
+                      <div className="flex items-center gap-4">
+                        <div className="p-3 bg-blue-100 rounded-xl">
+                          <Target className="h-6 w-6 text-blue-600" />
+                        </div>
+                        <div className="flex-1">
+                          <h3 className="font-semibold text-gray-900">Learn & Connect</h3>
+                          <p className="text-sm text-gray-600">Follow creators and get personalized content</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              </motion.div>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Creators Grid */}
-      <Masonry
-        breakpointCols={{
-          default: 3,
-          1100: 2,
-          700: 1,
-        }}
-        className="flex -ml-6"
-        columnClassName="pl-6"
-      >
-        {filteredCreators?.map((creator) => (
+      {/* Main Content Tabs */}
+      <div className="relative bg-white/50 backdrop-blur-sm">
+        <div className="max-w-7xl mx-auto px-4 py-8">
+          
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+            <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:grid-cols-3 mb-8">
+              <TabsTrigger value="discover" className="flex items-center gap-2">
+                <Globe className="h-4 w-4" />
+                <span className="hidden sm:inline">Discover</span>
+              </TabsTrigger>
+              <TabsTrigger value="following" className="flex items-center gap-2">
+                <Heart className="h-4 w-4" />
+                <span className="hidden sm:inline">Following</span>
+              </TabsTrigger>
+              <TabsTrigger value="trending" className="flex items-center gap-2">
+                <TrendingUp className="h-4 w-4" />
+                <span className="hidden sm:inline">Trending</span>
+              </TabsTrigger>
+            </TabsList>
+
+            {/* Discover Tab */}
+            <TabsContent value="discover" className="space-y-6">
+              <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="space-y-6"
+              >
+                {/* Search and Filter Interface */}
+                <Card className="p-6">
+                  <CardHeader className="px-0 pt-0">
+                    <CardTitle className="flex items-center gap-2">
+                      <Filter className="h-5 w-5" />
+                      Find Your Perfect Creator
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="px-0 space-y-6">
+                    
+                    {/* Search Bar */}
+                    <div>
+                      <h3 className="text-lg font-medium mb-3 flex items-center gap-2">
+                        <Search className="h-4 w-4" />
+                        Search Creators
+                      </h3>
+                      <div className="relative">
+                        <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          placeholder="Search by name, content, or specialty..."
+                          value={search}
+                          onChange={(e) => setSearch(e.target.value)}
+                          className="pl-9"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Creator Type Filter */}
+                    <div>
+                      <h3 className="text-lg font-medium mb-3 flex items-center gap-2">
+                        <Fish className="h-4 w-4" />
+                        Fishing Specialty
+                      </h3>
+                      <div className="flex flex-wrap gap-2">
+                        <Button 
+                          variant={selectedType === "all" ? "default" : "outline"}
+                          size="sm"
+                          onClick={() => setSelectedType("all")}
+                        >
+                          All Specialties
+                        </Button>
+                        {creatorTypes.map((type) => (
+                          <Button
+                            key={type.value}
+                            variant={selectedType === type.value ? "default" : "outline"}
+                            size="sm"
+                            onClick={() => setSelectedType(type.value)}
+                          >
+                            {type.label}
+                          </Button>
+                        ))}
+                      </div>
+                    </div>
+                    
+                    {/* Results Summary */}
+                    <div className="flex items-center justify-between p-4 bg-purple-50 rounded-lg">
+                      <span className="text-sm font-medium text-purple-900">
+                        Found {filteredCreators?.length || 0} creator{(filteredCreators?.length || 0) !== 1 ? 's' : ''}
+                      </span>
+                      {search && (
+                        <Badge variant="secondary">
+                          Searching: "{search}"
+                        </Badge>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Creator Results */}
+                {filteredCreators && filteredCreators.length > 0 ? (
+                  <Masonry
+                    breakpointCols={{
+                      default: 3,
+                      1100: 2,
+                      700: 1,
+                    }}
+                    className="flex -ml-6"
+                    columnClassName="pl-6"
+                  >
+                    {filteredCreators.map((creator) => (
           <div key={creator.id} className="relative">
             <Link href={`/creator/@${creator.creator_channel_name.replace(/\s+/g, '')}`}>
               <Card className="group mb-6 p-4 h-full transition-all hover:shadow-lg hover:scale-[1.02] bg-white border-orange-200/40 rounded-xl">
@@ -360,20 +571,22 @@ export default function CreatorsPage() {
                     {creator.followers === 1 ? "Follower" : "Followers"}
                   </div>
 
-                  {/* Debug Followers Table }
-                  <div className="mt-4 p-2 bg-muted/50 rounded-lg text-xs">
-                    <div className="font-medium mb-1">Debug: Follower Details</div>
-                    <div className="space-y-1">
-                      {creator.followersList?.map((follower, index) => (
-                        <div key={index} className="flex justify-between">
-                          <span>{follower.username}</span>
-                          <span className="text-muted-foreground">{new Date(follower.followedAt).toLocaleDateString()}</span>
-                        </div>
-                      )) || (
-                        <div className="text-muted-foreground italic">No detailed follower information available</div>
-                      )}
+                  {/* Debug Followers Table */}
+                  {false && (
+                    <div className="mt-4 p-2 bg-muted/50 rounded-lg text-xs">
+                      <div className="font-medium mb-1">Debug: Follower Details</div>
+                      <div className="space-y-1">
+                        {creator.followersList?.map((follower, index) => (
+                          <div key={index} className="flex justify-between">
+                            <span>{follower.username}</span>
+                            <span className="text-muted-foreground">{new Date(follower.followedAt).toLocaleDateString()}</span>
+                          </div>
+                        )) || (
+                          <div className="text-muted-foreground italic">No detailed follower information available</div>
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   {/* Moved Recent Casts below the statistics */}
                   {creator.casts && creator.casts.length > 0 && (
@@ -413,8 +626,206 @@ export default function CreatorsPage() {
               onComplete={() => setCelebratingCreatorId(null)}
             />
           </div>
-        ))}
-      </Masonry>
+                    ))}
+                  </Masonry>
+                ) : (
+                  <Card className="p-8 text-center">
+                    <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2">No Creators Found</h3>
+                    <p className="text-gray-600">Try adjusting your search criteria or browse all creators</p>
+                  </Card>
+                )}
+              </motion.div>
+            </TabsContent>
+
+            {/* Following Tab */}
+            <TabsContent value="following" className="space-y-6">
+              <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="space-y-6"
+              >
+                <div className="text-center">
+                  <h2 className="text-2xl font-bold text-gray-900 mb-2">Creators You Follow</h2>
+                  <p className="text-gray-600">Your personalized creator feed</p>
+                </div>
+                
+                {user && user.id !== -1 ? (
+                  <>
+                    {filteredCreators?.filter(c => c.isFollowing).length > 0 ? (
+                      <Masonry
+                        breakpointCols={{
+                          default: 3,
+                          1100: 2,
+                          700: 1,
+                        }}
+                        className="flex -ml-6"
+                        columnClassName="pl-6"
+                      >
+                        {filteredCreators?.filter(c => c.isFollowing).map((creator) => (
+                          <div key={creator.id} className="relative">
+                            <Link href={`/creator/@${creator.creator_channel_name.replace(/\s+/g, '')}`}>
+                              <Card className="group mb-6 p-4 h-full transition-all hover:shadow-lg hover:scale-[1.02] bg-white border-green-200/40 rounded-xl">
+                                <div className="flex flex-col h-full space-y-4">
+                                  <div className="flex items-start gap-4">
+                                    <Avatar className="h-16 w-16 border-2 border-background shadow-sm">
+                                      <AvatarImage src={creator.avatarUrl || undefined} />
+                                      <AvatarFallback>
+                                        {creator.creator_channel_name[0]}
+                                      </AvatarFallback>
+                                    </Avatar>
+                                    <div className="flex-1 min-w-0">
+                                      <h2 className="text-xl font-semibold truncate group-hover:text-primary transition-colors">
+                                        {creator.creator_channel_name}
+                                      </h2>
+                                      <Badge className="bg-green-100 text-green-700">Following</Badge>
+                                    </div>
+                                  </div>
+                                  <Button
+                                    onClick={(e) => {
+                                      e.preventDefault();
+                                      handleFollow(creator.id);
+                                    }}
+                                    variant="outline"
+                                    className="w-full mt-4"
+                                  >
+                                    <UserCheck className="h-4 w-4 mr-2" />
+                                    Unfollow
+                                  </Button>
+                                </div>
+                              </Card>
+                            </Link>
+                          </div>
+                        ))}
+                      </Masonry>
+                    ) : (
+                      <Card className="p-8 text-center">
+                        <Heart className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                        <h3 className="text-lg font-semibold text-gray-900 mb-2">No Following Yet</h3>
+                        <p className="text-gray-600 mb-4">Discover amazing creators and start following them</p>
+                        <Button onClick={() => setActiveTab("discover")}>
+                          Discover Creators
+                        </Button>
+                      </Card>
+                    )}
+                  </>
+                ) : (
+                  <Card className="p-8 text-center">
+                    <UserPlus className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2">Sign In to Follow Creators</h3>
+                    <p className="text-gray-600 mb-4">Create an account to follow your favorite fishing creators</p>
+                    <Button>
+                      <Link href="/auth">Get Started</Link>
+                    </Button>
+                  </Card>
+                )}
+              </motion.div>
+            </TabsContent>
+
+            {/* Trending Tab */}
+            <TabsContent value="trending" className="space-y-6">
+              <motion.div 
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="space-y-6"
+              >
+                <div className="text-center">
+                  <h2 className="text-2xl font-bold text-gray-900 mb-2">Trending Creators</h2>
+                  <p className="text-gray-600">Most popular creators this week</p>
+                </div>
+                
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  {/* Trending Content */}
+                  <Card className="lg:col-span-2 p-6">
+                    <CardHeader className="px-0 pt-0">
+                      <CardTitle className="flex items-center gap-2">
+                        <TrendingUp className="h-5 w-5" />
+                        Top Performers
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="px-0">
+                      <div className="grid gap-4">
+                        {filteredCreators?.slice(0, 6).map((creator, index) => (
+                          <Card key={creator.id} className="p-4 hover:shadow-md transition-shadow">
+                            <div className="flex items-center gap-4">
+                              <div className="flex items-center gap-3">
+                                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white font-bold ${index === 0 ? 'bg-yellow-500' : index === 1 ? 'bg-gray-400' : index === 2 ? 'bg-orange-500' : 'bg-blue-500'}`}>
+                                  {index + 1}
+                                </div>
+                                <Avatar className="h-12 w-12">
+                                  <AvatarImage src={creator.avatarUrl || undefined} />
+                                  <AvatarFallback>{creator.creator_channel_name[0]}</AvatarFallback>
+                                </Avatar>
+                              </div>
+                              <div className="flex-1">
+                                <h3 className="font-semibold">{creator.creator_channel_name}</h3>
+                                <p className="text-sm text-gray-600">{creatorStats?.[creator.id]?.totalLikes || 0} likes this week</p>
+                              </div>
+                              <div className="text-right">
+                                <Badge variant="secondary">{creator.followers || 0} followers</Badge>
+                              </div>
+                            </div>
+                          </Card>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {/* Sidebar Stats */}
+                  <div className="space-y-4">
+                    <Card className="p-6">
+                      <CardHeader className="px-0 pt-0">
+                        <CardTitle className="flex items-center gap-2">
+                          <Activity className="h-5 w-5" />
+                          Creator Stats
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="px-0 space-y-4">
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm text-gray-600">Total Creators</span>
+                          <Badge variant="secondary">{totalCreators}</Badge>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm text-gray-600">Active Today</span>
+                          <Badge variant="secondary">{activeTodayCount}</Badge>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm text-gray-600">You're Following</span>
+                          <Badge variant="secondary">{followingCount}</Badge>
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    <Card className="p-6">
+                      <CardHeader className="px-0 pt-0">
+                        <CardTitle>Quick Actions</CardTitle>
+                      </CardHeader>
+                      <CardContent className="px-0 space-y-3">
+                        <Button className="w-full justify-start" variant="outline" onClick={() => setActiveTab("discover")}>
+                          <Search className="h-4 w-4 mr-2" />
+                          Discover New Creators
+                        </Button>
+                        <Button className="w-full justify-start" variant="outline">
+                          <Link href="/add-cast" className="flex items-center">
+                            <Video className="h-4 w-4 mr-2" />
+                            Share Your Cast
+                          </Link>
+                        </Button>
+                        <Button className="w-full justify-start" variant="outline">
+                          <Link href="/creator-dashboard" className="flex items-center">
+                            <Crown className="h-4 w-4 mr-2" />
+                            Creator Dashboard
+                          </Link>
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  </div>
+                </div>
+              </motion.div>
+            </TabsContent>
+          </Tabs>
+        </div>
+      </div>
     </div>
   );
 }
