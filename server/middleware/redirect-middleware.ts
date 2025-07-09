@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { db } from '../db-fixed';
+import { db } from '../../db';
 import { redirects } from '../../shared/schema-redirects';
 import { eq, sql } from 'drizzle-orm';
 
@@ -26,19 +26,30 @@ export const redirectMiddleware = async (req: Request, res: Response, next: Next
       return next();
     }
 
-    // Check for active redirects for this path
-    const redirect = await db.select()
-      .from(redirects)
-      .where(eq(redirects.fromPath, requestPath))
-      .where(eq(redirects.isActive, true))
-      .limit(1);
+    // Check for active redirects for this path using raw SQL for debugging
+    const result = await db.execute(sql`
+      SELECT * FROM redirects 
+      WHERE from_path = ${requestPath} 
+      AND is_active = true 
+      LIMIT 1
+    `);
+    
+    console.log(`🔍 Redirect check for ${requestPath}: Found ${result.rows.length} rules`);
+    
+    // Debug: Show what we actually found
+    if (result.rows.length > 0) {
+      const row = result.rows[0];
+      console.log(`🔍 Query found rule: ${row.from_path} → ${row.to_path}`);
+    }
 
-    if (redirect.length > 0) {
-      const redirectRule = redirect[0];
+    if (result.rows.length > 0) {
+      const redirectRule = result.rows[0];
+      
+      console.log(`📋 Found redirect rule: ${redirectRule.from_path} → ${redirectRule.to_path} (${redirectRule.status_code})`);
       
       // Prevent self-redirects (from and to are the same)
-      if (redirectRule.fromPath === redirectRule.toPath) {
-        console.warn(`⚠️ Self-redirect detected and skipped: ${redirectRule.fromPath} → ${redirectRule.toPath}`);
+      if (redirectRule.from_path === redirectRule.to_path) {
+        console.warn(`⚠️ Self-redirect detected and skipped: ${redirectRule.from_path} → ${redirectRule.to_path}`);
         return next();
       }
 
@@ -54,9 +65,9 @@ export const redirectMiddleware = async (req: Request, res: Response, next: Next
         .where(eq(redirects.id, redirectRule.id));
 
       // Perform the redirect
-      console.log(`🔄 Redirecting ${requestPath} → ${redirectRule.toPath} (${redirectRule.statusCode})`);
+      console.log(`🔄 Redirecting ${requestPath} → ${redirectRule.to_path} (${redirectRule.status_code})`);
       
-      return res.redirect(redirectRule.statusCode, redirectRule.toPath);
+      return res.redirect(redirectRule.status_code, redirectRule.to_path);
     }
 
     // No redirect found, continue to next middleware

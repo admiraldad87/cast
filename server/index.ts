@@ -408,8 +408,8 @@ if (isProduction) {
       next();
     });
 
-    // Apply redirect middleware before route validation (temporarily disabled to debug loop)
-    // app.use(redirectMiddleware);
+    // Apply redirect middleware before route validation (with enhanced safety features)
+    app.use(redirectMiddleware);
 
     // Route validation middleware - validate paths before serving React app
     app.use(async (req, res, next) => {
