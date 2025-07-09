@@ -400,11 +400,14 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
         // Fall back to the default strategy if no stored URL
         console.log('Facebook Auth: No stored callback URL found, using live domain strategy');
         
-        // Create a temporary strategy with the live domain
+        // Create a temporary strategy with the current domain (development or production)
+        const detectedCallbackURL = getDynamicCallbackUrl(req);
+        console.log(`Facebook Auth: Using detected callback URL: ${detectedCallbackURL}`);
+        
         const liveDomainStrategy = new FacebookStrategy({
           clientID: process.env.FACEBOOK_APP_ID!,
           clientSecret: process.env.FACEBOOK_APP_SECRET!,
-          callbackURL: `https://ourcasts.com/auth/facebook/callback`,
+          callbackURL: detectedCallbackURL,
           profileFields: ['id', 'displayName', 'email', 'photos'],
           // Add state parameter to help with CSRF protection and debugging
           state: true,
@@ -425,7 +428,37 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
       }
     }, (req, res) => {
       // Handle successful authentication
-      console.log('Facebook authentication successful, redirecting user');
+      console.log('Facebook authentication successful, processing user login');
+      
+      if (req.user) {
+        console.log('Facebook Auth: User authenticated successfully:', req.user);
+        
+        // Generate JWT token for the authenticated user
+        const jwt = require('jsonwebtoken');
+        const JWT_SECRET = process.env.JWT_SECRET || process.env.REPL_ID || 'facebook-auth-secret';
+        
+        const token = jwt.sign(
+          { 
+            id: req.user.id, 
+            username: req.user.username,
+            isAdmin: req.user.isAdmin || false
+          },
+          JWT_SECRET,
+          { expiresIn: '24h' }
+        );
+        
+        // Set the JWT token as a cookie
+        res.cookie('token', token, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === 'production',
+          maxAge: 24 * 60 * 60 * 1000, // 24 hours
+          sameSite: 'lax'
+        });
+        
+        console.log('Facebook Auth: JWT token set, user logged in successfully');
+      } else {
+        console.error('Facebook Auth: No user object found after authentication');
+      }
       
       // Clean up the callback URL from session
       delete req.session.facebookCallbackUrl;
@@ -435,6 +468,7 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
       delete req.session.redirectUrl;
       
       // Redirect to the original URL or home page
+      console.log(`Facebook Auth: Redirecting to: ${redirectUrl}`);
       res.redirect(redirectUrl);
     });
 
