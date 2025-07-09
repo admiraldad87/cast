@@ -22,6 +22,21 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useMenu } from "@/hooks/use-menu";
 import * as LucideIcons from "lucide-react";
+import * as Fa from 'react-icons/fa';
+import * as Bi from 'react-icons/bi';
+import * as Md from 'react-icons/md';
+import * as Gi from 'react-icons/gi';
+import * as Im from 'react-icons/im';
+import * as Wi from 'react-icons/wi';
+import * as Si from 'react-icons/si';
+import * as Fi from 'react-icons/fi';
+import * as Hi from 'react-icons/hi';
+import * as Ai from 'react-icons/ai';
+import * as Bs from 'react-icons/bs';
+import * as Ri from 'react-icons/ri';
+import * as Ti from 'react-icons/ti';
+import * as Go from 'react-icons/go';
+import * as Di from 'react-icons/di';
 import * as z from "zod";
 import { 
   Dialog, 
