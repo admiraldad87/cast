@@ -58,18 +58,44 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
         return `https://${preferredDomain}/auth/facebook/callback`;
       }
       
-      // In development, try to use the request host if available
-      // This helps with different Replit environments
+      // In development, detect if we're running on Replit
+      const replSlug = process.env.REPL_SLUG?.toLowerCase();
+      const replOwner = process.env.REPL_OWNER?.toLowerCase();
+      
+      if (replSlug && replOwner) {
+        const replitDomain = `${replSlug}.${replOwner}.repl.co`;
+        console.log(`Facebook Auth: Using Replit domain: https://${replitDomain}/auth/facebook/callback`);
+        return `https://${replitDomain}/auth/facebook/callback`;
+      }
+      
+      // Fallback to request host with HTTPS
       const host = req.headers.host || req.hostname || preferredDomain;
-      const protocol = (req.headers['x-forwarded-proto'] === 'https' || req.secure) ? 'https' : 'http';
+      const protocol = 'https'; // Always use HTTPS for callback URLs
       
       console.log(`Facebook Auth: Dynamically generated callback URL for ${host} using ${protocol}`);
       return `${protocol}://${host}/auth/facebook/callback`;
     };
     
     // For initial setup we'll use the production domain, but the dynamic URL will be used during auth
-    const callbackURL = `https://${preferredDomain}/auth/facebook/callback`;
+    // In development, try to detect the current Replit domain
+    const detectCallbackURL = () => {
+      if (!isDevelopment) {
+        return `https://${preferredDomain}/auth/facebook/callback`;
+      }
+      
+      // Try to construct the Replit domain from environment variables
+      const replSlug = process.env.REPL_SLUG?.toLowerCase();
+      const replOwner = process.env.REPL_OWNER?.toLowerCase();
+      
+      if (replSlug && replOwner) {
+        return `https://${replSlug}.${replOwner}.repl.co/auth/facebook/callback`;
+      }
+      
+      // Fallback to the preferred domain
+      return `https://${preferredDomain}/auth/facebook/callback`;
+    };
     
+    const callbackURL = detectCallbackURL();
     console.log(`Facebook Auth: Using callback URL: ${callbackURL}`);
     
     // Configure Facebook strategy

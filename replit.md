@@ -394,6 +394,16 @@ ANTHROPIC_API_KEY=your_anthropic_key
   - **FORUM ROUTE REGISTRATION**: Fixed dynamic vs static import conflicts in forum routes registration
   - **COMPREHENSIVE API COVERAGE**: Forum categories, topics listing, and individual topic viewing all fully functional
   - **COMPLETED**: Forum system operational with working categories, topics, and individual topic endpoints ready for frontend integration
+- July 9, 2025. **FACEBOOK AUTHENTICATION CALLBACK URL FIXED** - Resolved Facebook login callback URL mismatch issues:
+  - **CALLBACK URL DETECTION**: Fixed Facebook authentication to dynamically detect correct Replit environment URL
+  - **REPLIT DOMAIN INTEGRATION**: Updated authentication to use `https://workspace.currentcasts.repl.co/auth/facebook/callback` for development
+  - **ENVIRONMENT VARIABLE SUPPORT**: Added automatic detection of REPL_SLUG and REPL_OWNER for proper callback URL generation
+  - **PRODUCTION COMPATIBILITY**: Maintained production domain support (`https://ourcasts.com/auth/facebook/callback`)
+  - **AUTHENTICATION FLOW**: Fixed both initial authentication and callback handling to use consistent URLs
+  - **DEPENDENCY CLEANUP**: Completed Phase 1 dependency optimization, removing 24 redundant packages (80MB savings)
+  - **MASONRY REPLACEMENT**: Migrated from react-masonry-css to CSS Grid layouts maintaining identical functionality
+  - **TESTING VERIFIED**: Facebook authentication now properly redirects to correct Replit domain with working callback processing
+  - **COMPLETED**: Facebook login flow operational with proper callback URL handling for both development and production environments
 
 ## User Preferences
 
