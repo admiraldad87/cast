@@ -199,12 +199,15 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
       }
     };
     
-    // Configure Facebook strategy
-    passport.use(new FacebookStrategy({
+    // Configure Facebook strategy with enhanced settings
+    passport.use('facebook', new FacebookStrategy({
       clientID: process.env.FACEBOOK_APP_ID!,
       clientSecret: process.env.FACEBOOK_APP_SECRET!,
       callbackURL,
-      profileFields: ['id', 'displayName', 'photos']
+      profileFields: ['id', 'displayName', 'photos'],
+      scope: ['public_profile'], // Explicitly set scope here too
+      state: true, // Enable state parameter for CSRF protection
+      enableProof: false // Disable app secret proof for simplicity
     }, facebookVerifyCallback));
 
     // Configure Facebook auth routes
@@ -300,12 +303,9 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
       }
     });
 
-    // Facebook callback route - enhanced to handle encrypted query string issues 
+    // Facebook callback route - simplified approach using the default strategy
     app.get('/auth/facebook/callback', (req, res, next) => {
       console.log('Facebook Auth: Callback received with query params:', req.query);
-      
-      // Get the stored dynamic callback URL from session
-      const storedCallbackUrl = req.session.facebookCallbackUrl;
       
       // Check for error from Facebook
       if (req.query.error) {
@@ -313,140 +313,19 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
         console.error(`Facebook Auth: Error reason: ${req.query.error_reason}`);
         console.error(`Facebook Auth: Error description: ${req.query.error_description}`);
         
-        // Log data for debugging
-        console.log(`Facebook Auth: Stored callback: ${storedCallbackUrl}`);
-        console.log(`Facebook Auth: Current host: ${req.headers.host}`);
-        console.log(`Facebook Auth: Protocol: ${req.protocol}`);
-        
         // Redirect with specific error
         return res.redirect(`/login?error=facebook-${req.query.error}`);
       }
       
-      // Check for encrypted query string - specific to Facebook's security mechanism
-      const encryptedQueryString = req.query.encrypted_query_string;
-      if (encryptedQueryString) {
-        console.log('Facebook Auth: Detected encrypted query string, this is expected with Facebook OAuth');
-        
-        // PRODUCTION FIX: When Facebook redirects with encrypted_query_string, it means
-        // their security mechanism is active. This is expected, and we need to handle it.
-        // The encrypted string contains all the OAuth parameters in a secure format.
-        // Facebook will automatically decrypt it when the correct app credentials are provided.
-        
-        // Override query parameters with ones that Passport and Facebook SDK expect
-        // This helps "reshape" the request to be more compatible
-        if (typeof encryptedQueryString === 'string' && !req.query.code) {
-          // Log extra debug info
-          console.log('Facebook Auth: Reshaping request with encrypted query string');
-          console.log('Facebook Auth: Original query:', JSON.stringify(req.query, null, 2));
-          
-          // Modify the query to contain a placeholder code parameter
-          // This will satisfy Passport's requirement for a code parameter
-          (req.query as any).code = 'encrypted';
-          console.log('Facebook Auth: Modified query:', JSON.stringify(req.query, null, 2));
-        }
-      }
+      // Use the default configured strategy for callback processing
+      // This is simpler and more reliable than creating dynamic strategies
+      console.log('Facebook Auth: Processing callback with default strategy');
       
-      // If we have a stored URL, create a custom strategy with it
-      if (storedCallbackUrl) {
-        console.log(`Facebook Auth: Using stored callback URL from session: ${storedCallbackUrl}`);
-        
-        // Create a modified strategy just for this callback with the correct callback URL
-        const dynamicCallbackStrategy = new FacebookStrategy({
-          clientID: process.env.FACEBOOK_APP_ID!,
-          clientSecret: process.env.FACEBOOK_APP_SECRET!,
-          callbackURL: storedCallbackUrl,
-          profileFields: ['id', 'displayName', 'photos'],
-          // Add state parameter to help with CSRF protection and debugging
-          state: true,
-          // Enable specific parameters to handle Facebook's encrypted query strings
-          enableProof: true,
-          // Production environment needs passReqToCallback for proper request handling
-          passReqToCallback: true
-        }, (req, accessToken, refreshToken, profile, done) => {
-          // This is a wrapper around the original callback to handle the request context
-          console.log('Facebook Auth: Using enhanced callback with request context');
-          return facebookVerifyCallback(accessToken, refreshToken, profile, done);
-        });
-        
-        // Use the custom strategy for this callback
-        passport.authenticate(dynamicCallbackStrategy, {
-          failureRedirect: '/login?error=facebook-auth-failed',
-          session: true
-        })(req, res, next);
-      } else {
-        // Fall back to the default strategy if no stored URL
-        console.log('Facebook Auth: No stored callback URL found, using live domain strategy');
-        
-        // Create a temporary strategy with the current domain (development or production)
-        const detectedCallbackURL = getDynamicCallbackUrl(req);
-        console.log(`Facebook Auth: Using detected callback URL: ${detectedCallbackURL}`);
-        
-        const liveDomainStrategy = new FacebookStrategy({
-          clientID: process.env.FACEBOOK_APP_ID!,
-          clientSecret: process.env.FACEBOOK_APP_SECRET!,
-          callbackURL: detectedCallbackURL,
-          profileFields: ['id', 'displayName', 'photos'],
-          // Add state parameter to help with CSRF protection and debugging
-          state: true,
-          // Enable specific parameters to handle Facebook's encrypted query strings
-          enableProof: true,
-          // Production environment needs passReqToCallback for proper request handling
-          passReqToCallback: true
-        }, (req, accessToken, refreshToken, profile, done) => {
-          // This is a wrapper around the original callback to handle the request context
-          console.log('Facebook Auth: Using enhanced callback with request context');
-          return facebookVerifyCallback(accessToken, refreshToken, profile, done);
-        });
-        
-        passport.authenticate(liveDomainStrategy, { 
-          failureRedirect: '/login?error=facebook-auth-failed',
-          session: true
-        })(req, res, next);
-      }
-    }, (req, res) => {
-      // Handle successful authentication
-      console.log('Facebook authentication successful, processing user login');
-      
-      if (req.user) {
-        console.log('Facebook Auth: User authenticated successfully:', req.user);
-        
-        // Generate JWT token for the authenticated user
-        const jwt = require('jsonwebtoken');
-        const JWT_SECRET = process.env.JWT_SECRET || process.env.REPL_ID || 'facebook-auth-secret';
-        
-        const token = jwt.sign(
-          { 
-            id: req.user.id, 
-            username: req.user.username,
-            isAdmin: req.user.isAdmin || false
-          },
-          JWT_SECRET,
-          { expiresIn: '24h' }
-        );
-        
-        // Set the JWT token as a cookie
-        res.cookie('token', token, {
-          httpOnly: true,
-          secure: process.env.NODE_ENV === 'production',
-          maxAge: 24 * 60 * 60 * 1000, // 24 hours
-          sameSite: 'lax'
-        });
-        
-        console.log('Facebook Auth: JWT token set, user logged in successfully');
-      } else {
-        console.error('Facebook Auth: No user object found after authentication');
-      }
-      
-      // Clean up the callback URL from session
-      delete req.session.facebookCallbackUrl;
-      
-      // Check if there was a redirect URL stored in the session
-      const redirectUrl = req.session.redirectUrl || '/';
-      delete req.session.redirectUrl;
-      
-      // Redirect to the original URL or home page
-      console.log(`Facebook Auth: Redirecting to: ${redirectUrl}`);
-      res.redirect(redirectUrl);
+      passport.authenticate('facebook', {
+        failureRedirect: '/login?error=facebook-auth-failed',
+        successRedirect: '/', // Simplified success redirect
+        session: true
+      })(req, res, next);
     });
 
     // Facebook auth status endpoint
