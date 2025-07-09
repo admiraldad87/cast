@@ -32,7 +32,7 @@ import type { Creator, Cast } from "@db/schema";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useState } from "react";
-import Masonry from "react-masonry-css";
+// Masonry layout replaced with CSS Grid
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { usePermission } from "@/hooks/use-permission";
@@ -457,15 +457,7 @@ export default function CreatorsPage() {
 
                 {/* Creator Results */}
                 {filteredCreators && filteredCreators.length > 0 ? (
-                  <Masonry
-                    breakpointCols={{
-                      default: 3,
-                      1100: 2,
-                      700: 1,
-                    }}
-                    className="flex -ml-6"
-                    columnClassName="pl-6"
-                  >
+                  <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
                     {filteredCreators.map((creator) => (
           <div key={creator.id} className="relative">
             <Link href={`/creator/@${creator.creator_channel_name.replace(/\s+/g, '')}`}>
@@ -627,7 +619,7 @@ export default function CreatorsPage() {
             />
           </div>
                     ))}
-                  </Masonry>
+                  </div>
                 ) : (
                   <Card className="p-8 text-center">
                     <Users className="h-12 w-12 text-gray-400 mx-auto mb-4" />
@@ -653,17 +645,9 @@ export default function CreatorsPage() {
                 {user && user.id !== -1 ? (
                   <>
                     {filteredCreators?.filter(c => c.isFollowing).length > 0 ? (
-                      <Masonry
-                        breakpointCols={{
-                          default: 3,
-                          1100: 2,
-                          700: 1,
-                        }}
-                        className="flex -ml-6"
-                        columnClassName="pl-6"
-                      >
+                      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
                         {filteredCreators?.filter(c => c.isFollowing).map((creator) => (
-                          <div key={creator.id} className="relative">
+                          <div key={creator.id} className="relative flex">
                             <Link href={`/creator/@${creator.creator_channel_name.replace(/\s+/g, '')}`}>
                               <Card className="group mb-6 p-4 h-full transition-all hover:shadow-lg hover:scale-[1.02] bg-white border-green-200/40 rounded-xl">
                                 <div className="flex flex-col h-full space-y-4">
@@ -697,7 +681,7 @@ export default function CreatorsPage() {
                             </Link>
                           </div>
                         ))}
-                      </Masonry>
+                      </div>
                     ) : (
                       <Card className="p-8 text-center">
                         <Heart className="h-12 w-12 text-gray-400 mx-auto mb-4" />

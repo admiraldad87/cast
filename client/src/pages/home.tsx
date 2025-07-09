@@ -30,7 +30,7 @@ import {
   Globe
 } from "lucide-react";
 import { useState, useEffect } from "react"; 
-import Masonry from "react-masonry-css";
+// Masonry layout replaced with CSS Grid
 import { useIsMobile } from "@/hooks/use-mobile";
 import HomeFavoritedCreeks from "@/components/creeks/home-favorited-creeks";
 import PopularCreeks from "@/components/creeks/popular-creeks";
@@ -480,28 +480,16 @@ export default function Home() {
                     {casts?.slice(0, displayedCasts).map((cast) => <CastCard key={cast.id} cast={cast} />)}
                   </div>
                 ) : (
-                  <Masonry
-                    breakpointCols={{
-                      default: 3,
-                      1536: 3,
-                      1280: 3,
-                      1024: 2,
-                      768: 2,
-                      640: 1,
-                      480: 1,
-                    }}
-                    className="flex -ml-6 w-auto"
-                    columnClassName="pl-6 bg-clip-padding"
-                  >
+                  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                     {casts?.slice(0, displayedCasts).map((cast) => (
-                      <div key={cast.id} className="mb-6 break-inside-avoid">
+                      <div key={cast.id} className="flex">
                         <CastCard
                           cast={cast}
-                          className="h-full bg-white border shadow-sm hover:shadow-md transition-shadow duration-200"
+                          className="h-full bg-white border shadow-sm hover:shadow-md transition-shadow duration-200 w-full"
                         />
                       </div>
                     ))}
-                  </Masonry>
+                  </div>
                 )}
 
                 {casts && casts.length > displayedCasts && (
