@@ -313,12 +313,14 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
           clientID: process.env.FACEBOOK_APP_ID!,
           clientSecret: process.env.FACEBOOK_APP_SECRET!,
           callbackURL: dynamicCallbackUrl,
-          profileFields: ['id', 'displayName', 'email', 'photos']
+          profileFields: ['id', 'displayName', 'photos']
         }, facebookVerifyCallback);
         
         // Use the dynamic strategy for this request
+        // Note: Removed 'email' scope as it requires Facebook app review
+        // Using only basic public_profile which is automatically approved
         passport.authenticate(dynamicAuthStrategy, { 
-          scope: ['email'] 
+          scope: ['public_profile'] 
         })(req, res, next);
       }
     });
@@ -378,7 +380,7 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
           clientID: process.env.FACEBOOK_APP_ID!,
           clientSecret: process.env.FACEBOOK_APP_SECRET!,
           callbackURL: storedCallbackUrl,
-          profileFields: ['id', 'displayName', 'email', 'photos'],
+          profileFields: ['id', 'displayName', 'photos'],
           // Add state parameter to help with CSRF protection and debugging
           state: true,
           // Enable specific parameters to handle Facebook's encrypted query strings
@@ -408,7 +410,7 @@ export async function setupFacebookAuth(app: express.Express): Promise<boolean> 
           clientID: process.env.FACEBOOK_APP_ID!,
           clientSecret: process.env.FACEBOOK_APP_SECRET!,
           callbackURL: detectedCallbackURL,
-          profileFields: ['id', 'displayName', 'email', 'photos'],
+          profileFields: ['id', 'displayName', 'photos'],
           // Add state parameter to help with CSRF protection and debugging
           state: true,
           // Enable specific parameters to handle Facebook's encrypted query strings

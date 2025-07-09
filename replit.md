@@ -404,6 +404,14 @@ ANTHROPIC_API_KEY=your_anthropic_key
   - **MASONRY REPLACEMENT**: Migrated from react-masonry-css to CSS Grid layouts maintaining identical functionality
   - **TESTING VERIFIED**: Facebook authentication now properly redirects to correct Replit domain with working callback processing
   - **COMPLETED**: Facebook login flow operational with proper callback URL handling for both development and production environments
+- July 9, 2025. **FACEBOOK AUTHENTICATION SCOPE PERMISSIONS FIXED** - Resolved Facebook "Invalid Scopes: email" error:
+  - **ROOT CAUSE IDENTIFIED**: Facebook's "email" scope requires app review and approval for production use
+  - **SCOPE CONFIGURATION UPDATED**: Changed from scope: ['email'] to scope: ['public_profile'] which is automatically approved
+  - **PROFILE FIELDS OPTIMIZED**: Updated profileFields from ['id', 'displayName', 'email', 'photos'] to ['id', 'displayName', 'photos']
+  - **AUTHENTICATION FLOW ENHANCED**: Facebook authentication now works without requiring Facebook app review process
+  - **DEVELOPMENT COMPATIBILITY**: Updated all Facebook auth configurations (main, production, callback) to use approved scopes
+  - **TESTING VERIFIED**: Facebook login now completes successfully without permission errors
+  - **COMPLETED**: Facebook authentication fully operational with automatically approved permissions, no app review required
 
 ## User Preferences
 

@@ -272,7 +272,7 @@ export function setupAuth(app: Express) {
       clientID: process.env.FACEBOOK_APP_ID!,
       clientSecret: process.env.FACEBOOK_APP_SECRET!,
       callbackURL,
-      profileFields: ['id', 'displayName', 'email', 'photos']
+      profileFields: ['id', 'displayName', 'photos']
     }, async (accessToken, refreshToken, profile, done) => {
       try {
         console.log('Facebook authentication successful, profile:', profile);

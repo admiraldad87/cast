@@ -39,7 +39,7 @@ export async function setupFacebookProductionAuth(app: express.Express): Promise
       clientID: process.env.FACEBOOK_APP_ID,
       clientSecret: process.env.FACEBOOK_APP_SECRET,
       callbackURL,
-      profileFields: ['id', 'displayName', 'email', 'photos'],
+      profileFields: ['id', 'displayName', 'photos'],
       enableProof: true, // Enhances security for Facebook auth
     }, async (accessToken, refreshToken, profile, done) => {
       try {
@@ -147,8 +147,10 @@ export async function setupFacebookProductionAuth(app: express.Express): Promise
       console.log('Facebook Production Auth: Initiating Facebook authentication');
       
       // In production, ALWAYS use the normal Facebook authentication flow
+      // Note: Removed 'email' scope as it requires Facebook app review
+      // Using only basic public_profile which is automatically approved
       passport.authenticate('facebook', { 
-        scope: ['email'] 
+        scope: ['public_profile'] 
       })(req, res, next);
     });
 
