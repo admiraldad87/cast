@@ -1,0 +1,38 @@
+{
+  "created": "2025-07-09T23:53:09.745Z",
+  "originalFile": "creeks.json",
+  "originalSize": "11.2MB",
+  "totalCreeks": 768,
+  "splitFiles": {
+    "OH": {
+      "filename": "creeks-ohio.json",
+      "creekCount": 393,
+      "stateName": "ohio"
+    },
+    "IN": {
+      "filename": "creeks-indiana.json",
+      "creekCount": 122,
+      "stateName": "indiana"
+    },
+    "KY": {
+      "filename": "creeks-kentucky.json",
+      "creekCount": 104,
+      "stateName": "kentucky"
+    },
+    "TN": {
+      "filename": "creeks-tennessee.json",
+      "creekCount": 52,
+      "stateName": "tennessee"
+    },
+    "PA": {
+      "filename": "creeks-pennsylvania.json",
+      "creekCount": 97,
+      "stateName": "pennsylvania"
+    }
+  },
+  "instructions": {
+    "deployment": "Use individual state files during deployment to reduce memory usage",
+    "reconstruction": "Use creek-reconstruction-helper.js to rebuild original file if needed",
+    "usage": "Load state-specific files based on geographic filtering needs"
+  }
+}

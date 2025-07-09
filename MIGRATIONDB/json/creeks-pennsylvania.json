@@ -1,0 +1,2475 @@
+[
+  {
+    "id": 3,
+    "usgs_id": "03086000",
+    "name": "Ohio River at Sewickley, PA",
+    "description": "USGS monitoring location 03086000",
+    "county_id": 2246,
+    "latitude": "40.5491864",
+    "longitude": "-80.20560508",
+    "last_updated": "2025-02-02T06:59:36.004Z",
+    "created_at": "2025-02-02T06:59:36.024Z",
+    "metadata": {
+      "nil": false,
+      "name": "ns1:timeSeriesResponseType",
+      "scope": "javax.xml.bind.JAXBElement$GlobalScope",
+      "value": {
+        "queryInfo": {
+          "note": [
+            {
+              "title": "filter:sites",
+              "value": "[ALL:03086000]"
+            },
+            {
+              "title": "filter:timeRange",
+              "value": "[mode=LATEST, modifiedSince=null]"
+            },
+            {
+              "title": "filter:methodId",
+              "value": "methodIds=[ALL]"
+            },
+            {
+              "title": "requestDT",
+              "value": "2025-02-02T06:59:35.980Z"
+            },
+            {
+              "title": "requestId",
+              "value": "434287b0-e133-11ef-a078-2cea7f58f5ca"
+            },
+            {
+              "title": "disclaimer",
+              "value": "Provisional data are subject to revision. Go to http://waterdata.usgs.gov/nwis/help/?provisional for more information."
+            },
+            {
+              "title": "server",
+              "value": "vaas01"
+            }
+          ],
+          "criteria": {
+            "parameter": [],
+            "locationParam": "[ALL:03086000]",
+            "variableParam": "[00065, 00060]"
+          },
+          "queryURL": "http://waterservices.usgs.gov/nwis/iv/format=json&sites=03086000&parameterCd=00065,00060"
+        },
+        "timeSeries": [
+          {
+            "name": "USGS:03086000:00060:00000",
+            "values": [
+              {
+                "value": [
+                  {
+                    "value": "87500",
+                    "dateTime": "2025-02-02T01:15:00.000-05:00",
+                    "qualifiers": [
+                      "P"
+                    ]
+                  }
+                ],
+                "method": [
+                  {
+                    "methodID": 122709,
+                    "methodDescription": ""
+                  }
+                ],
+                "offset": [],
+                "sample": [],
+                "source": [],
+                "qualifier": [
+                  {
+                    "network": "NWIS",
+                    "vocabulary": "uv_rmk_cd",
+                    "qualifierID": 0,
+                    "qualifierCode": "P",
+                    "qualifierDescription": "Provisional data subject to revision."
+                  }
+                ],
+                "censorCode": [],
+                "qualityControlLevel": []
+              }
+            ],
+            "variable": {
+              "oid": "45807197",
+              "note": [],
+              "unit": {
+                "unitCode": "ft3/s"
+              },
+              "options": {
+                "option": [
+                  {
+                    "name": "Statistic",
+                    "optionCode": "00000"
+                  }
+                ]
+              },
+              "valueType": "Derived Value",
+              "noDataValue": -999999,
+              "variableCode": [
+                {
+                  "value": "00060",
+                  "default": true,
+                  "network": "NWIS",
+                  "variableID": 45807197,
+                  "vocabulary": "NWIS:UnitValues"
+                }
+              ],
+              "variableName": "Streamflow, ft&#179;/s",
+              "variableProperty": [],
+              "variableDescription": "Discharge, cubic feet per second"
+            },
+            "sourceInfo": {
+              "note": [],
+              "siteCode": [
+                {
+                  "value": "03086000",
+                  "network": "NWIS",
+                  "agencyCode": "USGS"
+                }
+              ],
+              "siteName": "Ohio River at Sewickley, PA",
+              "siteType": [],
+              "geoLocation": {
+                "localSiteXY": [],
+                "geogLocation": {
+                  "srs": "EPSG:4326",
+                  "latitude": 40.5491864,
+                  "longitude": -80.20560508
+                }
+              },
+              "siteProperty": [
+                {
+                  "name": "siteTypeCd",
+                  "value": "ST"
+                },
+                {
+                  "name": "hucCd",
+                  "value": "05030101"
+                },
+                {
+                  "name": "stateCd",
+                  "value": "42"
+                },
+                {
+                  "name": "countyCd",
+                  "value": "42003"
+                }
+              ],
+              "timeZoneInfo": {
+                "defaultTimeZone": {
+                  "zoneOffset": "-05:00",
+                  "zoneAbbreviation": "EST"
+                },
+                "daylightSavingsTimeZone": {
+                  "zoneOffset": "-04:00",
+                  "zoneAbbreviation": "EDT"
+                },
+                "siteUsesDaylightSavingsTime": true
+              }
+            }
+          },
+          {
+            "name": "USGS:03086000:00065:00000",
+            "values": [
+              {
+                "value": [
+                  {
+                    "value": "17.77",
+                    "dateTime": "2025-02-02T01:15:00.000-05:00",
+                    "qualifiers": [
+                      "P"
+                    ]
+                  }
+                ],
+                "method": [
+                  {
+                    "methodID": 122708,
+                    "methodDescription": ""
+                  }
+                ],
+                "offset": [],
+                "sample": [],
+                "source": [],
+                "qualifier": [
+                  {
+                    "network": "NWIS",
+                    "vocabulary": "uv_rmk_cd",
+                    "qualifierID": 0,
+                    "qualifierCode": "P",
+                    "qualifierDescription": "Provisional data subject to revision."
+                  }
+                ],
+                "censorCode": [],
+                "qualityControlLevel": []
+              }
+            ],
+            "variable": {
+              "oid": "45807202",
+              "note": [],
+              "unit": {
+                "unitCode": "ft"
+              },
+              "options": {
+                "option": [
+                  {
+                    "name": "Statistic",
+                    "optionCode": "00000"
+                  }
+                ]
+              },
+              "valueType": "Derived Value",
+              "noDataValue": -999999,
+              "variableCode": [
+                {
+                  "value": "00065",
+                  "default": true,
+                  "network": "NWIS",
+                  "variableID": 45807202,
+                  "vocabulary": "NWIS:UnitValues"
+                }
+              ],
+              "variableName": "Gage height, ft",
+              "variableProperty": [],
+              "variableDescription": "Gage height, feet"
+            },
+            "sourceInfo": {
+              "note": [],
+              "siteCode": [
+                {
+                  "value": "03086000",
+                  "network": "NWIS",
+                  "agencyCode": "USGS"
+                }
+              ],
+              "siteName": "Ohio River at Sewickley, PA",
+              "siteType": [],
+              "geoLocation": {
+                "localSiteXY": [],
+                "geogLocation": {
+                  "srs": "EPSG:4326",
+                  "latitude": 40.5491864,
+                  "longitude": -80.20560508
+                }
+              },
+              "siteProperty": [
+                {
+                  "name": "siteTypeCd",
+                  "value": "ST"
+                },
+                {
+                  "name": "hucCd",
+                  "value": "05030101"
+                },
+                {
+                  "name": "stateCd",
+                  "value": "42"
+                },
+                {
+                  "name": "countyCd",
+                  "value": "42003"
+                }
+              ],
+              "timeZoneInfo": {
+                "defaultTimeZone": {
+                  "zoneOffset": "-05:00",
+                  "zoneAbbreviation": "EST"
+                },
+                "daylightSavingsTimeZone": {
+                  "zoneOffset": "-04:00",
+                  "zoneAbbreviation": "EDT"
+                },
+                "siteUsesDaylightSavingsTime": true
+              }
+            }
+          }
+        ]
+      },
+      "globalScope": true,
+      "baselineData": {
+        "flow": {
+          "min": "4630.00",
+          "mean": "25968.66",
+          "median": "15400.00",
+          "lowNormal": "7340.00",
+          "originalSamples": 364,
+          "samplesAnalyzed": 358,
+          "floodValuesFiltered": 6
+        },
+        "depth": {
+          "min": null,
+          "mean": null,
+          "median": null,
+          "lowNormal": null,
+          "originalSamples": 0,
+          "samplesAnalyzed": 0,
+          "floodValuesFiltered": 0
+        },
+        "dateRange": {
+          "end": null,
+          "start": null
+        },
+        "calculationMethod": "historical-1-year-flood-excluded",
+        "floodFilteringApplied": true
+      },
+      "declaredType": "org.cuahsi.waterml.TimeSeriesResponseType",
+      "baselineUnits": {
+        "flow": "ft3/s",
+        "depth": "ft"
+      },
+      "typeSubstituted": false
+    },
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": "25968.66",
+    "baseline_last_updated": "2025-06-01T02:00:35.242Z"
+  },
+  {
+    "id": 673,
+    "usgs_id": "01427195",
+    "name": "Equinunk Creek near Dillontown, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2266,
+    "latitude": "41.84027778",
+    "longitude": "-75.2383333",
+    "last_updated": "2025-04-26T12:22:45.673Z",
+    "created_at": "2025-04-26T12:22:45.689Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 674,
+    "usgs_id": "01427207",
+    "name": "DELAWARE RIVER AT LORDVILLE NY",
+    "description": "Added via USGS import script",
+    "county_id": 2269,
+    "latitude": "41.86727778",
+    "longitude": "-75.21375",
+    "last_updated": "2025-04-26T12:22:45.830Z",
+    "created_at": "2025-04-26T12:22:45.846Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 675,
+    "usgs_id": "01427510",
+    "name": "DELAWARE RIVER AT CALLICOON NY",
+    "description": "Added via USGS import script",
+    "county_id": 2255,
+    "latitude": "41.75675",
+    "longitude": "-75.0574167",
+    "last_updated": "2025-04-26T12:22:46.013Z",
+    "created_at": "2025-04-26T12:22:46.029Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 676,
+    "usgs_id": "01428750",
+    "name": "West Branch Lackawaxen River near Aldenville, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2293,
+    "latitude": "41.67452998",
+    "longitude": "-75.37601299",
+    "last_updated": "2025-04-26T12:22:46.170Z",
+    "created_at": "2025-04-26T12:22:46.185Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 677,
+    "usgs_id": "01429000",
+    "name": "West Branch Lackawaxen River at Prompton, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2286,
+    "latitude": "41.5872185",
+    "longitude": "-75.326829",
+    "last_updated": "2025-04-26T12:22:46.326Z",
+    "created_at": "2025-04-26T12:22:46.341Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 678,
+    "usgs_id": "01429301",
+    "name": "Dyberry Creek at Tanners Falls near Dyberry, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2281,
+    "latitude": "41.65308889",
+    "longitude": "-75.28205278",
+    "last_updated": "2025-04-26T12:22:46.482Z",
+    "created_at": "2025-04-26T12:22:46.498Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 679,
+    "usgs_id": "01429500",
+    "name": "Dyberry Creek near Honesdale, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2283,
+    "latitude": "41.6072181",
+    "longitude": "-75.26710469",
+    "last_updated": "2025-04-26T12:22:46.635Z",
+    "created_at": "2025-04-26T12:22:46.650Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 680,
+    "usgs_id": "01430000",
+    "name": "Lackawaxen River near Honesdale, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2280,
+    "latitude": "41.5619407",
+    "longitude": "-75.2479377",
+    "last_updated": "2025-04-26T12:22:46.790Z",
+    "created_at": "2025-04-26T12:22:46.806Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 681,
+    "usgs_id": "01431500",
+    "name": "Lackawaxen River at Hawley, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2304,
+    "latitude": "41.4762002",
+    "longitude": "-75.1721186",
+    "last_updated": "2025-04-26T12:22:46.945Z",
+    "created_at": "2025-04-26T12:22:46.961Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 682,
+    "usgs_id": "01432055",
+    "name": "Lackawaxen River near Baoba, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2271,
+    "latitude": "41.46941667",
+    "longitude": "-75.1089444",
+    "last_updated": "2025-04-26T12:22:47.106Z",
+    "created_at": "2025-04-26T12:22:47.121Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 683,
+    "usgs_id": "01432110",
+    "name": "Lackawaxen River at Rowland, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2246,
+    "latitude": "41.4759228",
+    "longitude": "-75.036281",
+    "last_updated": "2025-04-26T12:22:47.262Z",
+    "created_at": "2025-04-26T12:22:47.278Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 684,
+    "usgs_id": "01432160",
+    "name": "DELAWARE RIVER AT BARRYVILLE NY",
+    "description": "Added via USGS import script",
+    "county_id": 2262,
+    "latitude": "41.4748333",
+    "longitude": "-74.91325",
+    "last_updated": "2025-04-26T12:22:47.423Z",
+    "created_at": "2025-04-26T12:22:47.439Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 685,
+    "usgs_id": "01432495",
+    "name": "Shohola Creek near Walker Lake, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2259,
+    "latitude": "41.45",
+    "longitude": "-74.9216667",
+    "last_updated": "2025-04-26T12:22:47.584Z",
+    "created_at": "2025-04-26T12:22:47.600Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 686,
+    "usgs_id": "01434000",
+    "name": "DELAWARE RIVER AT PORT JERVIS NY",
+    "description": "Added via USGS import script",
+    "county_id": 2250,
+    "latitude": "41.3705833",
+    "longitude": "-74.69713889",
+    "last_updated": "2025-04-26T12:22:47.741Z",
+    "created_at": "2025-04-26T12:22:47.757Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 687,
+    "usgs_id": "01438500",
+    "name": "Delaware River at Montague NJ",
+    "description": "Added via USGS import script",
+    "county_id": 2302,
+    "latitude": "41.30916667",
+    "longitude": "-74.79527778",
+    "last_updated": "2025-04-26T12:22:47.896Z",
+    "created_at": "2025-04-26T12:22:47.912Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 688,
+    "usgs_id": "01439500",
+    "name": "Bush Kill at Shoemakers, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2290,
+    "latitude": "41.08815078",
+    "longitude": "-75.03767469",
+    "last_updated": "2025-04-26T12:22:48.053Z",
+    "created_at": "2025-04-26T12:22:48.068Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 689,
+    "usgs_id": "01439590",
+    "name": "Little Bush Kill at Edgemere, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2249,
+    "latitude": "41.25860935",
+    "longitude": "-74.9954313",
+    "last_updated": "2025-04-26T12:22:48.208Z",
+    "created_at": "2025-04-26T12:22:48.225Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 690,
+    "usgs_id": "01440400",
+    "name": "Brodhead Creek near Analomink, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2247,
+    "latitude": "41.0848148",
+    "longitude": "-75.2146251",
+    "last_updated": "2025-04-26T12:22:48.367Z",
+    "created_at": "2025-04-26T12:22:48.382Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 691,
+    "usgs_id": "01440485",
+    "name": "Swiftwater Creek at Swiftwater, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2310,
+    "latitude": "41.09388988",
+    "longitude": "-75.32210958",
+    "last_updated": "2025-04-26T12:22:48.605Z",
+    "created_at": "2025-04-26T12:22:48.621Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 692,
+    "usgs_id": "01441495",
+    "name": "Pocono Creek ab Wigwam Run near Stroudsburg, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2284,
+    "latitude": "40.99083514",
+    "longitude": "-75.2551636",
+    "last_updated": "2025-04-26T12:22:48.759Z",
+    "created_at": "2025-04-26T12:22:48.775Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 693,
+    "usgs_id": "01442500",
+    "name": "Brodhead Creek at Minisink Hills, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2253,
+    "latitude": "40.998706",
+    "longitude": "-75.1426788",
+    "last_updated": "2025-04-26T12:22:48.915Z",
+    "created_at": "2025-04-26T12:22:48.930Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 694,
+    "usgs_id": "01446775",
+    "name": "Bushkill Creek ab Rt 33 bridge at Tatamy, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2262,
+    "latitude": "40.7489862",
+    "longitude": "-75.2651783",
+    "last_updated": "2025-04-26T12:22:49.070Z",
+    "created_at": "2025-04-26T12:22:49.085Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 695,
+    "usgs_id": "01446776",
+    "name": "Bushkill Creek bl SR2017 bridge at Tatamy, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2262,
+    "latitude": "40.74870845",
+    "longitude": "-75.2610116",
+    "last_updated": "2025-04-26T12:22:49.225Z",
+    "created_at": "2025-04-26T12:22:49.241Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 696,
+    "usgs_id": "01447500",
+    "name": "Lehigh River at Stoddartsville, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2266,
+    "latitude": "41.1302794",
+    "longitude": "-75.62545259",
+    "last_updated": "2025-04-26T12:22:49.381Z",
+    "created_at": "2025-04-26T12:22:49.396Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 697,
+    "usgs_id": "01447680",
+    "name": "Tunkhannock Creek near Long Pond, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2309,
+    "latitude": "41.06527778",
+    "longitude": "-75.52138889",
+    "last_updated": "2025-04-26T12:22:49.537Z",
+    "created_at": "2025-04-26T12:22:49.552Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 698,
+    "usgs_id": "01447720",
+    "name": "Tobyhanna Creek near Blakeslee, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2301,
+    "latitude": "41.08472426",
+    "longitude": "-75.6054522",
+    "last_updated": "2025-04-26T12:22:49.693Z",
+    "created_at": "2025-04-26T12:22:49.709Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 699,
+    "usgs_id": "01447800",
+    "name": "Lehigh R bl Francis E Walter Res nr White Haven PA",
+    "description": "Added via USGS import script",
+    "county_id": 2257,
+    "latitude": "41.10472447",
+    "longitude": "-75.73212288",
+    "last_updated": "2025-04-26T12:22:49.851Z",
+    "created_at": "2025-04-26T12:22:49.867Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 700,
+    "usgs_id": "01449000",
+    "name": "Lehigh River at Lehighton, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2294,
+    "latitude": "40.8292587",
+    "longitude": "-75.70518938",
+    "last_updated": "2025-04-26T12:22:50.009Z",
+    "created_at": "2025-04-26T12:22:50.024Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 701,
+    "usgs_id": "01449360",
+    "name": "Pohopoco Creek at Kresgeville, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2250,
+    "latitude": "40.8975919",
+    "longitude": "-75.5024077",
+    "last_updated": "2025-04-26T12:22:50.166Z",
+    "created_at": "2025-04-26T12:22:50.192Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 702,
+    "usgs_id": "01449800",
+    "name": "Pohopoco Cr bl Beltzville Dam nr Parryville, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2297,
+    "latitude": "40.84564756",
+    "longitude": "-75.6457437",
+    "last_updated": "2025-04-26T12:22:50.338Z",
+    "created_at": "2025-04-26T12:22:50.354Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 703,
+    "usgs_id": "01450500",
+    "name": "Aquashicola Creek at Palmerton, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2294,
+    "latitude": "40.8062047",
+    "longitude": "-75.5979643",
+    "last_updated": "2025-04-26T12:22:50.496Z",
+    "created_at": "2025-04-26T12:22:50.512Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 704,
+    "usgs_id": "01451000",
+    "name": "Lehigh River at Walnutport, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2298,
+    "latitude": "40.7570395",
+    "longitude": "-75.60296388",
+    "last_updated": "2025-04-26T12:22:50.652Z",
+    "created_at": "2025-04-26T12:22:50.667Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 705,
+    "usgs_id": "01451380",
+    "name": "Little Lehigh Creek near Trexlertown, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2279,
+    "latitude": "40.53111897",
+    "longitude": "-75.60045519",
+    "last_updated": "2025-04-26T12:22:50.813Z",
+    "created_at": "2025-04-26T12:22:50.829Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 706,
+    "usgs_id": "01451400",
+    "name": "Spring Creek at Trexlertown, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2253,
+    "latitude": "40.5340833",
+    "longitude": "-75.6014722",
+    "last_updated": "2025-04-26T12:22:50.968Z",
+    "created_at": "2025-04-26T12:22:50.983Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 707,
+    "usgs_id": "01451500",
+    "name": "Little Lehigh Creek near Allentown, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2293,
+    "latitude": "40.5823197",
+    "longitude": "-75.48296088",
+    "last_updated": "2025-04-26T12:22:51.121Z",
+    "created_at": "2025-04-26T12:22:51.137Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 708,
+    "usgs_id": "01451630",
+    "name": "Cedar Creek at Mouth near Allentown, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2275,
+    "latitude": "40.5875",
+    "longitude": "-75.4968056",
+    "last_updated": "2025-04-26T12:22:51.277Z",
+    "created_at": "2025-04-26T12:22:51.292Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 709,
+    "usgs_id": "01451650",
+    "name": "Little Lehigh Creek at Tenth St. Br. at Allentown",
+    "description": "Added via USGS import script",
+    "county_id": 2260,
+    "latitude": "40.59648637",
+    "longitude": "-75.4740717",
+    "last_updated": "2025-04-26T12:22:51.431Z",
+    "created_at": "2025-04-26T12:22:51.446Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 710,
+    "usgs_id": "01451800",
+    "name": "Jordan Creek near Schnecksville, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2303,
+    "latitude": "40.66176219",
+    "longitude": "-75.626854",
+    "last_updated": "2025-04-26T12:22:51.592Z",
+    "created_at": "2025-04-26T12:22:51.608Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 711,
+    "usgs_id": "01452000",
+    "name": "Jordan Creek at Allentown, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2245,
+    "latitude": "40.623062",
+    "longitude": "-75.48239529",
+    "last_updated": "2025-04-26T12:22:51.752Z",
+    "created_at": "2025-04-26T12:22:51.767Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 712,
+    "usgs_id": "01452500",
+    "name": "Monocacy Creek at Bethlehem, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2265,
+    "latitude": "40.6412091",
+    "longitude": "-75.37934709",
+    "last_updated": "2025-04-26T12:22:51.906Z",
+    "created_at": "2025-04-26T12:22:51.922Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 713,
+    "usgs_id": "01453000",
+    "name": "Lehigh River at Bethlehem, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2268,
+    "latitude": "40.6153761",
+    "longitude": "-75.3787914",
+    "last_updated": "2025-04-26T12:22:52.066Z",
+    "created_at": "2025-04-26T12:22:52.082Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 714,
+    "usgs_id": "01454700",
+    "name": "Lehigh River at Glendon, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2263,
+    "latitude": "40.6692656",
+    "longitude": "-75.23628808",
+    "last_updated": "2025-04-26T12:22:52.219Z",
+    "created_at": "2025-04-26T12:22:52.234Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 715,
+    "usgs_id": "01459500",
+    "name": "Tohickon Creek near Pipersville, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2288,
+    "latitude": "40.4337151",
+    "longitude": "-75.1165609",
+    "last_updated": "2025-04-26T12:22:52.375Z",
+    "created_at": "2025-04-26T12:22:52.391Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 716,
+    "usgs_id": "01464645",
+    "name": "NB Neshaminy Cr bl Lake Galena nr New Britain, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2250,
+    "latitude": "40.31232805",
+    "longitude": "-75.2065626",
+    "last_updated": "2025-04-26T12:22:52.541Z",
+    "created_at": "2025-04-26T12:22:52.556Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 717,
+    "usgs_id": "01464720",
+    "name": "NB Neshaminy Creek at Chalfont, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2297,
+    "latitude": "40.28816188",
+    "longitude": "-75.20378458",
+    "last_updated": "2025-04-26T12:22:52.710Z",
+    "created_at": "2025-04-26T12:22:52.726Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 718,
+    "usgs_id": "01464750",
+    "name": "Neshaminy Creek near Rushland, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2304,
+    "latitude": "40.26038549",
+    "longitude": "-75.0348915",
+    "last_updated": "2025-04-26T12:22:52.865Z",
+    "created_at": "2025-04-26T12:22:52.881Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 719,
+    "usgs_id": "01464899",
+    "name": "Park Cr (SW-19) at Countyline Rd at Warminster, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2298,
+    "latitude": "40.2195",
+    "longitude": "-75.15163889",
+    "last_updated": "2025-04-26T12:22:53.021Z",
+    "created_at": "2025-04-26T12:22:53.037Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 720,
+    "usgs_id": "01464907",
+    "name": "Little Neshaminy C at Valley Road nr Neshaminy PA",
+    "description": "Added via USGS import script",
+    "county_id": 2267,
+    "latitude": "40.22927456",
+    "longitude": "-75.119616",
+    "last_updated": "2025-04-26T12:23:20.034Z",
+    "created_at": "2025-04-26T12:23:20.049Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 721,
+    "usgs_id": "01464930",
+    "name": "Unnamed Trib to L Neshaminy Creek at Traymore, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2275,
+    "latitude": "40.23344136",
+    "longitude": "-75.07155919",
+    "last_updated": "2025-04-26T12:23:20.187Z",
+    "created_at": "2025-04-26T12:23:20.203Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 722,
+    "usgs_id": "01464984",
+    "name": "L Neshaminy Cr at Walton Road nr Jacksonville, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2268,
+    "latitude": "40.2406635",
+    "longitude": "-75.0537809",
+    "last_updated": "2025-04-26T12:23:20.348Z",
+    "created_at": "2025-04-26T12:23:20.364Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 723,
+    "usgs_id": "01465200",
+    "name": "Neshaminy Creek near Penns Park, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2290,
+    "latitude": "40.25184167",
+    "longitude": "-75.0087083",
+    "last_updated": "2025-04-26T12:23:20.500Z",
+    "created_at": "2025-04-26T12:23:20.515Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 724,
+    "usgs_id": "01465500",
+    "name": "Neshaminy Creek near Langhorne, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2271,
+    "latitude": "40.1739982",
+    "longitude": "-74.9568342",
+    "last_updated": "2025-04-26T12:23:20.651Z",
+    "created_at": "2025-04-26T12:23:20.666Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 725,
+    "usgs_id": "01465798",
+    "name": "Poquessing Creek at Grant Ave. at Philadelphia, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2302,
+    "latitude": "40.0569557",
+    "longitude": "-74.9851603",
+    "last_updated": "2025-04-26T12:23:20.800Z",
+    "created_at": "2025-04-26T12:23:20.815Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 726,
+    "usgs_id": "01467031",
+    "name": "Pennypack Creek at Horsham, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2274,
+    "latitude": "40.1772222",
+    "longitude": "-75.1219444",
+    "last_updated": "2025-04-26T12:23:20.949Z",
+    "created_at": "2025-04-26T12:23:20.964Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 727,
+    "usgs_id": "01467042",
+    "name": "Pennypack Creek at Pine Road, at Philadelphia, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2250,
+    "latitude": "40.0897334",
+    "longitude": "-75.0690517",
+    "last_updated": "2025-04-26T12:23:21.098Z",
+    "created_at": "2025-04-26T12:23:21.114Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 728,
+    "usgs_id": "01467048",
+    "name": "Pennypack Cr at Lower Rhawn St Bdg, Phila., PA",
+    "description": "Added via USGS import script",
+    "county_id": 2281,
+    "latitude": "40.0500115",
+    "longitude": "-75.0326619",
+    "last_updated": "2025-04-26T12:23:21.253Z",
+    "created_at": "2025-04-26T12:23:21.268Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 729,
+    "usgs_id": "01467086",
+    "name": "Tacony Creek ab Adams Avenue, Philadelphia, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2305,
+    "latitude": "40.04261157",
+    "longitude": "-75.1121191",
+    "last_updated": "2025-04-26T12:23:21.402Z",
+    "created_at": "2025-04-26T12:23:21.418Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 730,
+    "usgs_id": "01467087",
+    "name": "Frankford Creek at Castor Ave, Philadelphia, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2251,
+    "latitude": "40.0159454",
+    "longitude": "-75.0968411",
+    "last_updated": "2025-04-26T12:23:21.552Z",
+    "created_at": "2025-04-26T12:23:21.567Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 731,
+    "usgs_id": "01467200",
+    "name": "Delaware River at Penn's Landing, Philadelphia, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2269,
+    "latitude": "39.946402",
+    "longitude": "-75.1393603",
+    "last_updated": "2025-04-26T12:23:21.701Z",
+    "created_at": "2025-04-26T12:23:21.716Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 732,
+    "usgs_id": "01468500",
+    "name": "Schuylkill River at Landingville, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2274,
+    "latitude": "40.6292577",
+    "longitude": "-76.1246622",
+    "last_updated": "2025-04-26T12:23:21.849Z",
+    "created_at": "2025-04-26T12:23:21.864Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 733,
+    "usgs_id": "01469500",
+    "name": "Little Schuylkill River at Tamaqua, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2304,
+    "latitude": "40.8069505",
+    "longitude": "-75.97185458",
+    "last_updated": "2025-04-26T12:23:21.999Z",
+    "created_at": "2025-04-26T12:23:22.015Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 734,
+    "usgs_id": "01470500",
+    "name": "Schuylkill River at Berne, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2306,
+    "latitude": "40.5225932",
+    "longitude": "-75.99826819",
+    "last_updated": "2025-04-26T12:23:22.149Z",
+    "created_at": "2025-04-26T12:23:22.164Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 735,
+    "usgs_id": "01470736",
+    "name": "Sacony Creek at Normal Avenue at Kutztown, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2245,
+    "latitude": "40.5156111",
+    "longitude": "-75.7701944",
+    "last_updated": "2025-04-26T12:23:22.297Z",
+    "created_at": "2025-04-26T12:23:22.312Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 736,
+    "usgs_id": "01470755",
+    "name": "Maiden Creek near Virginville, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2248,
+    "latitude": "40.52537159",
+    "longitude": "-75.8749251",
+    "last_updated": "2025-04-26T12:23:22.452Z",
+    "created_at": "2025-04-26T12:23:22.467Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 737,
+    "usgs_id": "01470761",
+    "name": "Maiden Creek at Berkley, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2269,
+    "latitude": "40.42852778",
+    "longitude": "-75.9396944",
+    "last_updated": "2025-04-26T12:23:22.601Z",
+    "created_at": "2025-04-26T12:23:22.616Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 738,
+    "usgs_id": "01470779",
+    "name": "Tulpehocken Creek near Bernville, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2258,
+    "latitude": "40.4133443",
+    "longitude": "-76.1715854",
+    "last_updated": "2025-04-26T12:23:22.750Z",
+    "created_at": "2025-04-26T12:23:22.766Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 739,
+    "usgs_id": "01470960",
+    "name": "Tulpehocken Cr at Blue Marsh Damsite near Reading",
+    "description": "Added via USGS import script",
+    "county_id": 2267,
+    "latitude": "40.37056658",
+    "longitude": "-76.025192",
+    "last_updated": "2025-04-26T12:23:22.900Z",
+    "created_at": "2025-04-26T12:23:22.915Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 740,
+    "usgs_id": "01471000",
+    "name": "Tulpehocken Creek near Reading, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2275,
+    "latitude": "40.36898166",
+    "longitude": "-75.9791015",
+    "last_updated": "2025-04-26T12:23:23.049Z",
+    "created_at": "2025-04-26T12:23:23.064Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 741,
+    "usgs_id": "01471510",
+    "name": "Schuylkill River at Reading, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2253,
+    "latitude": "40.3353611",
+    "longitude": "-75.9368333",
+    "last_updated": "2025-04-26T12:23:23.199Z",
+    "created_at": "2025-04-26T12:23:23.215Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 742,
+    "usgs_id": "01471875",
+    "name": "Manatawny Creek near Spangsville, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2286,
+    "latitude": "40.339538",
+    "longitude": "-75.7421359",
+    "last_updated": "2025-04-26T12:23:23.387Z",
+    "created_at": "2025-04-26T12:23:23.402Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 743,
+    "usgs_id": "01472000",
+    "name": "Schuylkill River at Pottstown, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2265,
+    "latitude": "40.2417631",
+    "longitude": "-75.6515752",
+    "last_updated": "2025-04-26T12:23:23.537Z",
+    "created_at": "2025-04-26T12:23:23.553Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 744,
+    "usgs_id": "01472157",
+    "name": "French Creek near Phoenixville, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2287,
+    "latitude": "40.15149064",
+    "longitude": "-75.601305",
+    "last_updated": "2025-04-26T12:23:23.687Z",
+    "created_at": "2025-04-26T12:23:23.702Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 745,
+    "usgs_id": "01472198",
+    "name": "Perkiomen Creek at East Greenville, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2255,
+    "latitude": "40.393898",
+    "longitude": "-75.5154532",
+    "last_updated": "2025-04-26T12:23:23.836Z",
+    "created_at": "2025-04-26T12:23:23.851Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 746,
+    "usgs_id": "01472199",
+    "name": "West Branch Perkiomen Creek at Hillegass, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2277,
+    "latitude": "40.3739879",
+    "longitude": "-75.5224034",
+    "last_updated": "2025-04-26T12:23:23.986Z",
+    "created_at": "2025-04-26T12:23:24.001Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 747,
+    "usgs_id": "01472620",
+    "name": "East Branch Perkiomen Creek near Dublin, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2292,
+    "latitude": "40.40399276",
+    "longitude": "-75.2343416",
+    "last_updated": "2025-04-26T12:23:24.133Z",
+    "created_at": "2025-04-26T12:23:24.149Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 748,
+    "usgs_id": "01472810",
+    "name": "East Branch Perkiomen Creek near Schwenksville, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2257,
+    "latitude": "40.2587137",
+    "longitude": "-75.4287873",
+    "last_updated": "2025-04-26T12:23:24.282Z",
+    "created_at": "2025-04-26T12:23:24.297Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 749,
+    "usgs_id": "01473000",
+    "name": "Perkiomen Creek at Graterford, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2290,
+    "latitude": "40.22954725",
+    "longitude": "-75.451567",
+    "last_updated": "2025-04-26T12:23:24.432Z",
+    "created_at": "2025-04-26T12:23:24.447Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 750,
+    "usgs_id": "01473169",
+    "name": "Valley Creek at PA Turnpike Br near Valley Forge",
+    "description": "Added via USGS import script",
+    "county_id": 2276,
+    "latitude": "40.07927367",
+    "longitude": "-75.46074808",
+    "last_updated": "2025-04-26T12:23:24.582Z",
+    "created_at": "2025-04-26T12:23:24.597Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 751,
+    "usgs_id": "01473470",
+    "name": "Stony Creek at Sterigere Street at Norristown, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2274,
+    "latitude": "40.12733007",
+    "longitude": "-75.3449047",
+    "last_updated": "2025-04-26T12:23:24.731Z",
+    "created_at": "2025-04-26T12:23:24.746Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 752,
+    "usgs_id": "01473500",
+    "name": "Schuylkill River at Norristown, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2273,
+    "latitude": "40.11555556",
+    "longitude": "-75.3561111",
+    "last_updated": "2025-04-26T12:23:24.882Z",
+    "created_at": "2025-04-26T12:23:24.897Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 753,
+    "usgs_id": "01473730",
+    "name": "Schuylkill River at Conshohocken, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2252,
+    "latitude": "40.0706655",
+    "longitude": "-75.3096279",
+    "last_updated": "2025-04-26T12:23:25.032Z",
+    "created_at": "2025-04-26T12:23:25.047Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 754,
+    "usgs_id": "01473800",
+    "name": "Schuylkill River at Manayunk, Philadelphia, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2257,
+    "latitude": "40.02623889",
+    "longitude": "-75.227925",
+    "last_updated": "2025-04-26T12:23:25.181Z",
+    "created_at": "2025-04-26T12:23:25.196Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 755,
+    "usgs_id": "01473900",
+    "name": "Wissahickon Creek at Fort Washington, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2290,
+    "latitude": "40.1239987",
+    "longitude": "-75.2198992",
+    "last_updated": "2025-04-26T12:23:25.330Z",
+    "created_at": "2025-04-26T12:23:25.350Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 756,
+    "usgs_id": "01474000",
+    "name": "Wissahickon Creek at Mouth, Philadelphia, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2280,
+    "latitude": "40.0152903",
+    "longitude": "-75.2068343",
+    "last_updated": "2025-04-26T12:23:25.492Z",
+    "created_at": "2025-04-26T12:23:25.507Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 757,
+    "usgs_id": "01474500",
+    "name": "Schuylkill River at Philadelphia, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2306,
+    "latitude": "39.9677908",
+    "longitude": "-75.1885007",
+    "last_updated": "2025-04-26T12:23:25.642Z",
+    "created_at": "2025-04-26T12:23:25.658Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 758,
+    "usgs_id": "01474501",
+    "name": "Schuylkill River near 30th St at Philadelphia, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2304,
+    "latitude": "39.95663889",
+    "longitude": "-75.1803056",
+    "last_updated": "2025-04-26T12:23:25.795Z",
+    "created_at": "2025-04-26T12:23:25.810Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 759,
+    "usgs_id": "01475510",
+    "name": "Darby Creek near Darby, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2247,
+    "latitude": "39.92900154",
+    "longitude": "-75.2724064",
+    "last_updated": "2025-04-26T12:23:25.945Z",
+    "created_at": "2025-04-26T12:23:25.964Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 760,
+    "usgs_id": "01475530",
+    "name": "Cobbs Cr at U.S. Hghwy No. 1 at Philadelphia, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2253,
+    "latitude": "39.9747355",
+    "longitude": "-75.2798924",
+    "last_updated": "2025-04-26T12:23:26.102Z",
+    "created_at": "2025-04-26T12:23:26.117Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 761,
+    "usgs_id": "014755456",
+    "name": "Naylor Creek at Upper Darby, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2300,
+    "latitude": "39.96586667",
+    "longitude": "-75.2964972",
+    "last_updated": "2025-04-26T12:23:26.251Z",
+    "created_at": "2025-04-26T12:23:26.266Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 762,
+    "usgs_id": "01475548",
+    "name": "Cobbs Creek at Mt. Moriah Cemetery, Philadelphia",
+    "description": "Added via USGS import script",
+    "county_id": 2246,
+    "latitude": "39.9327861",
+    "longitude": "-75.2376361",
+    "last_updated": "2025-04-26T12:23:26.407Z",
+    "created_at": "2025-04-26T12:23:26.429Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 763,
+    "usgs_id": "01475553",
+    "name": "Darby Creek at 84th St Bridge at Eastwick,PA",
+    "description": "Added via USGS import script",
+    "county_id": 2278,
+    "latitude": "39.8986111",
+    "longitude": "-75.25527778",
+    "last_updated": "2025-04-26T12:23:26.568Z",
+    "created_at": "2025-04-26T12:23:26.584Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 764,
+    "usgs_id": "01475850",
+    "name": "Crum Creek near Newtown Square, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2289,
+    "latitude": "39.97649897",
+    "longitude": "-75.4365864",
+    "last_updated": "2025-04-26T12:23:26.718Z",
+    "created_at": "2025-04-26T12:23:26.734Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 765,
+    "usgs_id": "01476480",
+    "name": "Ridley Creek at Media, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2288,
+    "latitude": "39.9161255",
+    "longitude": "-75.40323",
+    "last_updated": "2025-04-26T12:23:26.868Z",
+    "created_at": "2025-04-26T12:23:26.884Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 766,
+    "usgs_id": "01477000",
+    "name": "Chester Creek near Chester, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2303,
+    "latitude": "39.8690009",
+    "longitude": "-75.4082494",
+    "last_updated": "2025-04-26T12:23:27.020Z",
+    "created_at": "2025-04-26T12:23:27.035Z",
+    "metadata": null,
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": null,
+    "baseline_last_updated": null
+  },
+  {
+    "id": 767,
+    "usgs_id": "01478100",
+    "name": "EB White Clay Creek Trib near London Grove, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2270,
+    "latitude": "39.85834967",
+    "longitude": "-75.7832425",
+    "last_updated": "2025-04-27T23:16:32.779Z",
+    "created_at": "2025-04-26T12:23:27.185Z",
+    "metadata": {
+      "nil": false,
+      "name": "ns1:timeSeriesResponseType",
+      "scope": "javax.xml.bind.JAXBElement$GlobalScope",
+      "value": {
+        "queryInfo": {
+          "note": [
+            {
+              "title": "filter:sites",
+              "value": "[ALL:01478100]"
+            },
+            {
+              "title": "filter:timeRange",
+              "value": "[mode=PERIOD, period=PT1H, modifiedSince=null]"
+            },
+            {
+              "title": "filter:methodId",
+              "value": "methodIds=[ALL]"
+            },
+            {
+              "title": "requestDT",
+              "value": "2025-04-27T23:16:32.723Z"
+            },
+            {
+              "title": "requestId",
+              "value": "a842b320-23bd-11f0-af0f-2cea7f5e5ede"
+            },
+            {
+              "title": "disclaimer",
+              "value": "Provisional data are subject to revision. Go to http://waterdata.usgs.gov/nwis/help/?provisional for more information."
+            },
+            {
+              "title": "server",
+              "value": "sdas01"
+            }
+          ],
+          "criteria": {
+            "parameter": [],
+            "locationParam": "[ALL:01478100]",
+            "variableParam": "[00060, 00065]"
+          },
+          "queryURL": "http://waterservices.usgs.gov/nwis/iv/format=json&sites=01478100&parameterCd=00060,00065&period=PT1H"
+        },
+        "timeSeries": [
+          {
+            "name": "USGS:01478100:00060:00000",
+            "values": [
+              {
+                "value": [
+                  {
+                    "value": "2.41",
+                    "dateTime": "2025-04-27T18:30:00.000-04:00",
+                    "qualifiers": [
+                      "P"
+                    ]
+                  }
+                ],
+                "method": [
+                  {
+                    "methodID": 277317,
+                    "methodDescription": ""
+                  }
+                ],
+                "offset": [],
+                "sample": [],
+                "source": [],
+                "qualifier": [
+                  {
+                    "network": "NWIS",
+                    "vocabulary": "uv_rmk_cd",
+                    "qualifierID": 0,
+                    "qualifierCode": "P",
+                    "qualifierDescription": "Provisional data subject to revision."
+                  }
+                ],
+                "censorCode": [],
+                "qualityControlLevel": []
+              }
+            ],
+            "variable": {
+              "oid": "45807197",
+              "note": [],
+              "unit": {
+                "unitCode": "ft3/s"
+              },
+              "options": {
+                "option": [
+                  {
+                    "name": "Statistic",
+                    "optionCode": "00000"
+                  }
+                ]
+              },
+              "valueType": "Derived Value",
+              "noDataValue": -999999,
+              "variableCode": [
+                {
+                  "value": "00060",
+                  "default": true,
+                  "network": "NWIS",
+                  "variableID": 45807197,
+                  "vocabulary": "NWIS:UnitValues"
+                }
+              ],
+              "variableName": "Streamflow, ft&#179;/s",
+              "variableProperty": [],
+              "variableDescription": "Discharge, cubic feet per second"
+            },
+            "sourceInfo": {
+              "note": [],
+              "siteCode": [
+                {
+                  "value": "01478100",
+                  "network": "NWIS",
+                  "agencyCode": "USGS"
+                }
+              ],
+              "siteName": "EB White Clay Creek Trib near London Grove, PA",
+              "siteType": [],
+              "geoLocation": {
+                "localSiteXY": [],
+                "geogLocation": {
+                  "srs": "EPSG:4326",
+                  "latitude": 39.85834967,
+                  "longitude": -75.7832425
+                }
+              },
+              "siteProperty": [
+                {
+                  "name": "siteTypeCd",
+                  "value": "ST"
+                },
+                {
+                  "name": "hucCd",
+                  "value": "02040205"
+                },
+                {
+                  "name": "stateCd",
+                  "value": "42"
+                },
+                {
+                  "name": "countyCd",
+                  "value": "42029"
+                }
+              ],
+              "timeZoneInfo": {
+                "defaultTimeZone": {
+                  "zoneOffset": "-05:00",
+                  "zoneAbbreviation": "EST"
+                },
+                "daylightSavingsTimeZone": {
+                  "zoneOffset": "-04:00",
+                  "zoneAbbreviation": "EDT"
+                },
+                "siteUsesDaylightSavingsTime": true
+              }
+            }
+          },
+          {
+            "name": "USGS:01478100:00065:00000",
+            "values": [
+              {
+                "value": [
+                  {
+                    "value": "3.96",
+                    "dateTime": "2025-04-27T18:30:00.000-04:00",
+                    "qualifiers": [
+                      "P"
+                    ]
+                  }
+                ],
+                "method": [
+                  {
+                    "methodID": 258628,
+                    "methodDescription": ""
+                  }
+                ],
+                "offset": [],
+                "sample": [],
+                "source": [],
+                "qualifier": [
+                  {
+                    "network": "NWIS",
+                    "vocabulary": "uv_rmk_cd",
+                    "qualifierID": 0,
+                    "qualifierCode": "P",
+                    "qualifierDescription": "Provisional data subject to revision."
+                  }
+                ],
+                "censorCode": [],
+                "qualityControlLevel": []
+              }
+            ],
+            "variable": {
+              "oid": "45807202",
+              "note": [],
+              "unit": {
+                "unitCode": "ft"
+              },
+              "options": {
+                "option": [
+                  {
+                    "name": "Statistic",
+                    "optionCode": "00000"
+                  }
+                ]
+              },
+              "valueType": "Derived Value",
+              "noDataValue": -999999,
+              "variableCode": [
+                {
+                  "value": "00065",
+                  "default": true,
+                  "network": "NWIS",
+                  "variableID": 45807202,
+                  "vocabulary": "NWIS:UnitValues"
+                }
+              ],
+              "variableName": "Gage height, ft",
+              "variableProperty": [],
+              "variableDescription": "Gage height, feet"
+            },
+            "sourceInfo": {
+              "note": [],
+              "siteCode": [
+                {
+                  "value": "01478100",
+                  "network": "NWIS",
+                  "agencyCode": "USGS"
+                }
+              ],
+              "siteName": "EB White Clay Creek Trib near London Grove, PA",
+              "siteType": [],
+              "geoLocation": {
+                "localSiteXY": [],
+                "geogLocation": {
+                  "srs": "EPSG:4326",
+                  "latitude": 39.85834967,
+                  "longitude": -75.7832425
+                }
+              },
+              "siteProperty": [
+                {
+                  "name": "siteTypeCd",
+                  "value": "ST"
+                },
+                {
+                  "name": "hucCd",
+                  "value": "02040205"
+                },
+                {
+                  "name": "stateCd",
+                  "value": "42"
+                },
+                {
+                  "name": "countyCd",
+                  "value": "42029"
+                }
+              ],
+              "timeZoneInfo": {
+                "defaultTimeZone": {
+                  "zoneOffset": "-05:00",
+                  "zoneAbbreviation": "EST"
+                },
+                "daylightSavingsTimeZone": {
+                  "zoneOffset": "-04:00",
+                  "zoneAbbreviation": "EDT"
+                },
+                "siteUsesDaylightSavingsTime": true
+              }
+            }
+          }
+        ]
+      },
+      "globalScope": true,
+      "baselineData": {
+        "flow": {
+          "min": "1.57",
+          "mean": "2.64",
+          "median": "2.20",
+          "lowNormal": "1.84",
+          "originalSamples": 364,
+          "samplesAnalyzed": 363,
+          "floodValuesFiltered": 1
+        },
+        "depth": {
+          "min": null,
+          "mean": null,
+          "median": null,
+          "lowNormal": null,
+          "originalSamples": 0,
+          "samplesAnalyzed": 0,
+          "floodValuesFiltered": 0
+        },
+        "dateRange": {
+          "end": null,
+          "start": null
+        },
+        "calculationMethod": "historical-1-year-flood-excluded",
+        "floodFilteringApplied": true
+      },
+      "declaredType": "org.cuahsi.waterml.TimeSeriesResponseType",
+      "baselineUnits": {
+        "flow": "ft3/s",
+        "depth": "ft"
+      },
+      "typeSubstituted": false
+    },
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": "2.64",
+    "baseline_last_updated": "2025-06-01T02:00:44.055Z"
+  },
+  {
+    "id": 768,
+    "usgs_id": "01478120",
+    "name": "East Branch White Clay Creek at Avondale, PA",
+    "description": "Added via USGS import script",
+    "county_id": 2261,
+    "latitude": "39.8284429",
+    "longitude": "-75.780773",
+    "last_updated": "2025-05-02T14:03:31.609Z",
+    "created_at": "2025-04-26T12:23:27.347Z",
+    "metadata": {
+      "nil": false,
+      "name": "ns1:timeSeriesResponseType",
+      "scope": "javax.xml.bind.JAXBElement$GlobalScope",
+      "value": {
+        "queryInfo": {
+          "note": [
+            {
+              "title": "filter:sites",
+              "value": "[ALL:01478120]"
+            },
+            {
+              "title": "filter:timeRange",
+              "value": "[mode=PERIOD, period=PT1H, modifiedSince=null]"
+            },
+            {
+              "title": "filter:methodId",
+              "value": "methodIds=[ALL]"
+            },
+            {
+              "title": "requestDT",
+              "value": "2025-05-02T14:03:31.588Z"
+            },
+            {
+              "title": "requestId",
+              "value": "3ad43440-275e-11f0-866b-005056beda50"
+            },
+            {
+              "title": "disclaimer",
+              "value": "Provisional data are subject to revision. Go to http://waterdata.usgs.gov/nwis/help/?provisional for more information."
+            },
+            {
+              "title": "server",
+              "value": "caas01"
+            }
+          ],
+          "criteria": {
+            "parameter": [],
+            "locationParam": "[ALL:01478120]",
+            "variableParam": "[00060, 00065]"
+          },
+          "queryURL": "http://waterservices.usgs.gov/nwis/iv/format=json&sites=01478120&parameterCd=00060,00065&period=PT1H"
+        },
+        "timeSeries": [
+          {
+            "name": "USGS:01478120:00060:00000",
+            "values": [
+              {
+                "value": [
+                  {
+                    "value": "8.87",
+                    "dateTime": "2025-05-02T09:15:00.000-04:00",
+                    "qualifiers": [
+                      "P"
+                    ]
+                  }
+                ],
+                "method": [
+                  {
+                    "methodID": 121614,
+                    "methodDescription": ""
+                  }
+                ],
+                "offset": [],
+                "sample": [],
+                "source": [],
+                "qualifier": [
+                  {
+                    "network": "NWIS",
+                    "vocabulary": "uv_rmk_cd",
+                    "qualifierID": 0,
+                    "qualifierCode": "P",
+                    "qualifierDescription": "Provisional data subject to revision."
+                  }
+                ],
+                "censorCode": [],
+                "qualityControlLevel": []
+              }
+            ],
+            "variable": {
+              "oid": "45807197",
+              "note": [],
+              "unit": {
+                "unitCode": "ft3/s"
+              },
+              "options": {
+                "option": [
+                  {
+                    "name": "Statistic",
+                    "optionCode": "00000"
+                  }
+                ]
+              },
+              "valueType": "Derived Value",
+              "noDataValue": -999999,
+              "variableCode": [
+                {
+                  "value": "00060",
+                  "default": true,
+                  "network": "NWIS",
+                  "variableID": 45807197,
+                  "vocabulary": "NWIS:UnitValues"
+                }
+              ],
+              "variableName": "Streamflow, ft&#179;/s",
+              "variableProperty": [],
+              "variableDescription": "Discharge, cubic feet per second"
+            },
+            "sourceInfo": {
+              "note": [],
+              "siteCode": [
+                {
+                  "value": "01478120",
+                  "network": "NWIS",
+                  "agencyCode": "USGS"
+                }
+              ],
+              "siteName": "East Branch White Clay Creek at Avondale, PA",
+              "siteType": [],
+              "geoLocation": {
+                "localSiteXY": [],
+                "geogLocation": {
+                  "srs": "EPSG:4326",
+                  "latitude": 39.8284429,
+                  "longitude": -75.780773
+                }
+              },
+              "siteProperty": [
+                {
+                  "name": "siteTypeCd",
+                  "value": "ST"
+                },
+                {
+                  "name": "hucCd",
+                  "value": "02040205"
+                },
+                {
+                  "name": "stateCd",
+                  "value": "42"
+                },
+                {
+                  "name": "countyCd",
+                  "value": "42029"
+                }
+              ],
+              "timeZoneInfo": {
+                "defaultTimeZone": {
+                  "zoneOffset": "-05:00",
+                  "zoneAbbreviation": "EST"
+                },
+                "daylightSavingsTimeZone": {
+                  "zoneOffset": "-04:00",
+                  "zoneAbbreviation": "EDT"
+                },
+                "siteUsesDaylightSavingsTime": true
+              }
+            }
+          },
+          {
+            "name": "USGS:01478120:00065:00000",
+            "values": [
+              {
+                "value": [
+                  {
+                    "value": "1.97",
+                    "dateTime": "2025-05-02T09:15:00.000-04:00",
+                    "qualifiers": [
+                      "P"
+                    ]
+                  }
+                ],
+                "method": [
+                  {
+                    "methodID": 121613,
+                    "methodDescription": ""
+                  }
+                ],
+                "offset": [],
+                "sample": [],
+                "source": [],
+                "qualifier": [
+                  {
+                    "network": "NWIS",
+                    "vocabulary": "uv_rmk_cd",
+                    "qualifierID": 0,
+                    "qualifierCode": "P",
+                    "qualifierDescription": "Provisional data subject to revision."
+                  }
+                ],
+                "censorCode": [],
+                "qualityControlLevel": []
+              }
+            ],
+            "variable": {
+              "oid": "45807202",
+              "note": [],
+              "unit": {
+                "unitCode": "ft"
+              },
+              "options": {
+                "option": [
+                  {
+                    "name": "Statistic",
+                    "optionCode": "00000"
+                  }
+                ]
+              },
+              "valueType": "Derived Value",
+              "noDataValue": -999999,
+              "variableCode": [
+                {
+                  "value": "00065",
+                  "default": true,
+                  "network": "NWIS",
+                  "variableID": 45807202,
+                  "vocabulary": "NWIS:UnitValues"
+                }
+              ],
+              "variableName": "Gage height, ft",
+              "variableProperty": [],
+              "variableDescription": "Gage height, feet"
+            },
+            "sourceInfo": {
+              "note": [],
+              "siteCode": [
+                {
+                  "value": "01478120",
+                  "network": "NWIS",
+                  "agencyCode": "USGS"
+                }
+              ],
+              "siteName": "East Branch White Clay Creek at Avondale, PA",
+              "siteType": [],
+              "geoLocation": {
+                "localSiteXY": [],
+                "geogLocation": {
+                  "srs": "EPSG:4326",
+                  "latitude": 39.8284429,
+                  "longitude": -75.780773
+                }
+              },
+              "siteProperty": [
+                {
+                  "name": "siteTypeCd",
+                  "value": "ST"
+                },
+                {
+                  "name": "hucCd",
+                  "value": "02040205"
+                },
+                {
+                  "name": "stateCd",
+                  "value": "42"
+                },
+                {
+                  "name": "countyCd",
+                  "value": "42029"
+                }
+              ],
+              "timeZoneInfo": {
+                "defaultTimeZone": {
+                  "zoneOffset": "-05:00",
+                  "zoneAbbreviation": "EST"
+                },
+                "daylightSavingsTimeZone": {
+                  "zoneOffset": "-04:00",
+                  "zoneAbbreviation": "EDT"
+                },
+                "siteUsesDaylightSavingsTime": true
+              }
+            }
+          }
+        ]
+      },
+      "globalScope": true,
+      "baselineData": {
+        "flow": {
+          "min": "4.40",
+          "mean": "9.23",
+          "median": "7.14",
+          "lowNormal": "6.03",
+          "originalSamples": 364,
+          "samplesAnalyzed": 363,
+          "floodValuesFiltered": 1
+        },
+        "depth": {
+          "min": null,
+          "mean": null,
+          "median": null,
+          "lowNormal": null,
+          "originalSamples": 0,
+          "samplesAnalyzed": 0,
+          "floodValuesFiltered": 0
+        },
+        "dateRange": {
+          "end": null,
+          "start": null
+        },
+        "calculationMethod": "historical-1-year-flood-excluded",
+        "floodFilteringApplied": true
+      },
+      "declaredType": "org.cuahsi.waterml.TimeSeriesResponseType",
+      "baselineUnits": {
+        "flow": "ft3/s",
+        "depth": "ft"
+      },
+      "typeSubstituted": false
+    },
+    "active": true,
+    "baseline_depth": null,
+    "baseline_flow": "9.23",
+    "baseline_last_updated": "2025-06-01T02:00:44.542Z"
+  }
+]

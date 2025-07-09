@@ -323,7 +323,7 @@ Your complete OurCasts application is ready for production deployment!
   }
 }
 
-// Helper function to copy directories recursively
+// Helper function to copy directories recursively with memory optimization
 async function copyDirectory(src, dest) {
   await fs.mkdir(dest, { recursive: true });
   
@@ -341,10 +341,40 @@ async function copyDirectory(src, dest) {
       continue;
     }
     
+    // Skip the original large creeks.json if split files exist
+    if (entry.name === 'creeks.json' && src.includes('MIGRATIONDB/json')) {
+      try {
+        // Check if split files exist
+        const manifestPath = path.join(src, 'creeks-split-manifest.json');
+        await fs.access(manifestPath);
+        console.log('   ⚡ Skipping large creeks.json (using split files instead)');
+        continue;
+      } catch {
+        // Manifest doesn't exist, copy original file
+      }
+    }
+    
     if (entry.isDirectory()) {
       await copyDirectory(srcPath, destPath);
     } else {
-      await fs.copyFile(srcPath, destPath);
+      // Memory optimization for large files
+      const stats = await fs.stat(srcPath);
+      const fileSizeMB = stats.size / 1024 / 1024;
+      
+      if (fileSizeMB > 5) {
+        console.log(`   📁 Copying large file: ${entry.name} (${Math.round(fileSizeMB * 10) / 10}MB)`);
+        // Use streaming for large files to reduce memory usage
+        const readStream = await import('fs').then(fs => fs.createReadStream(srcPath));
+        const writeStream = await import('fs').then(fs => fs.createWriteStream(destPath));
+        
+        await new Promise((resolve, reject) => {
+          readStream.pipe(writeStream);
+          writeStream.on('finish', resolve);
+          writeStream.on('error', reject);
+        });
+      } else {
+        await fs.copyFile(srcPath, destPath);
+      }
     }
   }
 }
