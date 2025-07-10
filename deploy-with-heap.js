@@ -61,7 +61,7 @@ async function buildClient() {
   console.log('\n📱 Building React client with increased heap...');
   
   try {
-    execSync('NODE_OPTIONS="--max-old-space-size=8192" ./node_modules/.bin/vite build --outDir dist/client --emptyOutDir', {
+    execSync('NODE_OPTIONS="--max-old-space-size=8192" ./node_modules/.bin/vite build', {
       stdio: 'inherit',
       env: {
         ...process.env,

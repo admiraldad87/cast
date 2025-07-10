@@ -15,7 +15,7 @@ echo "🌐 Environment: $NODE_ENV"
 
 echo ""
 echo "📱 Building React client with enhanced memory..."
-./node_modules/.bin/vite build --outDir dist/client
+./node_modules/.bin/vite build
 
 if [ $? -ne 0 ]; then
     echo "❌ Client build failed!"
