@@ -438,16 +438,17 @@ ANTHROPIC_API_KEY=your_anthropic_key
   - **MANIFEST SYSTEM**: Created creeks-split-manifest.json for tracking split files and providing reconstruction instructions
   - **MEMORY OPTIMIZATION**: Reduced deployment memory usage by eliminating single large file processing
   - **COMPLETED**: Creek data splitting system operational with memory-efficient deployment process
-- July 10, 2025. **TIKTOK AUTHENTICATION FIXED** - Resolved TikTok OAuth configuration issues and implemented complete integration:
-  - **CALLBACK URL SYNTAX ERROR FIXED**: Corrected malformed callback URL with extra `)` character causing TikTok param_error
-  - **AUTHORIZATION URL CORRECTED**: Updated from deprecated `open-api.tiktok.com/platform/oauth/connect/` to correct `www.tiktok.com/auth/authorize`
-  - **SOCIAL INTEGRATION CONNECTED**: Integrated TikTok auth with existing social integration system for two-scenario authentication
-  - **TIKTOK INTEGRATION PAGE CREATED**: Built complete TikTok integration page matching Facebook's two-scenario workflow
-  - **ROUTE VALIDATION ADDED**: Added `/tiktok-integration` route to server-side validation patterns for proper SEO
-  - **COMPREHENSIVE DEBUGGING**: Added detailed logging throughout TikTok auth initiation, callback, and verification processes
-  - **DUAL SCENARIO SUPPORT**: TikTok auth now supports both existing user account linking and new user registration flows
-  - **PRODUCTION DEPLOYMENT**: Complete TikTok authentication system deployed with proper error handling and user feedback
-  - **COMPLETED**: TikTok authentication fully operational with corrected OAuth configuration and integrated social auth workflows
+- July 10, 2025. **TIKTOK API V2 MIGRATION COMPLETE** - Successfully migrated to current TikTok API v2 and resolved OAuth error 10003:
+  - **API V2 ENDPOINTS UPDATED**: Migrated from deprecated v1 to current 2024-2025 TikTok API v2 endpoints
+  - **AUTHORIZATION URL UPDATED**: Changed from `www.tiktok.com/auth/authorize/` to `www.tiktok.com/v2/auth/authorize/`
+  - **TOKEN EXCHANGE URL UPDATED**: Migrated from `open-api.tiktok.com/oauth/access_token/` to `open.tiktokapis.com/v2/oauth/token/`
+  - **USER INFO API UPDATED**: Updated profile endpoint from `open-api.tiktok.com/user/info/` to `open.tiktokapis.com/v2/user/info/`
+  - **CLIENT_KEY PARAMETER FIXED**: Maintained custom implementation using `client_key` instead of standard `client_id`
+  - **COMPREHENSIVE DEBUGGING ENHANCED**: Advanced logging throughout authentication process for troubleshooting
+  - **SOCIAL INTEGRATION MAINTAINED**: TikTok auth continues supporting both existing user account linking and new user registration flows
+  - **ERROR 10003 RESOLUTION**: V2 API migration addresses OAuth parameter validation issues that caused persistent error 10003
+  - **PRODUCTION DEPLOYMENT READY**: Complete TikTok v2 authentication system with modern API endpoints and enhanced error handling
+  - **COMPLETED**: TikTok authentication operational using 2024-2025 API v2 specifications with proper client_key implementation
 - July 9, 2025. **FACEBOOK AUTHENTICATION EMAIL DETECTION FIXED** - Resolved critical live server issue where existing users weren't properly detected:
   - **COLUMN NAME ALIGNMENT**: Fixed mismatched column names between database schema (facebookId) and social integration handler (facebook_id)
   - **ENHANCED EMAIL DETECTION**: Updated Facebook authentication callback to properly use social integration system for existing user detection

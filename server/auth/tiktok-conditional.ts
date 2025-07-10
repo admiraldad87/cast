@@ -58,10 +58,10 @@ export async function setupTikTokAuth(app: express.Application) {
     console.log('TikTok Strategy: Callback URL:', callbackURL);
     console.log('TikTok Strategy: Scope:', 'user.info.basic');
     
-    // Create custom TikTok strategy that uses client_key instead of client_id
+    // Create custom TikTok strategy that uses client_key instead of client_id (using v2 API)
     const tiktokStrategy = new OAuth2Strategy({
-      authorizationURL: 'https://www.tiktok.com/auth/authorize/',
-      tokenURL: 'https://open-api.tiktok.com/oauth/access_token/',
+      authorizationURL: 'https://www.tiktok.com/v2/auth/authorize/',
+      tokenURL: 'https://open.tiktokapis.com/v2/oauth/token/',
       clientID: process.env.TIKTOK_CLIENT_ID as string,
       clientSecret: process.env.TIKTOK_CLIENT_SECRET as string,
       callbackURL: callbackURL,
@@ -153,16 +153,16 @@ export async function setupTikTokAuth(app: express.Application) {
         state: req.sessionID  // Use session ID as state for CSRF protection
       });
       
-      const tiktokAuthUrl = `https://www.tiktok.com/auth/authorize/?${authParams.toString()}`;
+      const tiktokAuthUrl = `https://www.tiktok.com/v2/auth/authorize/?${authParams.toString()}`;
       
       console.log('🔍 TIKTOK MANUAL URL GENERATION DEBUG');
-      console.log('Manual TikTok Auth URL:', tiktokAuthUrl);
+      console.log('Manual TikTok Auth URL (using v2 API):', tiktokAuthUrl);
       console.log('Auth params:', Object.fromEntries(authParams.entries()));
       
       // Store state in session for verification
       req.session.tiktokState = req.sessionID;
       
-      // Redirect directly to TikTok
+      // Redirect directly to TikTok using v2 API
       res.redirect(tiktokAuthUrl);
     });
 
@@ -205,7 +205,7 @@ export async function setupTikTokAuth(app: express.Application) {
         console.log('🔍 TIKTOK TOKEN EXCHANGE DEBUG');
         console.log('Token exchange params:', Object.fromEntries(tokenParams.entries()));
         
-        const tokenResponse = await fetch('https://open-api.tiktok.com/oauth/access_token/', {
+        const tokenResponse = await fetch('https://open.tiktokapis.com/v2/oauth/token/', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
@@ -230,10 +230,11 @@ export async function setupTikTokAuth(app: express.Application) {
           return res.redirect('/tiktok-integration?error=no_access_token');
         }
         
-        // Get user profile with access token
-        const profileResponse = await fetch(`https://open-api.tiktok.com/user/info/?access_token=${tokenData.access_token}`, {
+        // Get user profile with access token using v2 API
+        const profileResponse = await fetch('https://open.tiktokapis.com/v2/user/info/', {
           headers: {
-            'Authorization': `Bearer ${tokenData.access_token}`
+            'Authorization': `Bearer ${tokenData.access_token}`,
+            'Content-Type': 'application/json'
           }
         });
         
@@ -301,8 +302,8 @@ export async function setupTikTokAuth(app: express.Application) {
         enabled: true,
         clientIdConfigured: !!process.env.TIKTOK_CLIENT_ID,
         callbackUrl: callbackURL,
-        authorizationURL: 'https://www.tiktok.com/auth/authorize/',
-        tokenURL: 'https://open-api.tiktok.com/oauth/access_token/',
+        authorizationURL: 'https://www.tiktok.com/v2/auth/authorize/',
+        tokenURL: 'https://open.tiktokapis.com/v2/oauth/token/',
         scope: 'user.info.basic',
         usesClientKey: true,
         clientKeyParam: 'client_key'
