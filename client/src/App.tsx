@@ -86,6 +86,7 @@ import WeatherPage from "@/pages/weather";
 import BassCoinsPage from "@/pages/bass-coins";
 import LoginPage from "@/pages/login";
 import FacebookIntegration from "@/pages/facebook-integration";
+import TikTokIntegration from "@/pages/tiktok-integration";
 
 // Lure Encyclopedia Pages
 import LuresPage from "@/pages/lures/index";
@@ -616,6 +617,7 @@ function Router() {
       <Route path="/weather" component={() => <PublicRoute component={WeatherPage} />} />
       <Route path="/bass-coins" component={() => <ProtectedRoute component={BassCoinsPage} />} />
       <Route path="/facebook-integration" component={() => <PublicRoute component={FacebookIntegration} layout={({ children }) => <>{children}</>} />} />
+      <Route path="/tiktok-integration" component={() => <PublicRoute component={TikTokIntegration} layout={({ children }) => <>{children}</>} />} />
       
       {/* 404 fallback */}
       <Route component={NotFound} />

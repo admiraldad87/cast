@@ -460,6 +460,8 @@ if (isProduction) {
         { pattern: /^\/user-tutorials$/,  exact: true },               // User tutorials
         { pattern: /^\/weather$/,  exact: true },                      // Weather page
         { pattern: /^\/bass-coins$/,  exact: true },                   // Bass Coins page
+        { pattern: /^\/facebook-integration$/,  exact: true },          // Facebook integration
+        { pattern: /^\/tiktok-integration$/,  exact: true },            // TikTok integration
         
         // Dynamic routes with parameters
         { pattern: /^\/creator\/\d+$/,  exact: false },                // Creator detail /creator/:id

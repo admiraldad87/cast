@@ -49,49 +49,49 @@ export async function setupTikTokAuth(app: express.Application) {
   
   // All required variables are available, set up TikTok authentication
   try {
+    // Get the callback URL and clean it up
+    const callbackURL = process.env.TIKTOK_CALLBACK_URL?.replace(/\)\.$/,'') || 'https://ourcasts.com/api/auth/tiktok/callback';
+    
+    console.log('🔍 TIKTOK STRATEGY SETUP DEBUG');
+    console.log('TikTok Strategy: Client ID:', process.env.TIKTOK_CLIENT_ID ? 'Present' : 'MISSING');
+    console.log('TikTok Strategy: Client Secret:', process.env.TIKTOK_CLIENT_SECRET ? 'Present' : 'MISSING');
+    console.log('TikTok Strategy: Callback URL:', callbackURL);
+    console.log('TikTok Strategy: Scope:', 'user.info.basic');
+    
     const tiktokStrategy = new OAuth2Strategy({
-      authorizationURL: 'https://open-api.tiktok.com/platform/oauth/connect/',
+      authorizationURL: 'https://www.tiktok.com/auth/authorize',
       tokenURL: 'https://open-api.tiktok.com/oauth/access_token/',
       clientID: process.env.TIKTOK_CLIENT_ID as string,
       clientSecret: process.env.TIKTOK_CLIENT_SECRET as string,
-      callbackURL: process.env.TIKTOK_CALLBACK_URL as string,
+      callbackURL: callbackURL,
       scope: 'user.info.basic'
     }, async (accessToken: string, refreshToken: string, profile: any, done: VerifyCallback) => {
       try {
-        // Process TikTok user data and find/create user
-        const tiktokId = profile.id;
+        console.log('🔍 TIKTOK VERIFY CALLBACK DEBUG');
+        console.log('TikTok Auth: Access token received:', !!accessToken);
+        console.log('TikTok Auth: Refresh token received:', !!refreshToken);
+        console.log('TikTok Auth: Profile received:', !!profile);
+        console.log('TikTok Auth: Profile ID:', profile?.id);
+        console.log('TikTok Auth: Profile displayName:', profile?.displayName);
+        console.log('TikTok Auth: Profile username:', profile?.username);
+        console.log('TikTok Auth: Full profile object:', JSON.stringify(profile, null, 2));
         
-        // Find existing user with this TikTok ID
-        let user = await db.query.users.findFirst({
-          where: eq(users.tiktokId, tiktokId)
-        });
+        // Use the social integration system instead of direct user creation
+        const { handleSocialAuthCallback } = await import('./social-integration');
         
-        if (!user) {
-          // Create new user (basic implementation - expand as needed)
-          console.log('Creating new user from TikTok login');
-          
-          // Here you would create a new user with TikTok info
-          // This is a simplified example
-          
-          // For now, we'll just return the profile data
-          // Note: In a real implementation, you would create a proper user in the database
-          // For now, we create a temporary object that matches expected structure
-          return done(null, {
-            id: Date.now(), // Using timestamp as numeric ID
-            username: `tiktok_user_${Date.now()}`,
-            email: '',
-            tiktokId,
-            isAdmin: false, // Not null to match User type
-            createdAt: new Date(),
-            _temporary: true // Flag to indicate this is a temporary user
-          } as any);
-        }
+        // Use the social integration handler
+        const result = await handleSocialAuthCallback(profile, 'tiktok', done);
         
-        // Return existing user as any to bypass type checking
-        // This is safe because we know the user is correctly structured from the database
-        return done(null, user as any);
+        console.log('TikTok Auth: Social integration result:', result);
+        
+        // The social integration handler will call done() internally
+        // so we don't need to call it here
+        
       } catch (error) {
-        console.error('Error in TikTok auth callback:', error);
+        console.error('🚨 Error in TikTok auth callback:', error);
+        console.error('🚨 Error type:', typeof error);
+        console.error('🚨 Error message:', error.message);
+        console.error('🚨 Error stack:', error.stack);
         return done(error as Error);
       }
     });
@@ -104,7 +104,10 @@ export async function setupTikTokAuth(app: express.Application) {
       res.json({
         enabled: true,
         clientIdConfigured: !!process.env.TIKTOK_CLIENT_ID,
-        callbackUrl: process.env.TIKTOK_CALLBACK_URL?.replace(/\)\.$/,'')
+        callbackUrl: callbackURL,
+        authorizationURL: 'https://www.tiktok.com/auth/authorize',
+        tokenURL: 'https://open-api.tiktok.com/oauth/access_token/',
+        scope: 'user.info.basic'
       });
     });
     
