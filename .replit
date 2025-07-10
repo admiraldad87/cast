@@ -7,7 +7,7 @@ channel = "stable-24_05"
 
 [deployment]
 deploymentTarget = "cloudrun"
-build = ["sh", "-c", "node deploy-with-heap.js"]
+build = ["sh", "-c", "./build-exact-clone.sh"]
 run = ["sh", "-c", "npm start"]
 
 [[ports]]
