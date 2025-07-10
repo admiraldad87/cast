@@ -49,8 +49,8 @@ export async function setupTikTokAuth(app: express.Application) {
   
   // All required variables are available, set up TikTok authentication
   try {
-    // Get the callback URL and clean it up
-    const callbackURL = process.env.TIKTOK_CALLBACK_URL?.replace(/\)\.$/,'') || 'https://ourcasts.com/api/auth/tiktok/callback';
+    // Get the callback URL and clean it up (remove trailing ).)
+    const callbackURL = process.env.TIKTOK_CALLBACK_URL?.replace(/\)\.?$/, '') || 'https://ourcasts.com/api/auth/tiktok/callback';
     
     console.log('🔍 TIKTOK STRATEGY SETUP DEBUG');
     console.log('TikTok Strategy: Client ID:', process.env.TIKTOK_CLIENT_ID ? 'Present' : 'MISSING');
@@ -58,8 +58,9 @@ export async function setupTikTokAuth(app: express.Application) {
     console.log('TikTok Strategy: Callback URL:', callbackURL);
     console.log('TikTok Strategy: Scope:', 'user.info.basic');
     
+    // Create custom TikTok strategy that uses client_key instead of client_id
     const tiktokStrategy = new OAuth2Strategy({
-      authorizationURL: 'https://www.tiktok.com/auth/authorize',
+      authorizationURL: 'https://www.tiktok.com/auth/authorize/',
       tokenURL: 'https://open-api.tiktok.com/oauth/access_token/',
       clientID: process.env.TIKTOK_CLIENT_ID as string,
       clientSecret: process.env.TIKTOK_CLIENT_SECRET as string,
@@ -96,6 +97,42 @@ export async function setupTikTokAuth(app: express.Application) {
       }
     });
     
+    // Override the getOAuthAuthorizationUrl method to use client_key instead of client_id
+    const originalGetOAuthAuthorizationUrl = tiktokStrategy.getOAuthAuthorizationUrl;
+    tiktokStrategy.getOAuthAuthorizationUrl = function(params: any) {
+      // Call original method to get the URL
+      const url = originalGetOAuthAuthorizationUrl.call(this, params);
+      
+      // Replace client_id with client_key for TikTok's non-standard OAuth
+      const correctedUrl = url.replace('client_id=', 'client_key=');
+      
+      console.log('🔍 TIKTOK URL TRANSFORMATION DEBUG');
+      console.log('Original OAuth URL:', url);
+      console.log('Corrected TikTok URL:', correctedUrl);
+      
+      return correctedUrl;
+    };
+
+    // Override the getOAuthAccessToken method to use client_key in token exchange
+    const originalGetOAuthAccessToken = tiktokStrategy.getOAuthAccessToken;
+    tiktokStrategy.getOAuthAccessToken = function(code: string, params: any, callback: any) {
+      // Modify params to use client_key instead of client_id
+      const tiktokParams = {
+        client_key: this._oauth2._clientId,  // Use client_key instead of client_id
+        client_secret: this._oauth2._clientSecret,
+        grant_type: 'authorization_code',
+        code: code
+        // Don't include redirect_uri as TikTok doesn't want it in token exchange
+      };
+      
+      console.log('🔍 TIKTOK TOKEN EXCHANGE DEBUG');
+      console.log('Original params:', params);
+      console.log('TikTok-compatible params:', tiktokParams);
+      
+      // Use the modified params
+      originalGetOAuthAccessToken.call(this, code, tiktokParams, callback);
+    };
+
     // Register TikTok strategy with passport
     passport.use('tiktok', tiktokStrategy);
     
@@ -105,9 +142,11 @@ export async function setupTikTokAuth(app: express.Application) {
         enabled: true,
         clientIdConfigured: !!process.env.TIKTOK_CLIENT_ID,
         callbackUrl: callbackURL,
-        authorizationURL: 'https://www.tiktok.com/auth/authorize',
+        authorizationURL: 'https://www.tiktok.com/auth/authorize/',
         tokenURL: 'https://open-api.tiktok.com/oauth/access_token/',
-        scope: 'user.info.basic'
+        scope: 'user.info.basic',
+        usesClientKey: true,
+        clientKeyParam: 'client_key'
       });
     });
     
