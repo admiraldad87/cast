@@ -103,12 +103,12 @@ export async function setupTikTokAuth(app: express.Application) {
       // Call original method to get the URL
       const url = originalGetOAuthAuthorizationUrl.call(this, params);
       
-      // Replace client_id with client_key for TikTok's non-standard OAuth
-      const correctedUrl = url.replace('client_id=', 'client_key=');
+      // Replace client_id with client_key for TikTok's non-standard OAuth implementation
+      const correctedUrl = url.replace(/client_id=/g, 'client_key=');
       
       console.log('🔍 TIKTOK URL TRANSFORMATION DEBUG');
       console.log('Original OAuth URL:', url);
-      console.log('Corrected TikTok URL:', correctedUrl);
+      console.log('Corrected TikTok URL (client_key):', correctedUrl);
       
       return correctedUrl;
     };
