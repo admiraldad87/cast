@@ -51,6 +51,7 @@ import creatorRoutes from "./routes/creator-routes";
 import mediaRoutes from "./routes/media-routes";
 import mediaLibraryRoutes from "./routes/media-library-routes";
 import adminDashboardRoutes from "./routes/admin-dashboard-comprehensive";
+import strikeTimeRoutes from "./routes/striketime";
 // Removed problematic import - will load dynamically
 import { faqs, insertFaqSchema } from '@shared/schema';
 import { verifyToken } from './jwt-auth';
@@ -9617,6 +9618,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/api/weather', weatherAlertsRoutes); // Weather alerts API routes
   app.use('/api/admin/weather-alerts', weatherAlertsAdminRoutes); // Admin weather monitoring
   app.use('/api/weather-enhanced', weatherAlertsEnhancedRoutes); // Enhanced weather alerts with 120s monitoring
+  app.use('/api/striketime', strikeTimeRoutes); // StrikeTime fishing horoscope API routes
   
   // Setup social integration routes for Facebook/TikTok authentication flows
   setupSocialIntegration(app);

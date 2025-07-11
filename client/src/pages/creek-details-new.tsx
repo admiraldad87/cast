@@ -20,6 +20,7 @@ import CreekLoading from '@/components/creeks/creek-loading';
 import CreekReportList from '@/components/creeks/creek-report-list';
 import CreekReportForm from '@/components/creeks/creek-report-form';
 import WeatherAlertBar from '@/components/weather/weather-alert-bar';
+import { StrikeTimeButton } from '@/components/striketime-button';
 import HourlyWeatherDisplay from '@/components/weather/hourly-weather-display';
 import { useUser } from '@/hooks/use-user';
 import { useNWSWeather, useWeatherAlerts } from '@/hooks/use-nws-weather';
@@ -553,6 +554,12 @@ export default function CreekDetailsNewPage() {
       
       {/* Modal Action Buttons above charts */}
       <div className="flex gap-3 mb-6">
+        <StrikeTimeButton 
+          creekId={creek.id} 
+          creekName={creek.name}
+          className="bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white border-none"
+        />
+        
         <Dialog open={isCommentsModalOpen} onOpenChange={setIsCommentsModalOpen}>
           <DialogTrigger asChild>
             <Button variant="outline" className="flex items-center gap-2">

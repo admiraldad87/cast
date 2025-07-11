@@ -67,6 +67,36 @@ export const weatherAlerts = pgTable("weather_alerts", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// StrikeTime horoscope table for daily fishing forecasts
+export const strikeTimeHoroscopes = pgTable("strike_time_horoscopes", {
+  id: serial("id").primaryKey(),
+  creekId: integer("creek_id").references(() => creeks.id).notNull(),
+  date: text("date").notNull(), // YYYY-MM-DD format
+  horoscopeText: text("horoscope_text").notNull(), // Generated horoscope content
+  fishingScore: integer("fishing_score").notNull(), // 1-10 fishing conditions score
+  weatherConditions: text("weather_conditions").notNull(), // Weather summary
+  solunarTimes: jsonb("solunar_times").notNull(), // Best feeding times
+  lureRecommendations: jsonb("lure_recommendations").notNull(), // Top 5 lures with colors
+  alertsIncluded: jsonb("alerts_included"), // Weather alerts that affected horoscope
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => ({
+  uniqueCreekDate: unique().on(table.creekId, table.date), // One horoscope per creek per day
+}));
+
+// User location preferences for StrikeTime
+export const userLocations = pgTable("user_locations", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").references(() => users.id).notNull(),
+  name: text("name").notNull(), // User-friendly location name
+  latitude: numeric("latitude", { precision: 10, scale: 6 }).notNull(),
+  longitude: numeric("longitude", { precision: 10, scale: 6 }).notNull(),
+  creekId: integer("creek_id").references(() => creeks.id), // Associated creek if available
+  isDefault: boolean("is_default").default(false), // User's default location
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Permissions table definition
 export const permissions = pgTable("permissions", {
   id: serial("id").primaryKey(),
@@ -1706,3 +1736,34 @@ export type WeatherAlert = typeof weatherAlerts.$inferSelect;
 export type InsertWeatherAlert = typeof weatherAlerts.$inferInsert;
 export const insertWeatherAlertSchema = createInsertSchema(weatherAlerts);
 export const selectWeatherAlertSchema = createSelectSchema(weatherAlerts);
+
+// StrikeTime horoscope types and schema
+export type StrikeTimeHoroscope = typeof strikeTimeHoroscopes.$inferSelect;
+export type InsertStrikeTimeHoroscope = typeof strikeTimeHoroscopes.$inferInsert;
+export const insertStrikeTimeHoroscopeSchema = createInsertSchema(strikeTimeHoroscopes);
+export const selectStrikeTimeHoroscopeSchema = createSelectSchema(strikeTimeHoroscopes);
+
+// User location types and schema
+export type UserLocation = typeof userLocations.$inferSelect;
+export type InsertUserLocation = typeof userLocations.$inferInsert;
+export const insertUserLocationSchema = createInsertSchema(userLocations);
+export const selectUserLocationSchema = createSelectSchema(userLocations);
+
+// Relations for StrikeTime tables
+export const strikeTimeHoroscopesRelations = relations(strikeTimeHoroscopes, ({ one }) => ({
+  creek: one(creeks, {
+    fields: [strikeTimeHoroscopes.creekId],
+    references: [creeks.id],
+  }),
+}));
+
+export const userLocationsRelations = relations(userLocations, ({ one }) => ({
+  user: one(users, {
+    fields: [userLocations.userId],
+    references: [users.id],
+  }),
+  creek: one(creeks, {
+    fields: [userLocations.creekId],
+    references: [creeks.id],
+  }),
+}));
