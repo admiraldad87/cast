@@ -302,6 +302,132 @@ router.get('/creek/:creekId', async (req, res) => {
   }
 });
 
+// Generate new forecast endpoint (explicit generation)
+router.post('/generate/:creekId', async (req, res) => {
+  try {
+    console.log('🎯 Generate forecast endpoint called for creek:', req.params.creekId);
+    const creekId = parseInt(req.params.creekId);
+    const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD format
+    
+    console.log('🎯 Generating forecast for creek ID:', creekId, 'on date:', today);
+    
+    // Delete existing forecast for today if it exists
+    await db
+      .delete(strikeTimeHoroscopes)
+      .where(and(
+        eq(strikeTimeHoroscopes.creekId, creekId),
+        eq(strikeTimeHoroscopes.date, today)
+      ));
+    
+    console.log('🎯 Deleted existing forecast, now generating new one...');
+    
+    // Get creek information
+    const creek = await db
+      .select()
+      .from(creeks)
+      .where(eq(creeks.id, creekId))
+      .limit(1);
+    
+    if (creek.length === 0) {
+      console.log('🎯 Creek not found for ID:', creekId);
+      return res.status(404).json({ error: 'Creek not found' });
+    }
+    
+    const creekData = creek[0];
+    console.log('🎯 Found creek:', creekData.name);
+    
+    // Get weather alerts for area
+    const alerts = await db
+      .select()
+      .from(weatherAlerts)
+      .where(and(
+        eq(weatherAlerts.stateCode, creekData.state),
+        sql`${weatherAlerts.expires} > NOW()`
+      ));
+    
+    console.log('🎯 Found weather alerts:', alerts.length);
+    
+    // Calculate solunar times
+    const solunarTimes = calculateSolunarTimes(
+      parseFloat(creekData.latitude), 
+      parseFloat(creekData.longitude), 
+      new Date()
+    );
+    
+    console.log('🎯 Generated solunar times:', solunarTimes);
+    
+    // Generate fishing score (1-10) based on multiple factors
+    let fishingScore = 5; // Base score
+    
+    // Moon phase bonus
+    if (solunarTimes.quality === 'excellent') fishingScore += 2;
+    else if (solunarTimes.quality === 'good') fishingScore += 1;
+    
+    // Weather conditions (simplified)
+    const weatherConditions = alerts.length > 0 ? 'stormy conditions' : 'favorable weather';
+    if (weatherConditions.includes('favorable')) fishingScore += 1;
+    
+    // Water level impact based on baseline data
+    if (creekData.baselineDepth) {
+      fishingScore += 1; // Favorable baseline conditions
+    }
+    
+    // Cap the score
+    fishingScore = Math.min(10, Math.max(1, fishingScore));
+    
+    console.log('🎯 Generated fishing score:', fishingScore);
+    
+    // Get lure recommendations
+    const lureRecommendations = await getTopLuresForArea(creekId);
+    console.log('🎯 Generated lure recommendations:', lureRecommendations.length, 'lures');
+    
+    // Generate forecast text using OpenAI
+    console.log('🎯 Calling OpenAI to generate forecast text...');
+    const forecastText = await generateForecastText(
+      creekData,
+      weatherConditions,
+      solunarTimes,
+      fishingScore,
+      alerts,
+      lureRecommendations
+    );
+    
+    console.log('🎯 OpenAI forecast text generated:', forecastText.substring(0, 100) + '...');
+    
+    // Save new forecast
+    const newForecast = await db
+      .insert(strikeTimeHoroscopes)
+      .values({
+        creekId,
+        date: today,
+        horoscopeText: forecastText,
+        fishingScore,
+        weatherConditions,
+        solunarTimes: solunarTimes,
+        lureRecommendations: lureRecommendations,
+        alertsIncluded: alerts
+      })
+      .returning();
+    
+    console.log('🎯 New forecast saved successfully with ID:', newForecast[0].id);
+    
+    res.json(newForecast[0]);
+    
+  } catch (error) {
+    console.error('🎯 Error in generate forecast endpoint:', error);
+    console.error('🎯 Error details:', {
+      message: error.message,
+      code: error.code,
+      detail: error.detail,
+      hint: error.hint
+    });
+    res.status(500).json({ 
+      error: 'Failed to generate forecast',
+      details: error.message 
+    });
+  }
+});
+
 // Get user's saved locations
 router.get('/locations', async (req, res) => {
   if (!req.user || !req.user.id) {

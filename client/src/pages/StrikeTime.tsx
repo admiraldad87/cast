@@ -73,7 +73,7 @@ export default function StrikeTime() {
 
   // Get forecast for selected creek
   const { data: forecast, isLoading: forecastLoading, refetch: refetchForecast } = useQuery({
-    queryKey: ['/api/striketime/creek', selectedCreekId],
+    queryKey: [`/api/striketime/creek/${selectedCreekId}`],
     enabled: !!selectedCreekId
   });
 
@@ -89,6 +89,26 @@ export default function StrikeTime() {
     }
   });
 
+  // Mutation to generate new forecast
+  const generateForecastMutation = useMutation({
+    mutationFn: async (creekId: number) => {
+      console.log('🎯 Generating forecast for creek ID:', creekId);
+      const response = await apiRequest(`/api/striketime/generate/${creekId}`, {
+        method: 'POST'
+      });
+      console.log('🎯 Generate forecast API response:', response);
+      return response;
+    },
+    onSuccess: (data) => {
+      console.log('🎯 Generate forecast successful:', data);
+      queryClient.invalidateQueries({ queryKey: [`/api/striketime/creek/${selectedCreekId}`] });
+      refetchForecast();
+    },
+    onError: (error) => {
+      console.error('🎯 Generate forecast error:', error);
+    }
+  });
+
   // Find nearest creek for coordinates
   const findNearestCreek = async (lat: number, lon: number) => {
     try {
@@ -100,22 +120,59 @@ export default function StrikeTime() {
     }
   };
 
-  // Get user's current location
+  // Location state
+  const [locationStatus, setLocationStatus] = useState('');
+  const [isGettingLocation, setIsGettingLocation] = useState(false);
+  
+  // Get user's current location with city detection
   const getCurrentLocation = () => {
     if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(async (position) => {
-        const { latitude, longitude } = position.coords;
-        const nearestCreek = await findNearestCreek(latitude, longitude);
-        
-        if (nearestCreek) {
-          setSelectedCreekId(nearestCreek.id);
-          setNewLocation({
-            name: `My Location (${nearestCreek.name})`,
-            latitude: latitude.toString(),
-            longitude: longitude.toString()
-          });
+      setIsGettingLocation(true);
+      setLocationStatus('Getting your location...');
+      
+      navigator.geolocation.getCurrentPosition(
+        async (position) => {
+          const { latitude, longitude } = position.coords;
+          
+          try {
+            // Get city name using reverse geocoding
+            const geocodeResponse = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`);
+            const locationData = await geocodeResponse.json();
+            const city = locationData.city || locationData.locality || 'your area';
+            
+            setLocationStatus(`Finding a creek near you in ${city}...`);
+            
+            const nearestCreek = await findNearestCreek(latitude, longitude);
+            console.log('🎯 Nearest creek found:', nearestCreek);
+            
+            if (nearestCreek && nearestCreek.id) {
+              setSelectedCreekId(nearestCreek.id);
+              setLocationStatus(`Found ${nearestCreek.name}!`);
+              setNewLocation({
+                name: `My Location (${nearestCreek.name})`,
+                latitude: latitude.toString(),
+                longitude: longitude.toString()
+              });
+              setTimeout(() => setLocationStatus(''), 3000);
+            } else {
+              setLocationStatus('No creeks found nearby');
+              setTimeout(() => setLocationStatus(''), 3000);
+            }
+          } catch (error) {
+            console.error('Error finding nearest creek:', error);
+            setLocationStatus('Error finding creek');
+            setTimeout(() => setLocationStatus(''), 3000);
+          } finally {
+            setIsGettingLocation(false);
+          }
+        },
+        (error) => {
+          console.error('Error getting location:', error);
+          setLocationStatus('Location access denied');
+          setIsGettingLocation(false);
+          setTimeout(() => setLocationStatus(''), 3000);
         }
-      });
+      );
     }
   };
 
@@ -182,14 +239,25 @@ export default function StrikeTime() {
             ))}
           </div>
           
+          {/* Location Status */}
+          {locationStatus && (
+            <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+              <div className="flex items-center gap-2">
+                {isGettingLocation && <div className="animate-spin h-4 w-4 border-2 border-blue-500 border-t-transparent rounded-full"></div>}
+                <span className="text-blue-700">{locationStatus}</span>
+              </div>
+            </div>
+          )}
+          
           <div className="flex gap-2">
             <Button 
               variant="secondary" 
               onClick={getCurrentLocation}
+              disabled={isGettingLocation}
               className="flex items-center gap-2"
             >
               <Target className="h-4 w-4" />
-              Use My Location
+              {isGettingLocation ? 'Finding Location...' : 'Use My Location'}
             </Button>
             
             <Dialog>
@@ -270,7 +338,7 @@ export default function StrikeTime() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-lg leading-relaxed mb-4">{forecast.forecastText}</p>
+                  <p className="text-lg leading-relaxed mb-4">{forecast.horoscopeText}</p>
                   <div className="flex items-center gap-4 text-sm text-gray-600">
                     <span className="flex items-center gap-1">
                       <CloudRain className="h-4 w-4" />
@@ -403,12 +471,22 @@ export default function StrikeTime() {
           ) : (
             <Card>
               <CardContent className="p-8 text-center">
-                <p className="text-gray-600">No forecast available for this location today.</p>
+                <Fish className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                <h3 className="text-lg font-semibold text-gray-700 mb-2">No forecast available for this location today</h3>
+                <p className="text-gray-600 mb-4">Generate a personalized fishing forecast with solunar times, weather insights, and lure recommendations.</p>
                 <Button 
-                  onClick={() => refetchForecast()}
+                  onClick={() => generateForecastMutation.mutate(selectedCreekId!)}
+                  disabled={generateForecastMutation.isPending}
                   className="mt-4"
                 >
-                  Generate Forecast
+                  {generateForecastMutation.isPending ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                      Generating Forecast...
+                    </>
+                  ) : (
+                    'Generate Forecast'
+                  )}
                 </Button>
               </CardContent>
             </Card>
