@@ -8,10 +8,16 @@ import {
   lures
 } from '../../shared/schema.js';
 import { creeks } from '../../db/schema.js';
-import { eq, and, sql, desc, asc } from 'drizzle-orm';
+import { eq, and, sql, desc, asc, isNotNull } from 'drizzle-orm';
+import OpenAI from 'openai';
 // Authentication middleware - we'll use the auth check from the main server
 
 const router = express.Router();
+
+// Initialize OpenAI client
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY
+});
 
 // Solunar calculation helper
 function calculateSolunarTimes(latitude: number, longitude: number, date: Date) {
@@ -63,72 +69,62 @@ function formatTime(hour: number): string {
   return `${displayHour}:${m.toString().padStart(2, '0')} ${period}`;
 }
 
-// Generate horoscope text based on conditions
-function generateHoroscopeText(
+// Generate AI-powered forecast text using OpenAI
+async function generateForecastText(
   creek: any, 
   weatherConditions: string, 
   solunarTimes: any, 
   fishingScore: number,
-  alerts: any[]
-): string {
-  const scoreDescriptions = {
-    9: "Absolutely phenomenal", 8: "Excellent", 7: "Very good", 6: "Good", 
-    5: "Fair", 4: "Below average", 3: "Poor", 2: "Very poor", 1: "Extremely poor"
-  };
-  
-  const scoreDesc = scoreDescriptions[fishingScore as keyof typeof scoreDescriptions] || "Average";
-  const bestTime = solunarTimes.major[0];
-  const moonPhase = solunarTimes.moonPhase;
-  
-  let horoscope = `${scoreDesc} fishing conditions await you today at ${creek.name}! `;
-  
-  // Weather-based advice
-  if (weatherConditions.includes('overcast')) {
-    horoscope += "The overcast skies create perfect low-light conditions that bass love. ";
-  } else if (weatherConditions.includes('sunny')) {
-    horoscope += "Bright conditions suggest deeper water and structure fishing will be most productive. ";
-  } else if (weatherConditions.includes('rain')) {
-    horoscope += "Light rain can trigger aggressive feeding behavior - perfect for topwater action! ";
+  alerts: any[],
+  lureRecommendations: any[]
+): Promise<string> {
+  try {
+    console.log('Starting OpenAI forecast generation for creek:', creek.name);
+    // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
+    const response = await Promise.race([
+      openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: "You are an expert fishing guide and solunar analyst creating personalized fishing forecasts. Generate engaging, professional forecasts that combine scientific solunar data with practical fishing advice. Be encouraging and specific about timing, techniques, and lure choices."
+          },
+          {
+            role: "user",
+            content: `Create a fishing forecast for ${creek.name} today with these conditions:
+
+Fishing Score: ${fishingScore}/10
+Weather: ${weatherConditions}
+Moon Phase: ${solunarTimes.moonPhase}
+Solunar Quality: ${solunarTimes.quality}
+Major Feeding Times: ${solunarTimes.major.map(t => `${t.start}-${t.end}`).join(', ')}
+Minor Feeding Times: ${solunarTimes.minor.map(t => `${t.start}-${t.end}`).join(', ')}
+
+${creek.baselineDepth ? 
+  `Water Conditions: Baseline depth ${creek.baselineDepth}ft` : 
+  'Water Conditions: Normal levels expected'}
+
+${alerts.length > 0 ? `Weather Alerts: ${alerts.map(a => a.event).join(', ')}` : 'No weather alerts'}
+
+Top Lure Recommendations: ${lureRecommendations.map(l => `${l.name} (${l.primaryColor}/${l.secondaryColor})`).join(', ')}
+
+Write a 3-4 sentence engaging forecast that mentions the best times, recommended techniques, and why today's conditions are favorable or challenging. Include specific lure suggestions and timing advice.`
+          }
+        ],
+        max_tokens: 300,
+        temperature: 0.7
+      }),
+      new Promise((_, reject) => 
+        setTimeout(() => reject(new Error('OpenAI request timeout')), 15000)
+      )
+    ]) as any;
+
+    return response.choices[0].message.content || "Excellent fishing opportunities await today! Prime feeding times and optimal conditions make this a perfect day to get on the water.";
+  } catch (error) {
+    console.error('OpenAI forecast generation error:', error);
+    // Fallback to simplified forecast if OpenAI fails
+    return `${fishingScore >= 7 ? 'Excellent' : fishingScore >= 5 ? 'Good' : 'Fair'} fishing conditions at ${creek.name} today! Prime strike time is ${solunarTimes.major[0].start} during the major feeding period. ${solunarTimes.moonPhase} moon phase creates ${solunarTimes.quality} solunar activity. Focus on ${lureRecommendations[0]?.name || 'proven lures'} in ${lureRecommendations[0]?.primaryColor || 'natural'} colors.`;
   }
-  
-  // Moon phase advice
-  if (moonPhase === 'new' || moonPhase === 'full') {
-    horoscope += "The " + moonPhase + " moon phase creates strong solunar influence for peak feeding activity. ";
-  }
-  
-  // Best time recommendation
-  horoscope += `Prime strike time begins at ${bestTime.start} during the major feeding period. `;
-  
-  // Water conditions
-  if (creek.currentDepth && creek.baselineDepth) {
-    const depthRatio = parseFloat(creek.currentDepth) / parseFloat(creek.baselineDepth);
-    if (depthRatio > 1.2) {
-      horoscope += "Higher water levels provide excellent cover - try spinnerbaits and chatterbaits. ";
-    } else if (depthRatio < 0.8) {
-      horoscope += "Lower water concentrates fish in deeper holes - focus on main channels and drops. ";
-    } else {
-      horoscope += "Perfect water levels create ideal fishing throughout the entire water column. ";
-    }
-  }
-  
-  // Weather alerts impact
-  if (alerts.length > 0) {
-    const severityLevels = alerts.map(a => a.severity).join(', ');
-    horoscope += `Weather alerts in effect (${severityLevels}) may impact fishing safety - check conditions before heading out. `;
-  }
-  
-  // Closing motivational line
-  const closingLines = [
-    "Trust your instincts and let the solunar magic guide your casts!",
-    "Today's cosmic alignment favors patient anglers with confident presentations.",
-    "The stars align for memorable catches - make every cast count!",
-    "Nature's rhythm calls for bold fishing decisions today.",
-    "Let the natural feeding cycles work in your favor!"
-  ];
-  
-  horoscope += closingLines[Math.floor(Math.random() * closingLines.length)];
-  
-  return horoscope;
 }
 
 // Get top 5 lures with colors for area
@@ -156,7 +152,7 @@ async function getTopLuresForArea(creekId: number) {
     secondaryColor: generateSecondaryColor(lure.color || 'Natural'),
     description: lure.colorDescription || 'Versatile color pattern',
     imageUrl: lure.imageUrl,
-    reason: generateLureReason(lure.name, lure.color)
+    reason: generateLureReason(lure.name, lure.color || 'Natural')
   }));
   
   return lureRecommendations;
@@ -180,25 +176,26 @@ function generateSecondaryColor(primaryColor: string): string {
 }
 
 function generateLureReason(lureName: string, color: string): string {
+  const colorDesc = (color || 'natural').toLowerCase();
   const reasons = [
-    `Perfect ${color.toLowerCase()} coloration matches current water conditions`,
-    `Proven producer in similar conditions with ${color.toLowerCase()} patterns`,
+    `Perfect ${colorDesc} coloration matches current water conditions`,
+    `Proven producer in similar conditions with ${colorDesc} patterns`,
     `Local favorite that consistently delivers with this color combination`,
-    `Ideal action and ${color.toLowerCase()} profile for today's solunar timing`,
-    `Top performer during similar weather with this ${color.toLowerCase()} scheme`
+    `Ideal action and ${colorDesc} profile for today's solunar timing`,
+    `Top performer during similar weather with this ${colorDesc} scheme`
   ];
   
   return reasons[Math.floor(Math.random() * reasons.length)];
 }
 
-// Get or generate daily horoscope for creek
+// Get or generate daily forecast for creek
 router.get('/creek/:creekId', async (req, res) => {
   try {
     const creekId = parseInt(req.params.creekId);
     const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD format
     
-    // Check if horoscope already exists for today
-    const existingHoroscope = await db
+    // Check if forecast already exists for today
+    const existingForecast = await db
       .select()
       .from(strikeTimeHoroscopes)
       .where(and(
@@ -207,8 +204,8 @@ router.get('/creek/:creekId', async (req, res) => {
       ))
       .limit(1);
     
-    if (existingHoroscope.length > 0) {
-      return res.json(existingHoroscope[0]);
+    if (existingForecast.length > 0) {
+      return res.json(existingForecast[0]);
     }
     
     // Get creek information
@@ -251,10 +248,10 @@ router.get('/creek/:creekId', async (req, res) => {
     const weatherConditions = alerts.length > 0 ? 'stormy conditions' : 'favorable weather';
     if (weatherConditions.includes('favorable')) fishingScore += 1;
     
-    // Water level impact
-    if (creekData.currentDepth && creekData.baselineDepth) {
-      const depthRatio = parseFloat(creekData.currentDepth) / parseFloat(creekData.baselineDepth);
-      if (depthRatio >= 0.8 && depthRatio <= 1.2) fishingScore += 1; // Ideal range
+    // Water level impact based on baseline data
+    if (creekData.baselineDepth) {
+      // Since we don't have real-time depth, assume normal conditions for baseline
+      fishingScore += 1; // Favorable baseline conditions
     }
     
     // Cap the score
@@ -263,22 +260,23 @@ router.get('/creek/:creekId', async (req, res) => {
     // Get lure recommendations
     const lureRecommendations = await getTopLuresForArea(creekId);
     
-    // Generate horoscope text
-    const horoscopeText = generateHoroscopeText(
+    // Generate forecast text using OpenAI
+    const forecastText = await generateForecastText(
       creekData,
       weatherConditions,
       solunarTimes,
       fishingScore,
-      alerts
+      alerts,
+      lureRecommendations
     );
     
-    // Save new horoscope
-    const newHoroscope = await db
+    // Save new forecast
+    const newForecast = await db
       .insert(strikeTimeHoroscopes)
       .values({
         creekId,
         date: today,
-        horoscopeText,
+        horoscopeText: forecastText,
         fishingScore,
         weatherConditions,
         solunarTimes: solunarTimes,
@@ -287,11 +285,20 @@ router.get('/creek/:creekId', async (req, res) => {
       })
       .returning();
     
-    res.json(newHoroscope[0]);
+    res.json(newForecast[0]);
     
   } catch (error) {
-    console.error('Error generating StrikeTime horoscope:', error);
-    res.status(500).json({ error: 'Failed to generate horoscope' });
+    console.error('Error generating StrikeTime forecast:', error);
+    console.error('Error details:', {
+      message: error.message,
+      code: error.code,
+      detail: error.detail,
+      hint: error.hint
+    });
+    res.status(500).json({ 
+      error: 'Failed to generate forecast',
+      details: error.message 
+    });
   }
 });
 
@@ -366,7 +373,7 @@ router.get('/nearest-creek', async (req, res) => {
     const { lat, lon } = req.query;
     
     if (!lat || !lon) {
-      return res.status(400).json({ error: 'Latitude and longitude required' });
+      return res.status(400).json({ error: 'Latitude and longitude are required' });
     }
     
     const latitude = parseFloat(lat as string);

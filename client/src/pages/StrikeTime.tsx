@@ -33,11 +33,11 @@ interface LureRecommendation {
   reason: string;
 }
 
-interface StrikeTimeHoroscope {
+interface StrikeTimeForecast {
   id: number;
   creekId: number;
   date: string;
-  horoscopeText: string;
+  horoscopeText: string; // API returns horoscopeText, not forecastText
   fishingScore: number;
   weatherConditions: string;
   solunarTimes: SolunarData;
@@ -71,8 +71,8 @@ export default function StrikeTime() {
     enabled: true
   });
 
-  // Get horoscope for selected creek
-  const { data: horoscope, isLoading: horoscopeLoading, refetch: refetchHoroscope } = useQuery({
+  // Get forecast for selected creek
+  const { data: forecast, isLoading: forecastLoading, refetch: refetchForecast } = useQuery({
     queryKey: ['/api/striketime/creek', selectedCreekId],
     enabled: !!selectedCreekId
   });
@@ -150,7 +150,7 @@ export default function StrikeTime() {
     <div className="container mx-auto p-6 max-w-4xl">
       <div className="mb-8 text-center">
         <h1 className="text-4xl font-bold text-gray-900 mb-4">
-          🎯 StrikeTime Fishing Horoscope
+          🎯 StrikeTime Fishing Forecast
         </h1>
         <p className="text-lg text-gray-600 max-w-2xl mx-auto">
           Get your personalized daily fishing forecast with solunar times, weather insights, 
@@ -244,40 +244,40 @@ export default function StrikeTime() {
         </CardContent>
       </Card>
 
-      {/* Horoscope Display */}
+      {/* Forecast Display */}
       {selectedCreekId && (
         <>
-          {horoscopeLoading ? (
+          {forecastLoading ? (
             <Card>
               <CardContent className="p-8 text-center">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
                 <p>Consulting the cosmic fishing forces...</p>
               </CardContent>
             </Card>
-          ) : horoscope ? (
+          ) : forecast ? (
             <div className="space-y-6">
-              {/* Main Horoscope */}
+              {/* Main Forecast */}
               <Card>
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <CardTitle className="flex items-center gap-2">
                       <Fish className="h-5 w-5" />
-                      Today's Fishing Horoscope
+                      Today's Fishing Forecast
                     </CardTitle>
-                    <Badge className={`px-3 py-1 text-lg font-bold ${getScoreColor(horoscope.fishingScore)}`}>
-                      {horoscope.fishingScore}/10
+                    <Badge className={`px-3 py-1 text-lg font-bold ${getScoreColor(forecast.fishingScore)}`}>
+                      {forecast.fishingScore}/10
                     </Badge>
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-lg leading-relaxed mb-4">{horoscope.horoscopeText}</p>
+                  <p className="text-lg leading-relaxed mb-4">{forecast.forecastText}</p>
                   <div className="flex items-center gap-4 text-sm text-gray-600">
                     <span className="flex items-center gap-1">
                       <CloudRain className="h-4 w-4" />
-                      {horoscope.weatherConditions}
+                      {forecast.weatherConditions}
                     </span>
                     <span>
-                      {getMoonIcon(horoscope.solunarTimes.moonPhase)} {horoscope.solunarTimes.moonPhase} moon
+                      {getMoonIcon(forecast.solunarTimes.moonPhase)} {forecast.solunarTimes.moonPhase} moon
                     </span>
                   </div>
                 </CardContent>
@@ -299,7 +299,7 @@ export default function StrikeTime() {
                         Major Feeding Periods (90 min)
                       </h4>
                       <div className="space-y-2">
-                        {horoscope.solunarTimes.major.map((time, index) => (
+                        {forecast.solunarTimes.major.map((time, index) => (
                           <div key={index} className="flex justify-between items-center p-3 bg-green-50 rounded-lg">
                             <span className="font-medium">{time.start} - {time.end}</span>
                             <Badge variant="secondary">Peak Activity</Badge>
@@ -314,7 +314,7 @@ export default function StrikeTime() {
                         Minor Feeding Periods (30 min)
                       </h4>
                       <div className="space-y-2">
-                        {horoscope.solunarTimes.minor.map((time, index) => (
+                        {forecast.solunarTimes.minor.map((time, index) => (
                           <div key={index} className="flex justify-between items-center p-3 bg-blue-50 rounded-lg">
                             <span className="font-medium">{time.start} - {time.end}</span>
                             <Badge variant="outline">Good Activity</Badge>
@@ -326,8 +326,8 @@ export default function StrikeTime() {
                   
                   <div className="mt-4 p-4 bg-gray-50 rounded-lg">
                     <p className="text-sm text-gray-600 text-center">
-                      Solunar Quality: <span className="font-semibold capitalize">{horoscope.solunarTimes.quality}</span>
-                      {' '}• Moon Phase: <span className="font-semibold">{getMoonIcon(horoscope.solunarTimes.moonPhase)} {horoscope.solunarTimes.moonPhase}</span>
+                      Solunar Quality: <span className="font-semibold capitalize">{forecast.solunarTimes.quality}</span>
+                      {' '}• Moon Phase: <span className="font-semibold">{getMoonIcon(forecast.solunarTimes.moonPhase)} {forecast.solunarTimes.moonPhase}</span>
                     </p>
                   </div>
                 </CardContent>
@@ -343,7 +343,7 @@ export default function StrikeTime() {
                 </CardHeader>
                 <CardContent>
                   <div className="grid gap-4">
-                    {horoscope.lureRecommendations.map((lure: LureRecommendation, index) => (
+                    {forecast.lureRecommendations.map((lure: LureRecommendation, index) => (
                       <div key={lure.id} className="flex items-center gap-4 p-4 border rounded-lg hover:bg-gray-50">
                         <div className="w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center font-bold">
                           {index + 1}
@@ -376,7 +376,7 @@ export default function StrikeTime() {
               </Card>
 
               {/* Weather Alerts */}
-              {horoscope.alertsIncluded && horoscope.alertsIncluded.length > 0 && (
+              {forecast.alertsIncluded && forecast.alertsIncluded.length > 0 && (
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2 text-orange-600">
@@ -386,7 +386,7 @@ export default function StrikeTime() {
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-3">
-                      {horoscope.alertsIncluded.map((alert: any, index) => (
+                      {forecast.alertsIncluded.map((alert: any, index) => (
                         <div key={index} className="p-4 border-l-4 border-orange-500 bg-orange-50">
                           <h4 className="font-semibold text-orange-800">{alert.event}</h4>
                           <p className="text-orange-700 text-sm">{alert.headline}</p>
@@ -403,12 +403,12 @@ export default function StrikeTime() {
           ) : (
             <Card>
               <CardContent className="p-8 text-center">
-                <p className="text-gray-600">No horoscope available for this location today.</p>
+                <p className="text-gray-600">No forecast available for this location today.</p>
                 <Button 
-                  onClick={() => refetchHoroscope()}
+                  onClick={() => refetchForecast()}
                   className="mt-4"
                 >
-                  Generate Horoscope
+                  Generate Forecast
                 </Button>
               </CardContent>
             </Card>

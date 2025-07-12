@@ -79,7 +79,6 @@ export const strikeTimeHoroscopes = pgTable("strike_time_horoscopes", {
   lureRecommendations: jsonb("lure_recommendations").notNull(), // Top 5 lures with colors
   alertsIncluded: jsonb("alerts_included"), // Weather alerts that affected horoscope
   createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => ({
   uniqueCreekDate: unique().on(table.creekId, table.date), // One horoscope per creek per day
 }));
