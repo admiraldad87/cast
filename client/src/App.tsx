@@ -88,6 +88,7 @@ import LoginPage from "@/pages/login";
 import FacebookIntegration from "@/pages/facebook-integration";
 import TikTokIntegration from "@/pages/tiktok-integration";
 import StrikeTime from "@/pages/StrikeTime";
+import CMSPageView from "@/pages/cms-page";
 
 // Lure Encyclopedia Pages
 import LuresPage from "@/pages/lures/index";
@@ -620,6 +621,9 @@ function Router() {
       <Route path="/bass-coins" component={() => <ProtectedRoute component={BassCoinsPage} />} />
       <Route path="/facebook-integration" component={() => <PublicRoute component={FacebookIntegration} layout={({ children }) => <>{children}</>} />} />
       <Route path="/tiktok-integration" component={() => <PublicRoute component={TikTokIntegration} layout={({ children }) => <>{children}</>} />} />
+      
+      {/* CMS Pages */}
+      <Route path="/p/:slug" component={() => <PublicRoute component={CMSPageView} />} />
       
       {/* 404 fallback */}
       <Route component={NotFound} />

@@ -464,6 +464,9 @@ if (isProduction) {
         { pattern: /^\/tiktok-integration$/,  exact: true },            // TikTok integration
         { pattern: /^\/striketime$/,  exact: true },                   // StrikeTime fishing horoscope
         
+        // CMS Pages
+        { pattern: /^\/p\/[^\/]+$/,  exact: false },                   // CMS page /p/:slug
+        
         // Dynamic routes with parameters
         { pattern: /^\/creator\/\d+$/,  exact: false },                // Creator detail /creator/:id
         { pattern: /^\/creek\/[A-Za-z]{2}\/[^\/]+$/,  exact: false },   // Creek detail /creek/:state/:name
