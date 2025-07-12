@@ -11,7 +11,7 @@
     "db:push": "drizzle-kit push",
     "build:production": "vite build && node build-server.mjs",
     "build:client": "vite build",
-    "start:production": "NODE_ENV=production PORT=5001 node dist/index.js"
+    "start:production": "NODE_ENV=production PORT=5001 NODE_OPTIONS='--max-old-space-size=8192' node index.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.37.0",

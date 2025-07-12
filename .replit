@@ -7,7 +7,7 @@ channel = "stable-24_05"
 
 [deployment]
 deploymentTarget = "cloudrun"
-build = ["sh", "-c", "npm run build"]
+build = ["sh", "-c", "NODE_OPTIONS=\"--max-old-space-size=8192\" npm run build"]
 run = ["sh", "-c", "npm start"]
 
 [[ports]]
