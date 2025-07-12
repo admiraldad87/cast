@@ -372,28 +372,29 @@ router.get('/nearest-creek', async (req, res) => {
     const latitude = parseFloat(lat as string);
     const longitude = parseFloat(lon as string);
     
-    // Find nearest creek using distance calculation
-    const nearestCreek = await db
-      .select()
-      .from(creeks)
-      .orderBy(
-        sql`(
-          6371 * acos(
-            cos(radians(${latitude})) * 
-            cos(radians(${creeks.latitude})) * 
-            cos(radians(${creeks.longitude}) - radians(${longitude})) + 
-            sin(radians(${latitude})) * 
-            sin(radians(${creeks.latitude}))
-          )
-        )`
-      )
-      .limit(1);
+    // Find nearest creek using simple distance calculation (approximate but sufficient)
+    const nearestCreek = await db.execute(sql`
+      SELECT 
+        id, name, "usgsId", state, latitude, longitude,
+        sqrt(
+          power(CAST(latitude AS FLOAT) - ${latitude}, 2) + 
+          power(CAST(longitude AS FLOAT) - ${longitude}, 2)
+        ) as distance
+      FROM creeks 
+      WHERE latitude IS NOT NULL 
+        AND longitude IS NOT NULL
+        AND "usgsId" IS NOT NULL
+        AND latitude != ''
+        AND longitude != ''
+      ORDER BY distance
+      LIMIT 1
+    `);
     
-    if (nearestCreek.length === 0) {
+    if (nearestCreek.rows.length === 0) {
       return res.status(404).json({ error: 'No creeks found' });
     }
     
-    res.json(nearestCreek[0]);
+    res.json(nearestCreek.rows[0]);
   } catch (error) {
     console.error('Error finding nearest creek:', error);
     res.status(500).json({ error: 'Failed to find nearest creek' });
