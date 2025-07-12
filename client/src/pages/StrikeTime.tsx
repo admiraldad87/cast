@@ -7,7 +7,8 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { Star, MapPin, Clock, Target, Fish, Moon, Sun, CloudRain } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Star, MapPin, Clock, Target, Fish, Moon, Sun, CloudRain, ExternalLink, AlertTriangle } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 
 interface SolunarTime {
@@ -123,12 +124,86 @@ export default function StrikeTime() {
   // Location state
   const [locationStatus, setLocationStatus] = useState('');
   const [isGettingLocation, setIsGettingLocation] = useState(false);
+  const [isInWebframe, setIsInWebframe] = useState(false);
+  const [webframeName, setWebframeName] = useState('');
+
+  // Detect if running in third-party webframe/embedded browser
+  useEffect(() => {
+    const detectWebframe = () => {
+      try {
+        // Check if page is in an iframe or embedded browser
+        const isFramed = window.self !== window.top;
+        
+        // Detect specific embedded browsers by user agent
+        const userAgent = navigator.userAgent.toLowerCase();
+        const isMessenger = userAgent.includes('messenger') || userAgent.includes('fban') || userAgent.includes('fbav');
+        const isInstagram = userAgent.includes('instagram');
+        const isTikTok = userAgent.includes('tiktok') || userAgent.includes('musically');
+        const isTwitter = userAgent.includes('twitter');
+        const isLinkedIn = userAgent.includes('linkedin');
+        const isWeChat = userAgent.includes('micromessenger');
+        const isWhatsApp = userAgent.includes('whatsapp');
+        
+        // Check for WebView indicators
+        const isWebView = userAgent.includes('webview') || userAgent.includes('wv');
+        
+        // Detect social media in-app browsers
+        if (isMessenger) {
+          setIsInWebframe(true);
+          setWebframeName('Facebook Messenger');
+        } else if (isInstagram) {
+          setIsInWebframe(true);
+          setWebframeName('Instagram');
+        } else if (isTikTok) {
+          setIsInWebframe(true);
+          setWebframeName('TikTok');
+        } else if (isTwitter) {
+          setIsInWebframe(true);
+          setWebframeName('Twitter');
+        } else if (isLinkedIn) {
+          setIsInWebframe(true);
+          setWebframeName('LinkedIn');
+        } else if (isWeChat) {
+          setIsInWebframe(true);
+          setWebframeName('WeChat');
+        } else if (isWhatsApp) {
+          setIsInWebframe(true);
+          setWebframeName('WhatsApp');
+        } else if (isFramed || isWebView) {
+          setIsInWebframe(true);
+          setWebframeName('embedded browser');
+        }
+        
+        console.log('Webframe detection:', { 
+          isFramed, 
+          isMessenger, 
+          isInstagram, 
+          isTikTok, 
+          isWebView, 
+          userAgent,
+          detected: isInWebframe ? webframeName : 'none'
+        });
+        
+      } catch (error) {
+        console.error('Error detecting webframe:', error);
+      }
+    };
+
+    detectWebframe();
+  }, []);
   
   // Get user's current location with enhanced error handling
   const getCurrentLocation = () => {
     if (!navigator.geolocation) {
       setLocationStatus('Location not supported by browser');
       setTimeout(() => setLocationStatus(''), 3000);
+      return;
+    }
+
+    // Check if in webframe and warn before attempting location
+    if (isInWebframe) {
+      setLocationStatus(`Location typically doesn't work in ${webframeName}. Try opening this page in your main browser first.`);
+      setTimeout(() => setLocationStatus(''), 7000);
       return;
     }
 
@@ -254,6 +329,36 @@ export default function StrikeTime() {
           and top lure recommendations for your favorite fishing spots.
         </p>
       </div>
+
+      {/* Webframe Warning */}
+      {isInWebframe && (
+        <Alert className="mb-6 border-orange-200 bg-orange-50">
+          <AlertTriangle className="h-4 w-4 text-orange-600" />
+          <AlertDescription className="text-orange-800">
+            <div className="flex items-start justify-between">
+              <div>
+                <p className="font-medium mb-2">Location Services Restricted</p>
+                <p className="text-sm">
+                  You're viewing this page in {webframeName}. Location access is typically blocked in embedded browsers. 
+                  For the best experience and to use location features, please open this page in your phone's main browser.
+                </p>
+              </div>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="ml-4 flex-shrink-0 border-orange-300 text-orange-700 hover:bg-orange-100"
+                onClick={() => {
+                  const currentUrl = window.location.href;
+                  window.open(currentUrl, '_blank');
+                }}
+              >
+                <ExternalLink className="h-4 w-4 mr-1" />
+                Open in Browser
+              </Button>
+            </div>
+          </AlertDescription>
+        </Alert>
+      )}
 
       {/* Location Selection */}
       <Card className="mb-6">
