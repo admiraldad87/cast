@@ -375,7 +375,7 @@ router.get('/nearest-creek', async (req, res) => {
     // Find nearest creek using simple distance calculation (approximate but sufficient)
     const nearestCreek = await db.execute(sql`
       SELECT 
-        id, name, "usgsId", state, latitude, longitude,
+        id, name, usgs_id, latitude, longitude,
         sqrt(
           power(CAST(latitude AS FLOAT) - ${latitude}, 2) + 
           power(CAST(longitude AS FLOAT) - ${longitude}, 2)
@@ -383,7 +383,7 @@ router.get('/nearest-creek', async (req, res) => {
       FROM creeks 
       WHERE latitude IS NOT NULL 
         AND longitude IS NOT NULL
-        AND "usgsId" IS NOT NULL
+        AND usgs_id IS NOT NULL
         AND latitude != ''
         AND longitude != ''
       ORDER BY distance

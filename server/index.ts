@@ -462,6 +462,7 @@ if (isProduction) {
         { pattern: /^\/bass-coins$/,  exact: true },                   // Bass Coins page
         { pattern: /^\/facebook-integration$/,  exact: true },          // Facebook integration
         { pattern: /^\/tiktok-integration$/,  exact: true },            // TikTok integration
+        { pattern: /^\/striketime$/,  exact: true },                   // StrikeTime fishing horoscope
         
         // Dynamic routes with parameters
         { pattern: /^\/creator\/\d+$/,  exact: false },                // Creator detail /creator/:id
