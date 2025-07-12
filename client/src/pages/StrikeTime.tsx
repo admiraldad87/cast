@@ -124,56 +124,96 @@ export default function StrikeTime() {
   const [locationStatus, setLocationStatus] = useState('');
   const [isGettingLocation, setIsGettingLocation] = useState(false);
   
-  // Get user's current location with city detection
+  // Get user's current location with enhanced error handling
   const getCurrentLocation = () => {
-    if (navigator.geolocation) {
-      setIsGettingLocation(true);
-      setLocationStatus('Getting your location...');
-      
-      navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          const { latitude, longitude } = position.coords;
-          
-          try {
-            // Get city name using reverse geocoding
-            const geocodeResponse = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`);
-            const locationData = await geocodeResponse.json();
-            const city = locationData.city || locationData.locality || 'your area';
-            
-            setLocationStatus(`Finding a creek near you in ${city}...`);
-            
-            const nearestCreek = await findNearestCreek(latitude, longitude);
-            console.log('🎯 Nearest creek found:', nearestCreek);
-            
-            if (nearestCreek && nearestCreek.id) {
-              setSelectedCreekId(nearestCreek.id);
-              setLocationStatus(`Found ${nearestCreek.name}!`);
-              setNewLocation({
-                name: `My Location (${nearestCreek.name})`,
-                latitude: latitude.toString(),
-                longitude: longitude.toString()
-              });
-              setTimeout(() => setLocationStatus(''), 3000);
-            } else {
-              setLocationStatus('No creeks found nearby');
-              setTimeout(() => setLocationStatus(''), 3000);
-            }
-          } catch (error) {
-            console.error('Error finding nearest creek:', error);
-            setLocationStatus('Error finding creek');
-            setTimeout(() => setLocationStatus(''), 3000);
-          } finally {
-            setIsGettingLocation(false);
-          }
-        },
-        (error) => {
-          console.error('Error getting location:', error);
-          setLocationStatus('Location access denied');
-          setIsGettingLocation(false);
-          setTimeout(() => setLocationStatus(''), 3000);
-        }
-      );
+    if (!navigator.geolocation) {
+      setLocationStatus('Location not supported by browser');
+      setTimeout(() => setLocationStatus(''), 3000);
+      return;
     }
+
+    setIsGettingLocation(true);
+    setLocationStatus('Getting your location...');
+    
+    // Check if location is available and request permission
+    navigator.permissions?.query({name: 'geolocation'}).then((permissionStatus) => {
+      console.log('Location permission status:', permissionStatus.state);
+      
+      if (permissionStatus.state === 'denied') {
+        setLocationStatus('Location permission denied. Please enable location access in your browser settings.');
+        setIsGettingLocation(false);
+        setTimeout(() => setLocationStatus(''), 5000);
+        return;
+      }
+    }).catch(() => {
+      // permissions API not supported, continue with location request
+    });
+    
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude } = position.coords;
+        
+        try {
+          // Get city name using reverse geocoding
+          const geocodeResponse = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`);
+          const locationData = await geocodeResponse.json();
+          const city = locationData.city || locationData.locality || 'your area';
+          
+          setLocationStatus(`Finding a creek near you in ${city}...`);
+          
+          const nearestCreek = await findNearestCreek(latitude, longitude);
+          console.log('🎯 Nearest creek found:', nearestCreek);
+          
+          if (nearestCreek && nearestCreek.id) {
+            setSelectedCreekId(nearestCreek.id);
+            setLocationStatus(`Found ${nearestCreek.name}!`);
+            setNewLocation({
+              name: `My Location (${nearestCreek.name})`,
+              latitude: latitude.toString(),
+              longitude: longitude.toString()
+            });
+            setTimeout(() => setLocationStatus(''), 3000);
+          } else {
+            setLocationStatus('No creeks found nearby');
+            setTimeout(() => setLocationStatus(''), 3000);
+          }
+        } catch (error) {
+          console.error('Error finding nearest creek:', error);
+          setLocationStatus('Error finding creek');
+          setTimeout(() => setLocationStatus(''), 3000);
+        } finally {
+          setIsGettingLocation(false);
+        }
+      },
+      (error) => {
+        console.error('Location error:', error);
+        setIsGettingLocation(false);
+        
+        let errorMessage = 'Location access denied';
+        switch (error.code) {
+          case error.PERMISSION_DENIED:
+            errorMessage = "Location permission denied. Please enable location access in your browser settings and try again.";
+            break;
+          case error.POSITION_UNAVAILABLE:
+            errorMessage = "Location information unavailable. Check your internet connection.";
+            break;
+          case error.TIMEOUT:
+            errorMessage = "Location request timed out. Please try again.";
+            break;
+          default:
+            errorMessage = "Unable to retrieve location. Please try again or enter your location manually.";
+            break;
+        }
+        
+        setLocationStatus(errorMessage);
+        setTimeout(() => setLocationStatus(''), 7000);
+      },
+      {
+        timeout: 10000, // 10 second timeout
+        enableHighAccuracy: true,
+        maximumAge: 300000 // 5 minutes
+      }
+    );
   };
 
   // Set default creek on load
@@ -246,6 +286,18 @@ export default function StrikeTime() {
                 {isGettingLocation && <div className="animate-spin h-4 w-4 border-2 border-blue-500 border-t-transparent rounded-full"></div>}
                 <span className="text-blue-700">{locationStatus}</span>
               </div>
+              {locationStatus.includes('denied') && (
+                <div className="mt-2 text-sm text-gray-600">
+                  <p><strong>To enable location access:</strong></p>
+                  <ul className="list-disc list-inside mt-1 space-y-1">
+                    <li><strong>Chrome/Edge:</strong> Click the location icon in the address bar</li>
+                    <li><strong>Firefox:</strong> Click the shield icon and allow location</li>
+                    <li><strong>Safari:</strong> Go to Safari → Settings → Websites → Location</li>
+                    <li><strong>Mobile:</strong> Check your browser's location permissions in device settings</li>
+                  </ul>
+                  <p className="mt-2">Alternatively, you can manually select a creek from your saved locations or add a new location below.</p>
+                </div>
+              )}
             </div>
           )}
           
