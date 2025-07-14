@@ -64,8 +64,11 @@ export default function LureDetailPage() {
 
       let url: string;
       if (urlComponents.id) {
-        // Handle /lures/123 format - use the main lure routes API
-        url = `/api/lures/${urlComponents.id}`;
+        // Handle /lures/123 format - use the working lure API
+        url = `/api/lures-simple/lures/${urlComponents.id}`;
+      } else if (urlComponents.slug) {
+        // Handle /lures/slug format - use the simple API with slug parameter
+        url = `/api/lures-simple/lures?slug=${urlComponents.slug}`;
       } else if (urlComponents.species && urlComponents.maker && urlComponents.name) {
         // Handle /lure/species/maker/name format
         const query = buildLureSearchQuery({
@@ -73,7 +76,7 @@ export default function LureDetailPage() {
           maker: urlComponents.maker,
           name: urlComponents.name
         });
-        url = `/api/lure/by-slug?${query}`;
+        url = `/api/lures/lure/by-slug?${query}`;
       } else {
         throw new Error('Invalid URL format');
       }

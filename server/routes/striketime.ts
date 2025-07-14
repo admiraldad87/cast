@@ -142,7 +142,7 @@ async function getTopLuresForArea(creekId: number, weatherConditions: string, so
     const creekData = creek[0];
     
     // Use internal fetch to get lures from the API endpoint
-    const response = await fetch('http://localhost:5000/api/lures?limit=5');
+    const response = await fetch('http://localhost:5000/api/lures-simple/lures?limit=5');
     if (!response.ok) {
       throw new Error(`API request failed: ${response.status}`);
     }
@@ -616,6 +616,34 @@ router.get('/nearest-creek', async (req, res) => {
   } catch (error) {
     console.error('Error finding nearest creek:', error);
     res.status(500).json({ error: 'Failed to find nearest creek' });
+  }
+});
+
+// Get lure recommendations for a creek
+router.get('/lure-recommendations/:creekId', async (req, res) => {
+  try {
+    const creekId = parseInt(req.params.creekId);
+    
+    // Get top lures for the creek from the database
+    const topLures = await getTopLuresForArea(creekId, 'favorable', 'excellent');
+    
+    if (!topLures || topLures.length === 0) {
+      return res.status(404).json({ error: 'No lure recommendations found' });
+    }
+    
+    res.json({
+      creekId,
+      recommendations: topLures,
+      count: topLures.length,
+      generated: new Date().toISOString()
+    });
+    
+  } catch (error) {
+    console.error('Error fetching lure recommendations:', error);
+    res.status(500).json({ 
+      error: 'Failed to fetch lure recommendations',
+      details: error.message 
+    });
   }
 });
 

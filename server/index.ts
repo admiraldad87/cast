@@ -473,7 +473,7 @@ if (isProduction) {
         { pattern: /^\/creek\/\d+$/,  exact: false },                  // Creek detail /creek/:id
         { pattern: /^\/lure\/[^\/]+\/[^\/]+\/[^\/]+$/,  exact: false }, // Lure detail /lure/:species/:maker/:name
         { pattern: /^\/lure\/[^\/]+\/[^\/]+\/\d+$/,  exact: false },   // Lure detail /lure/:brand/:name/:id
-        { pattern: /^\/lures\/\d+$/,  exact: false },                  // Lure detail /lures/:id
+        { pattern: /^\/lures\/[\w-]+$/,  exact: false },               // Lure detail /lures/:id or /lures/:slug
         { pattern: /^\/tournaments\/\d+\/edit$/,  exact: false },      // Edit tournament
         { pattern: /^\/tournaments\/\d+$/,  exact: false },            // Tournament detail
         { pattern: /^\/tournament\/\d+$/,  exact: false },             // Tournament public
@@ -542,9 +542,10 @@ if (isProduction) {
           if (path.match(/^\/creator\/\d+$/)) {
             needsDatabaseValidation = true;
             validationParams = { type: 'creator', id: path.split('/')[2] };
-          } else if (path.match(/^\/lures\/\d+$/)) {
-            needsDatabaseValidation = true;
-            validationParams = { type: 'lure', id: path.split('/')[2] };
+          } else if (path.match(/^\/lures\/[\w-]+$/)) {
+            // Allow both numeric IDs and slugs for lures (keitech-swing-impact-fat)
+            needsDatabaseValidation = false; // Skip validation for now since slugs are complex
+            // validationParams = { type: 'lure', id: path.split('/')[2] };
           } else if (path.match(/^\/tournament\/\d+$/) || path.match(/^\/tournaments\/\d+$/)) {
             needsDatabaseValidation = true;
             validationParams = { type: 'tournament', id: path.split('/')[2] };

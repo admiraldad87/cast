@@ -61,7 +61,7 @@ export function extractLureIdFromUrl(url: string): string | null {
 }
 
 // Parse lure URL components
-export function parseLureUrl(pathname: string): { species?: string; maker?: string; name?: string; id?: string } | null {
+export function parseLureUrl(pathname: string): { species?: string; maker?: string; name?: string; id?: string; slug?: string } | null {
   // Match /lure/species/maker/name pattern
   const seoMatch = pathname.match(/^\/lure\/([^\/]+)\/([^\/]+)\/([^\/]+)\/?$/);
   if (seoMatch) {
@@ -69,6 +69,14 @@ export function parseLureUrl(pathname: string): { species?: string; maker?: stri
       species: seoMatch[1],
       maker: seoMatch[2], 
       name: seoMatch[3]
+    };
+  }
+  
+  // Match /lures/slug pattern (for StrikeTime links)
+  const slugMatch = pathname.match(/^\/lures\/([^\/]+)\/?$/);
+  if (slugMatch && isNaN(Number(slugMatch[1]))) {
+    return {
+      slug: slugMatch[1]
     };
   }
   

@@ -5,8 +5,6 @@
 
 import { Router } from "express";
 import { db } from "../db";
-import { eq } from "drizzle-orm";
-import { lures } from "../../shared/schema";
 
 const router = Router();
 
@@ -78,7 +76,27 @@ router.get('/lures', async (req, res) => {
   try {
     console.log('🎣 Fetching lures from database...');
     
-    const { type, speciesTarget, sort } = req.query;
+    const { type, speciesTarget, sort, slug } = req.query;
+    
+    // Handle single lure lookup by slug
+    if (slug && typeof slug === 'string') {
+      console.log(`🎣 Looking up lure by slug: ${slug}`);
+      try {
+        const result = await db.execute(`SELECT * FROM lures WHERE slug = '${slug}' LIMIT 1`);
+        
+        if (result.rows.length === 0) {
+          console.log(`❌ No lure found with slug: ${slug}`);
+          return res.status(404).json({ error: 'Lure not found' });
+        }
+        
+        const lure = result.rows[0];
+        console.log(`✅ Found lure by slug: ${lure.name}`);
+        return res.json(lure);
+      } catch (error) {
+        console.error('❌ Error fetching lure by slug:', error);
+        return res.status(500).json({ error: 'Failed to fetch lure' });
+      }
+    }
     
     // Build the base query
     let query = `

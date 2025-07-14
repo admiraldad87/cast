@@ -589,9 +589,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
   
-  // Register lure slug API routes for SEO-friendly URLs
-  const lureSlugRoutes = await import('./routes/lure-slug-api');
-  app.use('/api', lureSlugRoutes.default);
+  // Register lure slug API routes for SEO-friendly URLs - moved to end to avoid conflicts
   
   // API endpoint for testing push notifications to current user
   app.post('/api/push-notification/test', async (req, res) => {
@@ -9533,7 +9531,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/', adminRoutes); // Add the admin routes
   
   // Register authentic lure API for Bass Pro Shops and Cabela's data  
-  app.use('/api', simpleLureApi);
+  app.use('/api/lures-simple', simpleLureApi);
   
   app.use('/', creatorTypesRoutes); // Add creator types routes
   app.use('/', creatorLevelsRoutes); // Add creator levels routes
@@ -10271,7 +10269,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   });
 
   // Register lure management routes
-  app.use('/api', lureRoutes);
+  app.use('/api/lures-mgmt', lureRoutes);
   
   // Register admin documentation routes
   app.use('/', adminDocumentationRoutes);
@@ -12480,6 +12478,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   });
 
   // Register lure slug API at the very end to avoid conflicts with other API routes
-  app.use('/api/lures', lureSlugApi);
+  // DISABLED: This was intercepting all API routes
+  // app.use('/api/lures', lureSlugApi);
 
 }
