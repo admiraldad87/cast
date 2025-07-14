@@ -53,6 +53,10 @@ export default function LureDetailPage() {
 
   // Parse the URL to get lure components
   const urlComponents = parseLureUrl(location);
+  
+  // Debug: Log URL parsing
+  console.log('Current location:', location);
+  console.log('Parsed URL components:', urlComponents);
 
   // Query for lure data with price tracking based on URL type
   const { data: lure, isLoading, error } = useQuery<LureWithPricing>({
