@@ -152,10 +152,15 @@ router.get('/lures', async (req, res) => {
   }
 });
 
-// Get a single lure by ID
+// Get a single lure by ID (numeric only)
 router.get('/lures/:id', async (req, res) => {
   try {
     const id = parseInt(req.params.id);
+    
+    // If the ID is NaN, this might be a slug instead of an ID
+    if (isNaN(id)) {
+      return res.status(400).json({ error: 'Invalid lure ID - must be numeric' });
+    }
     
     const result = await db.select().from(lures).where(eq(lures.id, id)).limit(1);
     

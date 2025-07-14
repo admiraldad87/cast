@@ -9532,11 +9532,8 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/api/admin/email', adminEmailRoutes);
   app.use('/', adminRoutes); // Add the admin routes
   
-  // Register authentic lure API for Bass Pro Shops and Cabela's data
+  // Register authentic lure API for Bass Pro Shops and Cabela's data  
   app.use('/api', simpleLureApi);
-  
-  // Register lure slug API
-  app.use('/api/lures', lureSlugApi);
   
   app.use('/', creatorTypesRoutes); // Add creator types routes
   app.use('/', creatorLevelsRoutes); // Add creator levels routes
@@ -12481,5 +12478,8 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.get('/events', (req, res) => {
     res.redirect(301, '/tournaments');
   });
+
+  // Register lure slug API at the very end to avoid conflicts with other API routes
+  app.use('/api/lures', lureSlugApi);
 
 }
