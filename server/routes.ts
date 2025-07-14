@@ -22,7 +22,10 @@ import tournamentRoutes from "./routes/tournament-routes-clean";
 import tournamentCreatorRoutes from "./routes/tournament-creator-routes";
 import themesRoutes from "./routes/themes";
 import adminRoutes from "./routes/admin-routes";
-import { eq } from "drizzle-orm";
+import { eq, or } from "drizzle-orm";
+import bcrypt from 'bcrypt';
+import jwt from 'jsonwebtoken';
+import crypto from 'crypto';
 import countyRoutes from "./routes/county-routes";
 import seoRoutes from "./routes/seo-routes";
 import creatorTypesRoutes from "./routes/admin/creator-types";
@@ -185,6 +188,9 @@ declare global {
     }
   }
 }
+
+// JWT Secret for authentication
+const JWT_SECRET = process.env.JWT_SECRET || 'fallback-secret-key-for-development';
 
 // Helper function to safely get bass coins balance
 async function getBassCoinsBalance(userId: number): Promise<number> {
@@ -554,6 +560,171 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       console.error('Error running link checker:', error);
       res.status(500).json({ error: 'Failed to run link checker' });
     }
+  });
+
+  // Standalone authentication endpoints
+  app.post('/api/auth/register', async (req, res) => {
+    try {
+      const { email, username, password } = req.body;
+
+      if (!email || !username || !password) {
+        return res.status(400).json({ message: 'Email, username, and password are required' });
+      }
+
+      // Check if user already exists
+      const existingUser = await db.select()
+        .from(users)
+        .where(or(eq(users.email, email), eq(users.username, username)))
+        .limit(1);
+
+      if (existingUser.length > 0) {
+        const field = existingUser[0].email === email ? 'email' : 'username';
+        return res.status(400).json({ message: `A user with this ${field} already exists` });
+      }
+
+      // Hash password
+      const hashedPassword = await bcrypt.hash(password, 10);
+
+      // Create user
+      const [newUser] = await db.insert(users)
+        .values({
+          email,
+          username,
+          password: hashedPassword,
+          emailVerified: false,
+          role: 'user'
+        })
+        .returning();
+
+      // Generate JWT token
+      const token = jwt.sign(
+        { 
+          userId: newUser.id, 
+          email: newUser.email,
+          username: newUser.username 
+        },
+        JWT_SECRET,
+        { expiresIn: '7d' }
+      );
+
+      // Set cookie
+      res.cookie('auth-token', token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+      });
+
+      // Return user data (without password)
+      const { password: _, ...userWithoutPassword } = newUser;
+      res.json({
+        message: 'Registration successful',
+        user: userWithoutPassword,
+        token
+      });
+
+    } catch (error) {
+      console.error('Registration error:', error);
+      res.status(500).json({ message: 'Internal server error during registration' });
+    }
+  });
+
+  app.post('/api/auth/login', async (req, res) => {
+    try {
+      const { email, password, rememberMe } = req.body;
+
+      if (!email || !password) {
+        return res.status(400).json({ message: 'Email and password are required' });
+      }
+
+      // Find user by email
+      const [user] = await db.select()
+        .from(users)
+        .where(eq(users.email, email))
+        .limit(1);
+
+      if (!user) {
+        return res.status(401).json({ message: 'Invalid email or password' });
+      }
+
+      // Verify password
+      const isValidPassword = await bcrypt.compare(password, user.password);
+      if (!isValidPassword) {
+        return res.status(401).json({ message: 'Invalid email or password' });
+      }
+
+      // Generate JWT token
+      const expiresIn = rememberMe ? '30d' : '7d';
+      const token = jwt.sign(
+        { 
+          userId: user.id, 
+          email: user.email,
+          username: user.username 
+        },
+        JWT_SECRET,
+        { expiresIn }
+      );
+
+      // Set cookie
+      const maxAge = rememberMe ? 30 * 24 * 60 * 60 * 1000 : 7 * 24 * 60 * 60 * 1000;
+      res.cookie('auth-token', token, {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge
+      });
+
+      // Return user data (without password)
+      const { password: _, ...userWithoutPassword } = user;
+      res.json({
+        message: 'Login successful',
+        user: userWithoutPassword,
+        token
+      });
+
+    } catch (error) {
+      console.error('Login error:', error);
+      res.status(500).json({ message: 'Internal server error during login' });
+    }
+  });
+
+  app.post('/api/auth/forgot-password', async (req, res) => {
+    try {
+      const { email } = req.body;
+
+      if (!email) {
+        return res.status(400).json({ message: 'Email is required' });
+      }
+
+      // Find user by email
+      const [user] = await db.select()
+        .from(users)
+        .where(eq(users.email, email))
+        .limit(1);
+
+      // Always return success to prevent email enumeration
+      if (!user) {
+        return res.json({ message: 'If an account with that email exists, reset instructions have been sent' });
+      }
+
+      // Generate reset token
+      const resetToken = crypto.randomBytes(32).toString('hex');
+      const resetTokenExpires = new Date(Date.now() + 3600000); // 1 hour
+
+      // TODO: Store reset token in database with expiry
+      // TODO: Send email with reset link
+
+      res.json({ message: 'If an account with that email exists, reset instructions have been sent' });
+
+    } catch (error) {
+      console.error('Forgot password error:', error);
+      res.status(500).json({ message: 'Internal server error' });
+    }
+  });
+
+  app.post('/api/auth/logout', async (req, res) => {
+    res.clearCookie('auth-token');
+    res.json({ message: 'Logout successful' });
   });
 
   // JWT Login endpoint for API token access

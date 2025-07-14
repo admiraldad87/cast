@@ -73,6 +73,11 @@ import { WebSocketProvider } from "./contexts/websocket-context";
 import { NotificationProvider } from "@/hooks/use-notifications";
 import CreatorDetailPage from "@/pages/creator-detail";
 import CollectionDetailPage from "@/pages/collection-detail";
+
+// Authentication pages
+import Register from "@/pages/auth/Register";
+import Login from "@/pages/auth/Login";
+import ForgotPassword from "@/pages/auth/ForgotPassword";
 import CreatorDashboard from "@/pages/creator-dashboard";
 import NotificationsPage from "@/pages/notifications";
 import NotificationsTestPage from "@/pages/notifications-test";
@@ -622,6 +627,11 @@ function Router() {
       <Route path="/bass-coins" component={() => <ProtectedRoute component={BassCoinsPage} />} />
       <Route path="/facebook-integration" component={() => <PublicRoute component={FacebookIntegration} layout={({ children }) => <>{children}</>} />} />
       <Route path="/tiktok-integration" component={() => <PublicRoute component={TikTokIntegration} layout={({ children }) => <>{children}</>} />} />
+      
+      {/* Authentication pages */}
+      <Route path="/auth/register" component={() => <Register />} />
+      <Route path="/auth/login" component={() => <Login />} />
+      <Route path="/auth/forgot-password" component={() => <ForgotPassword />} />
       
       {/* CMS Pages */}
       <Route path="/p/:slug" component={() => <PublicRoute component={CMSPageView} />} />
