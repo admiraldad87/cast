@@ -27,11 +27,25 @@ interface SolunarData {
 interface LureRecommendation {
   id: number;
   name: string;
+  brand?: string;
+  slug: string;
   primaryColor: string;
   secondaryColor: string;
   description: string;
   imageUrl?: string;
+  weight?: string;
+  length?: string;
+  price?: number;
+  averageRating?: number;
+  reviewCount?: number;
   reason: string;
+  priceInfo?: {
+    price: number;
+    currency: string;
+    isInStock: boolean;
+  };
+  trackerUrl: string;
+  shopUrl?: string;
 }
 
 interface StrikeTimeForecast {
@@ -583,15 +597,72 @@ export default function StrikeTime() {
                         )}
                         
                         <div className="flex-1">
-                          <h4 className="font-semibold text-lg">{lure.name}</h4>
-                          <p className="text-gray-600 text-sm mb-2">{lure.reason}</p>
-                          <div className="flex gap-2">
-                            <Badge style={{backgroundColor: lure.primaryColor.toLowerCase(), color: 'white'}}>
-                              {lure.primaryColor}
-                            </Badge>
-                            <Badge variant="outline" style={{borderColor: lure.secondaryColor.toLowerCase(), color: lure.secondaryColor.toLowerCase()}}>
-                              {lure.secondaryColor}
-                            </Badge>
+                          <div className="flex items-start justify-between">
+                            <div>
+                              <h4 className="font-semibold text-lg">{lure.name}</h4>
+                              {lure.brand && (
+                                <p className="text-gray-500 text-sm">by {lure.brand}</p>
+                              )}
+                              <p className="text-gray-600 text-sm mb-2">{lure.reason}</p>
+                              
+                              {/* Specs */}
+                              <div className="flex gap-4 text-xs text-gray-500 mb-2">
+                                {lure.weight && <span>Weight: {lure.weight}</span>}
+                                {lure.length && <span>Length: {lure.length}</span>}
+                                {lure.averageRating && (
+                                  <span className="flex items-center gap-1">
+                                    <Star className="h-3 w-3 fill-yellow-400 text-yellow-400" />
+                                    {lure.averageRating} ({lure.reviewCount} reviews)
+                                  </span>
+                                )}
+                              </div>
+                              
+                              <div className="flex gap-2 mb-2">
+                                <Badge style={{backgroundColor: lure.primaryColor.toLowerCase(), color: 'white'}}>
+                                  {lure.primaryColor}
+                                </Badge>
+                                <Badge variant="outline" style={{borderColor: lure.secondaryColor.toLowerCase(), color: lure.secondaryColor.toLowerCase()}}>
+                                  {lure.secondaryColor}
+                                </Badge>
+                              </div>
+                            </div>
+                            
+                            {/* Price and Actions */}
+                            <div className="text-right ml-4">
+                              {lure.priceInfo && (
+                                <div className="mb-2">
+                                  <p className="text-lg font-bold text-green-600">
+                                    ${lure.priceInfo.price}
+                                  </p>
+                                  <p className="text-xs text-gray-500">
+                                    {lure.priceInfo.retailer || 'Available'}
+                                  </p>
+                                </div>
+                              )}
+                              
+                              <div className="flex flex-col gap-1">
+                                <Button 
+                                  size="sm" 
+                                  variant="outline"
+                                  onClick={() => window.open(lure.trackerUrl, '_blank')}
+                                  className="text-xs"
+                                >
+                                  <ExternalLink className="h-3 w-3 mr-1" />
+                                  View Details
+                                </Button>
+                                
+                                {lure.shopUrl && (
+                                  <Button 
+                                    size="sm"
+                                    onClick={() => window.open(lure.shopUrl, '_blank')}
+                                    className="text-xs"
+                                  >
+                                    <Target className="h-3 w-3 mr-1" />
+                                    Shop Now
+                                  </Button>
+                                )}
+                              </div>
+                            </div>
                           </div>
                         </div>
                       </div>

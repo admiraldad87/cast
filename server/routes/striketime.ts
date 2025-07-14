@@ -5,7 +5,9 @@ import {
   userLocations, 
   users,
   weatherAlerts,
-  lures
+  lures,
+  lurePrices,
+  lureSources
 } from '../../shared/schema.js';
 import { creeks } from '../../db/schema.js';
 import { eq, and, sql, desc, asc, isNotNull } from 'drizzle-orm';
@@ -106,7 +108,7 @@ ${creek.baselineDepth ?
 
 ${alerts.length > 0 ? `Weather Alerts: ${alerts.map(a => a.event).join(', ')}` : 'No weather alerts'}
 
-Top Lure Recommendations: ${lureRecommendations.map(l => `${l.name} (${l.primaryColor}/${l.secondaryColor})`).join(', ')}
+Top Lure Recommendations: ${lureRecommendations.map(l => `${l.name} ${l.brand ? `by ${l.brand}` : ''} (${l.primaryColor}/${l.secondaryColor})${l.price ? ` - $${l.price}` : ''}${l.priceInfo ? ` - lowest: $${l.priceInfo.price}` : ''}`).join(', ')}
 
 Write a 3-4 sentence engaging forecast that mentions the best times, recommended techniques, and why today's conditions are favorable or challenging. Include specific lure suggestions and timing advice.`
           }
@@ -127,35 +129,80 @@ Write a 3-4 sentence engaging forecast that mentions the best times, recommended
   }
 }
 
-// Get top 5 lures with colors for area
-async function getTopLuresForArea(creekId: number) {
-  // Get popular lures - this would be enhanced with actual usage data
-  const topLures = await db
-    .select({
-      id: lures.id,
-      name: lures.name,
-      color: lures.color,
-      colorDescription: lures.colorDescription,
-      categoryId: lures.categoryId,
-      imageUrl: lures.imageUrl
-    })
-    .from(lures)
-    .where(eq(lures.isActive, true))
-    .orderBy(desc(lures.averageRating))
-    .limit(5);
-  
-  // Add color variations for each lure
-  const lureRecommendations = topLures.map(lure => ({
-    id: lure.id,
-    name: lure.name,
-    primaryColor: lure.color || 'Natural',
-    secondaryColor: generateSecondaryColor(lure.color || 'Natural'),
-    description: lure.colorDescription || 'Versatile color pattern',
-    imageUrl: lure.imageUrl,
-    reason: generateLureReason(lure.name, lure.color || 'Natural')
-  }));
-  
-  return lureRecommendations;
+// Get top 5 lures with pricing and tracker data for area
+async function getTopLuresForArea(creekId: number, weatherConditions: string, solunarQuality: string) {
+  try {
+    // Get creek information to determine water type and target species
+    const creek = await db
+      .select()
+      .from(creeks)
+      .where(eq(creeks.id, creekId))
+      .limit(1);
+    
+    const creekData = creek[0];
+    
+    // Use internal fetch to get lures from the API endpoint
+    const response = await fetch('http://localhost:5000/api/lures?limit=5');
+    if (!response.ok) {
+      throw new Error(`API request failed: ${response.status}`);
+    }
+    const topLures = await response.json();
+    
+    // Transform API data to enhanced recommendation format
+    const lureRecommendations = topLures.map((lure) => {
+      return {
+        id: lure.id,
+        name: lure.name,
+        brand: lure.brand,
+        slug: lure.slug,
+        primaryColor: lure.color || 'Natural',
+        secondaryColor: generateSecondaryColor(lure.color || 'Natural'),
+        description: lure.description || 'Effective fishing lure',
+        imageUrl: lure.featuredImage || lure.imageUrl,
+        weight: lure.weight,
+        length: lure.length,
+        price: lure.price,
+        averageRating: lure.averageRating,
+        reviewCount: lure.reviewCount,
+        reason: generateSmartLureReason(lure, weatherConditions, solunarQuality, creekData),
+        priceInfo: lure.hasPriceData ? { 
+          price: lure.price, 
+          currency: 'USD', 
+          isInStock: true,
+          retailer: 'Multiple Sources'
+        } : null,
+        trackerUrl: `/lures/${lure.slug}`, // Link to your lure tracker page
+        shopUrl: lure.hasPriceData ? `/lures/${lure.slug}` : null // Direct link to shopping options
+      };
+    });
+    
+    console.log(`🎣 Successfully generated ${lureRecommendations.length} lure recommendations`);
+    return lureRecommendations;
+  } catch (error) {
+    console.error('Error getting lures for area:', error);
+    // Return fallback static recommendations if API fails
+    return [
+      {
+        id: 1,
+        name: "Versatile Spinnerbait",
+        brand: "Local Favorite",
+        slug: "versatile-spinnerbait",
+        primaryColor: "Chartreuse",
+        secondaryColor: "White",
+        description: "Reliable all-around performer",
+        imageUrl: "/images/lures/spinnerbait.jpg",
+        weight: "3/8 oz",
+        length: "4\"",
+        price: 8.99,
+        averageRating: 4.2,
+        reviewCount: 150,
+        reason: generateSmartLureReason({name: "Spinnerbait", color: "Chartreuse", brand: "Local"}, weatherConditions, solunarQuality, creekData),
+        priceInfo: { price: 8.99, currency: 'USD', isInStock: true, retailer: 'Local Shops' },
+        trackerUrl: "/lures/versatile-spinnerbait",
+        shopUrl: "/lures/versatile-spinnerbait"
+      }
+    ];
+  }
 }
 
 function generateSecondaryColor(primaryColor: string): string {
@@ -175,17 +222,50 @@ function generateSecondaryColor(primaryColor: string): string {
   return colorPairs[primaryColor] || 'Natural';
 }
 
-function generateLureReason(lureName: string, color: string): string {
-  const colorDesc = (color || 'natural').toLowerCase();
-  const reasons = [
-    `Perfect ${colorDesc} coloration matches current water conditions`,
-    `Proven producer in similar conditions with ${colorDesc} patterns`,
-    `Local favorite that consistently delivers with this color combination`,
-    `Ideal action and ${colorDesc} profile for today's solunar timing`,
-    `Top performer during similar weather with this ${colorDesc} scheme`
+function generateSmartLureReason(lure: any, weatherConditions: string, solunarQuality: string, creek: any): string {
+  const colorDesc = (lure.color || 'natural').toLowerCase();
+  const brandName = lure.brand || 'Quality';
+  const rating = lure.averageRating ? ` (${lure.averageRating}★)` : '';
+  
+  // Generate contextual reasons based on conditions
+  const weatherReasons = {
+    'stormy': [
+      `${brandName} construction handles tough weather conditions${rating}`,
+      `Proven storm performer with ${colorDesc} visibility advantages${rating}`,
+      `Reliable action in turbulent water with this ${colorDesc} pattern${rating}`
+    ],
+    'favorable': [
+      `Perfect ${colorDesc} coloration for clear water conditions${rating}`,
+      `${brandName} quality excels in today's favorable conditions${rating}`,
+      `Optimal ${colorDesc} profile for current water clarity${rating}`
+    ]
+  };
+  
+  const solunarReasons = {
+    'excellent': [
+      `Peak feeding activity makes this ${colorDesc} ${brandName} lure ideal${rating}`,
+      `Excellent solunar timing perfect for this proven ${colorDesc} choice${rating}`
+    ],
+    'good': [
+      `Good solunar activity enhances this ${colorDesc} lure's effectiveness${rating}`,
+      `Solid feeding windows make this ${brandName} a smart choice${rating}`
+    ],
+    'fair': [
+      `Fair solunar conditions call for proven performers like this ${colorDesc} ${brandName}${rating}`,
+      `Steady action needed today - this ${colorDesc} lure delivers${rating}`
+    ]
+  };
+  
+  // Select appropriate reason category
+  const weatherKey = weatherConditions.includes('storm') ? 'stormy' : 'favorable';
+  const solunarKey = solunarQuality as keyof typeof solunarReasons;
+  
+  const availableReasons = [
+    ...weatherReasons[weatherKey],
+    ...(solunarReasons[solunarKey] || solunarReasons.fair)
   ];
   
-  return reasons[Math.floor(Math.random() * reasons.length)];
+  return availableReasons[Math.floor(Math.random() * availableReasons.length)];
 }
 
 // Get or generate daily forecast for creek
@@ -257,8 +337,8 @@ router.get('/creek/:creekId', async (req, res) => {
     // Cap the score
     fishingScore = Math.min(10, Math.max(1, fishingScore));
     
-    // Get lure recommendations
-    const lureRecommendations = await getTopLuresForArea(creekId);
+    // Get lure recommendations with pricing data
+    const lureRecommendations = await getTopLuresForArea(creekId, weatherConditions, solunarTimes.quality);
     
     // Generate forecast text using OpenAI
     const forecastText = await generateForecastText(
@@ -377,8 +457,8 @@ router.post('/generate/:creekId', async (req, res) => {
     
     console.log('🎯 Generated fishing score:', fishingScore);
     
-    // Get lure recommendations
-    const lureRecommendations = await getTopLuresForArea(creekId);
+    // Get lure recommendations with pricing data
+    const lureRecommendations = await getTopLuresForArea(creekId, weatherConditions, solunarTimes.quality);
     console.log('🎯 Generated lure recommendations:', lureRecommendations.length, 'lures');
     
     // Generate forecast text using OpenAI
