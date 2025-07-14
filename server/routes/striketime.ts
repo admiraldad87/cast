@@ -171,12 +171,17 @@ async function getTopLuresForArea(creekId: number, weatherConditions: string, so
           isInStock: true,
           retailer: 'Multiple Sources'
         } : null,
-        trackerUrl: `/lures/${lure.slug}`, // Link to your lure tracker page
-        shopUrl: lure.hasPriceData ? `/lures/${lure.slug}` : null // Direct link to shopping options
+        trackerUrl: lure.slug ? `/lures/${lure.slug}` : `/lures/${lure.id}`, // Link to your lure tracker page
+        shopUrl: lure.hasPriceData && lure.slug ? `/lures/${lure.slug}` : null // Direct link to shopping options
       };
     });
     
     console.log(`🎣 Successfully generated ${lureRecommendations.length} lure recommendations`);
+    console.log('Sample lure URLs:', lureRecommendations[0] ? {
+      slug: lureRecommendations[0].slug,
+      trackerUrl: lureRecommendations[0].trackerUrl,
+      shopUrl: lureRecommendations[0].shopUrl
+    } : 'No lures');
     return lureRecommendations;
   } catch (error) {
     console.error('Error getting lures for area:', error);

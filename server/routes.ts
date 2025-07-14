@@ -9536,7 +9536,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/api', simpleLureApi);
   
   // Register lure slug API
-  app.use('/api', lureSlugApi);
+  app.use('/api/lures', lureSlugApi);
   
   app.use('/', creatorTypesRoutes); // Add creator types routes
   app.use('/', creatorLevelsRoutes); // Add creator levels routes

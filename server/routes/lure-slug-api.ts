@@ -5,6 +5,92 @@ import { sql } from 'drizzle-orm';
 
 const router = Router();
 
+// Get individual lure by slug
+router.get('/:slug', async (req, res) => {
+  try {
+    const { slug } = req.params;
+    
+    if (!slug) {
+      return res.status(400).json({ error: 'Missing slug parameter' });
+    }
+    
+    console.log(`🎣 Looking up lure by slug: ${slug}`);
+    
+    // First, let's check if the slug exists in the database
+    const slugCheck = await db.execute(sql`
+      SELECT name, slug, id FROM lures WHERE slug = ${slug} LIMIT 1
+    `);
+    
+    console.log(`🎣 Slug check result:`, slugCheck.rows);
+    
+    // Query database using slug field
+    const result = await db.execute(sql`
+      SELECT 
+        l.*,
+        COALESCE(
+          (SELECT MIN(CAST(lp.price AS FLOAT)) FROM lure_prices lp WHERE lp.lure_id = l.id),
+          CAST(l.price AS FLOAT)
+        ) as cheapest_price,
+        (SELECT ls.name FROM lure_prices lp 
+         JOIN lure_sources ls ON lp.source_id = ls.id 
+         WHERE lp.lure_id = l.id 
+         ORDER BY CAST(lp.price AS FLOAT) ASC LIMIT 1) as cheapest_source
+      FROM lures l
+      WHERE l.slug = ${slug}
+      LIMIT 1
+    `);
+    
+    if (result.rows.length === 0) {
+      console.log(`❌ Lure not found for slug: ${slug}`);
+      return res.status(404).json({ error: 'Lure not found' });
+    }
+    
+    const lure = result.rows[0];
+    console.log(`✅ Found lure: ${lure.name} by ${lure.brand}`);
+    
+    // Get all retailer pricing data for price comparison
+    const priceTracking = await db.execute(sql`
+      SELECT 
+        lp.id,
+        CAST(lp.price AS FLOAT) as price,
+        lp.url,
+        lp.in_stock,
+        lp.last_checked_at,
+        ls.name as source_name,
+        ls.logo_url as source_logo,
+        lp.currency_code as currency
+      FROM lure_prices lp
+      JOIN lure_sources ls ON lp.source_id = ls.id
+      WHERE lp.lure_id = ${lure.id}
+      ORDER BY CAST(lp.price AS FLOAT) ASC
+    `);
+    
+    // Format price tracking data
+    const formattedPriceTracking = priceTracking.rows.map(row => ({
+      id: row.id,
+      price: row.price,
+      source_name: row.source_name,
+      source_logo: row.source_logo,
+      url: row.url,
+      in_stock: row.in_stock,
+      last_checked_at: row.last_checked_at,
+      currency: row.currency || 'USD'
+    }));
+    
+    // Return lure with pricing data
+    res.json({
+      ...lure,
+      price_tracking: formattedPriceTracking,
+      cheapest_price: lure.cheapest_price,
+      cheapest_source: lure.cheapest_source
+    });
+    
+  } catch (error) {
+    console.error('Error fetching lure by slug:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
 // Get lure by slug components (species/maker/name)
 router.get('/lure/by-slug', async (req, res) => {
   try {
