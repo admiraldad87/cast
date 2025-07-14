@@ -85,7 +85,26 @@ export default function LureDetailPage() {
       if (!response.ok) {
         throw new Error('Lure not found');
       }
-      return response.json();
+      const data = await response.json();
+      
+      // Debug: Log the actual data structure
+      console.log('API Response for lure:', data);
+      console.log('Data type:', typeof data);
+      console.log('Is array:', Array.isArray(data));
+      
+      // Handle different response formats
+      if (Array.isArray(data)) {
+        return data[0]; // Return first item if array
+      }
+      
+      // Map field names from API to component expectations
+      const mappedData = {
+        ...data,
+        image_url: data.featuredImage || data.imageUrl || data.image_url,
+        // Add other field mappings as needed
+      };
+      
+      return mappedData;
     },
     enabled: !!urlComponents
   });

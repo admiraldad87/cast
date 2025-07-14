@@ -661,28 +661,16 @@ export default function StrikeTime() {
                               </Badge>
                             </div>
                             
-                            {/* Action Buttons - Mobile Optimized */}
+                            {/* Action Button - Mobile Optimized */}
                             <div className="flex gap-2 mt-3">
                               <Button 
-                                size="sm" 
-                                variant="outline"
+                                size="sm"
                                 onClick={() => window.location.href = lure.trackerUrl}
                                 className="flex-1 text-sm font-medium"
                               >
-                                <ExternalLink className="h-4 w-4 mr-2" />
-                                View Details
+                                <Target className="h-4 w-4 mr-2" />
+                                Lure Details
                               </Button>
-                              
-                              {lure.shopUrl && (
-                                <Button 
-                                  size="sm"
-                                  onClick={() => window.location.href = lure.shopUrl}
-                                  className="flex-1 text-sm font-medium"
-                                >
-                                  <Target className="h-4 w-4 mr-2" />
-                                  Shop Now
-                                </Button>
-                              )}
                             </div>
                           </div>
                         </div>
