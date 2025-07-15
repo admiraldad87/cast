@@ -18,7 +18,7 @@ import { Link, useLocation } from 'wouter';
 import { ArrowLeft, Shield, Users, Fish, Waves, Eye, EyeOff, Mail, Lock } from 'lucide-react';
 
 const loginSchema = z.object({
-  email: z.string().email('Please enter a valid email address'),
+  email: z.string().min(1, 'Email or username is required'),
   password: z.string().min(1, 'Password is required'),
   rememberMe: z.boolean().default(false)
 });
@@ -230,14 +230,14 @@ export default function LoginPage() {
                       name="email"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel className="text-sm font-medium text-gray-700">Email</FormLabel>
+                          <FormLabel className="text-sm font-medium text-gray-700">Email or Username</FormLabel>
                           <FormControl>
                             <div className="relative">
                               <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
                               <Input
                                 {...field}
-                                type="email"
-                                placeholder="Enter your email"
+                                type="text"
+                                placeholder="Enter your email or username"
                                 className="pl-10 h-11 bg-white/80 backdrop-blur-sm border-gray-200 focus:border-blue-500 focus:ring-blue-500"
                               />
                             </div>

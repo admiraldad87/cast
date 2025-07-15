@@ -11,6 +11,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { Eye, EyeOff, User, Mail, Lock, ArrowLeft } from 'lucide-react';
+import { SocialLoginButtons } from '@/components/auth/SocialLoginButtons';
+import { Separator } from '@/components/ui/separator';
 
 const registerSchema = z.object({
   username: z.string()
@@ -190,6 +192,17 @@ export default function RegisterPage() {
                 </Button>
               </form>
             </Form>
+
+            {/* Social Login Divider */}
+            <div className="relative">
+              <Separator className="my-4" />
+              <div className="absolute inset-0 flex items-center justify-center">
+                <span className="bg-white px-4 text-sm text-gray-500">or continue with</span>
+              </div>
+            </div>
+
+            {/* Social Login Buttons */}
+            <SocialLoginButtons />
 
             {/* Sign In Link */}
             <div className="text-center text-sm text-gray-600">
