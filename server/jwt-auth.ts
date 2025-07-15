@@ -1,11 +1,12 @@
 // JWT-based authentication system
 import jwt from 'jsonwebtoken';
 import { Request, Response, NextFunction } from 'express';
-import { eq } from 'drizzle-orm';
+import { eq, or } from 'drizzle-orm';
 import { db } from '@db';
 import { users, type User } from '@db/schema';
 import { scrypt, randomBytes, timingSafeEqual } from 'crypto';
 import { promisify } from 'util';
+import bcrypt from 'bcrypt';
 
 // Type for authenticated request
 interface AuthenticatedRequest extends Request {
@@ -117,24 +118,25 @@ export function verifyToken(req: Request, res: Response, next: NextFunction) {
 }
 
 // Login function that returns a token
-export async function loginUser(username: string, password: string) {
+export async function loginUser(usernameOrEmail: string, password: string) {
   try {
-    console.log(`JWT Login attempt for user: ${username}`);
+    console.log(`JWT Login attempt for user: ${usernameOrEmail}`);
 
     const [user] = await db
       .select()
       .from(users)
-      .where(eq(users.username, username))
+      .where(or(eq(users.username, usernameOrEmail), eq(users.email, usernameOrEmail)))
       .limit(1);
 
     if (!user) {
-      console.log('User not found:', username);
+      console.log('User not found:', usernameOrEmail);
       return { success: false, message: "Incorrect username or password." };
     }
 
     try {
       console.log('Found user, verifying password...');
-      const isValid = await crypto.verify(password, user.password);
+      // Use bcrypt to verify password since that's what registration uses
+      const isValid = await bcrypt.compare(password, user.password);
       console.log('Password verification result:', isValid);
 
       if (!isValid) {
@@ -247,7 +249,7 @@ export function setupJwtAuth(app: any) {
         maxAge: 24 * 60 * 60 * 1000 // 24 hours
       });
       
-      console.log('Login successful for user:', username);
+      console.log('Login successful for user:', usernameOrEmail);
       return res.json({
         ok: true,
         token: result.token,
@@ -266,17 +268,21 @@ export function setupJwtAuth(app: any) {
   app.post('/api/auth/login', async (req: Request, res: Response) => {
     console.log('JWT login endpoint called with body:', { 
       username: req.body?.username, 
+      email: req.body?.email, 
       hasPassword: !!req.body?.password 
     });
     
-    const { username, password } = req.body;
+    const { username, email, password } = req.body;
     
-    if (!username || !password) {
-      console.log('JWT login failed: Username or password missing');
-      return res.status(400).json({ error: 'Username and password are required' });
+    // Accept either username or email
+    const loginIdentifier = username || email;
+    
+    if (!loginIdentifier || !password) {
+      console.log('JWT login failed: Username/email or password missing');
+      return res.status(400).json({ error: 'Username/email and password are required' });
     }
     
-    const result = await loginUser(username, password);
+    const result = await loginUser(loginIdentifier, password);
     console.log('JWT login result:', { 
       success: result.success, 
       hasToken: !!result.token, 

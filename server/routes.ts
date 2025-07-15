@@ -631,26 +631,29 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
 
   app.post('/api/auth/login', async (req, res) => {
     try {
-      const { email, password, rememberMe } = req.body;
+      const { email, username, password, rememberMe } = req.body;
 
-      if (!email || !password) {
-        return res.status(400).json({ message: 'Email and password are required' });
+      // Accept either email or username
+      const loginIdentifier = email || username;
+
+      if (!loginIdentifier || !password) {
+        return res.status(400).json({ message: 'Email/username and password are required' });
       }
 
-      // Find user by email
+      // Find user by either email or username
       const [user] = await db.select()
         .from(users)
-        .where(eq(users.email, email))
+        .where(or(eq(users.email, loginIdentifier), eq(users.username, loginIdentifier)))
         .limit(1);
 
       if (!user) {
-        return res.status(401).json({ message: 'Invalid email or password' });
+        return res.status(401).json({ message: 'Invalid credentials' });
       }
 
       // Verify password
       const isValidPassword = await bcrypt.compare(password, user.password);
       if (!isValidPassword) {
-        return res.status(401).json({ message: 'Invalid email or password' });
+        return res.status(401).json({ message: 'Invalid credentials' });
       }
 
       // Generate JWT token
