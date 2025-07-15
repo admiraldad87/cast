@@ -727,6 +727,30 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     res.json({ message: 'Logout successful' });
   });
 
+  // User endpoint for authentication status
+  app.get('/api/user', async (req, res) => {
+    try {
+      if (!req.user || !req.user.id) {
+        return res.status(401).json({ message: 'Not authenticated' });
+      }
+
+      // Return user data (without password)
+      const user = {
+        id: req.user.id,
+        username: req.user.username,
+        email: req.user.email,
+        isAdmin: req.user.isAdmin,
+        avatarUrl: req.user.avatarUrl,
+        emailVerified: req.user.emailVerified
+      };
+
+      res.json(user);
+    } catch (error) {
+      console.error('Error fetching user:', error);
+      res.status(500).json({ message: 'Internal server error' });
+    }
+  });
+
   // JWT Login endpoint for API token access
   app.post('/api/jwt-login', async (req, res) => {
     const { username, password } = req.body;

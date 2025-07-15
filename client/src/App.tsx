@@ -75,7 +75,7 @@ import CreatorDetailPage from "@/pages/creator-detail";
 import CollectionDetailPage from "@/pages/collection-detail";
 
 // Authentication pages
-import Register from "@/pages/auth/Register";
+import Register from "@/pages/auth/register";
 import Login from "@/pages/auth/Login";
 import ForgotPassword from "@/pages/auth/ForgotPassword";
 import CreatorDashboard from "@/pages/creator-dashboard";
@@ -629,9 +629,9 @@ function Router() {
       <Route path="/tiktok-integration" component={() => <PublicRoute component={TikTokIntegration} layout={({ children }) => <>{children}</>} />} />
       
       {/* Authentication pages */}
-      <Route path="/auth/register" component={() => <Register />} />
-      <Route path="/auth/login" component={() => <Login />} />
-      <Route path="/auth/forgot-password" component={() => <ForgotPassword />} />
+      <Route path="/auth/register" component={() => <PublicRoute component={Register} layout={({ children }) => <>{children}</>} />} />
+      <Route path="/auth/login" component={() => <PublicRoute component={Login} layout={({ children }) => <>{children}</>} />} />
+      <Route path="/auth/forgot-password" component={() => <PublicRoute component={ForgotPassword} layout={({ children }) => <>{children}</>} />} />
       
       {/* CMS Pages */}
       <Route path="/p/:slug" component={() => <PublicRoute component={CMSPageView} />} />
