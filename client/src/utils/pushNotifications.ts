@@ -24,36 +24,62 @@ export class PushNotificationService {
 
   // Initialize service worker and check for push support
   public async initialize(): Promise<boolean> {
-    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-      console.warn('Push notifications not supported');
+    console.log('🔔 Initializing push notifications...');
+    
+    if (!('serviceWorker' in navigator)) {
+      console.warn('Service Workers not supported');
+      return false;
+    }
+    
+    if (!('PushManager' in window)) {
+      console.warn('Push Manager not supported');
+      return false;
+    }
+    
+    if (!('Notification' in window)) {
+      console.warn('Notifications not supported');
       return false;
     }
 
     try {
       // Register service worker
-      this.registration = await navigator.serviceWorker.register('/sw.js');
-      console.log('Service Worker registered:', this.registration);
+      console.log('📋 Registering service worker...');
+      this.registration = await navigator.serviceWorker.register('/sw.js', {
+        scope: '/'
+      });
+      console.log('✅ Service Worker registered successfully:', this.registration);
+      
+      // Wait for service worker to be ready
+      await navigator.serviceWorker.ready;
+      console.log('🚀 Service Worker is ready');
       
       // Check for existing subscription
       this.subscription = await this.registration.pushManager.getSubscription();
+      console.log('📱 Existing subscription:', this.subscription ? 'Found' : 'None');
       
       return true;
     } catch (error) {
-      console.error('Service Worker registration failed:', error);
+      console.error('❌ Service Worker registration failed:', error);
       return false;
     }
   }
 
   // Request notification permission
   public async requestPermission(): Promise<NotificationPermission> {
+    console.log('🔐 Requesting notification permission...');
+    
     if (!('Notification' in window)) {
+      console.error('❌ Notifications not supported in this browser');
       throw new Error('Notifications not supported');
     }
 
     let permission = Notification.permission;
+    console.log('📋 Current permission status:', permission);
     
     if (permission === 'default') {
+      console.log('🔔 Requesting permission from user...');
       permission = await Notification.requestPermission();
+      console.log('✅ Permission result:', permission);
     }
 
     return permission;

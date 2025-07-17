@@ -32,12 +32,18 @@ export default function PushNotificationSetup() {
   }, []);
 
   const initializeNotifications = async () => {
+    console.log('🚀 Initializing push notifications component...');
     const supported = await pushNotificationService.initialize();
+    console.log('📋 Push notifications supported:', supported);
     setIsSupported(supported);
     
     if (supported) {
-      setPermission(Notification.permission);
+      const currentPermission = Notification.permission;
+      console.log('🔐 Current notification permission:', currentPermission);
+      setPermission(currentPermission);
+      
       const subscribed = await pushNotificationService.isSubscribed();
+      console.log('📱 Already subscribed:', subscribed);
       setIsSubscribed(subscribed);
       
       // Load user preferences
@@ -60,9 +66,13 @@ export default function PushNotificationSetup() {
   };
 
   const handleSubscribe = async () => {
+    console.log('🔔 User clicked subscribe button');
     setIsLoading(true);
     try {
+      console.log('📞 Calling pushNotificationService.subscribe()...');
       const subscription = await pushNotificationService.subscribe();
+      console.log('📱 Subscription result:', subscription);
+      
       if (subscription) {
         setIsSubscribed(true);
         setPermission('granted');
@@ -73,9 +83,12 @@ export default function PushNotificationSetup() {
         
         // Save initial preferences
         await saveNotificationPreferences();
+        console.log('✅ Push notifications successfully enabled');
+      } else {
+        console.log('❌ Subscription failed - no subscription returned');
       }
     } catch (error) {
-      console.error('Subscription failed:', error);
+      console.error('❌ Subscription failed:', error);
       toast({
         title: 'Subscription Failed',
         description: error instanceof Error ? error.message : 'Failed to enable notifications.',
