@@ -464,6 +464,7 @@ if (isProduction) {
         { pattern: /^\/facebook-integration$/,  exact: true },          // Facebook integration
         { pattern: /^\/tiktok-integration$/,  exact: true },            // TikTok integration
         { pattern: /^\/striketime$/,  exact: true },                   // StrikeTime fishing horoscope
+        { pattern: /^\/forgot-password$/,  exact: true },              // Root-level forgot password
         
         // CMS Pages
         { pattern: /^\/p\/[^\/]+$/,  exact: false },                   // CMS page /p/:slug

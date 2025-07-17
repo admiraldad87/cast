@@ -634,6 +634,8 @@ function Router() {
       <Route path="/auth/register" component={() => <PublicRoute component={Register} layout={({ children }) => <>{children}</>} />} />
       <Route path="/auth/login" component={() => <PublicRoute component={Login} layout={({ children }) => <>{children}</>} />} />
       <Route path="/auth/forgot-password" component={() => <PublicRoute component={ForgotPassword} layout={({ children }) => <>{children}</>} />} />
+      {/* Root-level forgot password route for better UX */}
+      <Route path="/forgot-password" component={() => <PublicRoute component={ForgotPassword} layout={({ children }) => <>{children}</>} />} />
       
       {/* CMS Pages */}
       <Route path="/p/:slug" component={() => <PublicRoute component={CMSPageView} />} />

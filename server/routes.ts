@@ -25,7 +25,7 @@ import adminRoutes from "./routes/admin-routes";
 import { eq, or } from "drizzle-orm";
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
-import crypto from 'crypto';
+import { randomBytes } from 'crypto';
 import countyRoutes from "./routes/county-routes";
 import seoRoutes from "./routes/seo-routes";
 import creatorTypesRoutes from "./routes/admin/creator-types";
@@ -711,7 +711,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       }
 
       // Generate reset token
-      const resetToken = crypto.randomBytes(32).toString('hex');
+      const resetToken = randomBytes(32).toString('hex');
       const resetTokenExpires = new Date(Date.now() + 3600000); // 1 hour
 
       // TODO: Store reset token in database with expiry
