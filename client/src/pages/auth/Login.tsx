@@ -14,7 +14,7 @@ import { apiRequest } from '@/lib/queryClient';
 import { Eye, EyeOff, LogIn, Facebook, Github } from 'lucide-react';
 
 const loginSchema = z.object({
-  email: z.string().email('Please enter a valid email address'),
+  email: z.string().min(1, 'Email or username is required'),
   password: z.string().min(1, 'Password is required'),
   rememberMe: z.boolean().default(false)
 });
@@ -82,11 +82,11 @@ export default function Login() {
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email Address</FormLabel>
+                    <FormLabel>Email or Username</FormLabel>
                     <FormControl>
                       <Input
-                        type="email"
-                        placeholder="your@email.com"
+                        type="text"
+                        placeholder="your@email.com or username"
                         {...field}
                       />
                     </FormControl>
@@ -142,7 +142,7 @@ export default function Login() {
                     </FormItem>
                   )}
                 />
-                <Link href="/auth/forgot-password">
+                <Link href="/forgot-password">
                   <Button variant="link" className="p-0 h-auto text-sm">
                     Forgot password?
                   </Button>
