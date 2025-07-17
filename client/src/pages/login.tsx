@@ -43,9 +43,17 @@ export default function LoginPage() {
 
   const loginMutation = useMutation({
     mutationFn: async (data: LoginForm) => {
+      // Determine if input is email or username
+      const isEmail = data.email.includes('@');
+      const loginData = isEmail 
+        ? { email: data.email, password: data.password, rememberMe: data.rememberMe }
+        : { username: data.email, password: data.password, rememberMe: data.rememberMe };
+      
+      console.log('Sending login data:', { ...loginData, password: '[HIDDEN]' });
+      
       return apiRequest('/api/login', {
         method: 'POST',
-        body: JSON.stringify(data)
+        body: JSON.stringify(loginData)
       });
     },
     onSuccess: (data) => {
