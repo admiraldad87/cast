@@ -2730,8 +2730,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
             c.*,
             cr.creator_channel_name,
             cr.avatar_url as creator_avatar,
-            cat.name as category_name,
-            cat.color as category_color
+            cat.name as category_name
           FROM casts c
           LEFT JOIN creators cr ON c.creator_id = cr.id
           LEFT JOIN categories cat ON c.category_id = cat.id
@@ -2745,8 +2744,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
             c.*,
             cr.creator_channel_name,
             cr.avatar_url as creator_avatar,
-            cat.name as category_name,
-            cat.color as category_color
+            cat.name as category_name
           FROM casts c
           LEFT JOIN creators cr ON c.creator_id = cr.id
           LEFT JOIN categories cat ON c.category_id = cat.id
@@ -2759,8 +2757,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
             c.*,
             cr.creator_channel_name,
             cr.avatar_url as creator_avatar,
-            cat.name as category_name,
-            cat.color as category_color
+            cat.name as category_name
           FROM casts c
           LEFT JOIN creators cr ON c.creator_id = cr.id
           LEFT JOIN categories cat ON c.category_id = cat.id
