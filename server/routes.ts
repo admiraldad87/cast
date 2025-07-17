@@ -631,12 +631,21 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
 
   app.post('/api/login', async (req, res) => {
     try {
+      console.log('Main /api/login endpoint called:', { 
+        email: req.body?.email ? '[PRESENT]' : undefined,
+        username: req.body?.username ? '[PRESENT]' : undefined,
+        hasPassword: !!req.body?.password,
+        rememberMe: req.body?.rememberMe,
+        bodyKeys: Object.keys(req.body || {})
+      });
+      
       const { email, username, password, rememberMe } = req.body;
 
       // Accept either email or username
       const loginIdentifier = email || username;
 
       if (!loginIdentifier || !password) {
+        console.log('Login failed: Missing credentials', { loginIdentifier: !!loginIdentifier, password: !!password });
         return res.status(400).json({ message: 'Email/username and password are required' });
       }
 
