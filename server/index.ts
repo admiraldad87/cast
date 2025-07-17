@@ -30,6 +30,7 @@ import lurePriceRoutes from './routes/lure-price-routes';
 import weatherAlertsRoutes from './routes/weather-alerts';
 import weatherAlertsAdminRoutes from './routes/admin-weather-monitoring';
 import adminRedirectsRoutes from './routes/admin-redirects';
+import pushNotificationRoutes from './routes/push-notifications';
 import { redirectMiddleware } from './middleware/redirect-middleware';
 import { db } from './db-fixed';
 import { verifyToken } from './jwt-auth';
@@ -319,6 +320,10 @@ if (isProduction) {
     app.use('/', adminRedirectsRoutes);
     console.log('Redirect management routes registered');
 
+    // Register push notification routes
+    app.use('/api/push-notifications', pushNotificationRoutes);
+    console.log('Push notification routes registered');
+
     // Register API routes FIRST - this is critical
     // This must happen before any Vite setup
     await registerRoutes(app, server); // Pass the server instance to routes
@@ -456,6 +461,7 @@ if (isProduction) {
         { pattern: /^\/tutorials$/,  exact: true },                    // Tutorials
         { pattern: /^\/my-tournaments$/,  exact: true },               // My tournaments
         { pattern: /^\/notifications$/,  exact: true },                // Notifications
+        { pattern: /^\/notification-settings$/,  exact: true },        // Notification Settings
         { pattern: /^\/notifications-test$/,  exact: true },           // Notifications test
         { pattern: /^\/creator-dashboard$/,  exact: true },            // Creator dashboard
         { pattern: /^\/create-tournament$/,  exact: true },            // Create tournament

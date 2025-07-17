@@ -82,6 +82,7 @@ import ForgotPassword from "@/pages/auth/ForgotPassword";
 import CreatorDashboard from "@/pages/creator-dashboard";
 import NotificationsPage from "@/pages/notifications";
 import NotificationsTestPage from "@/pages/notifications-test";
+import NotificationSettings from "@/pages/NotificationSettings";
 import MainLayout from "@/components/layout/main-layout";
 import CreeksPage from "@/pages/creeks";
 import CreekDetailsPage from "@/pages/creek-details-new";
@@ -627,6 +628,8 @@ function Router() {
       <Route path="/weather" component={() => <PublicRoute component={WeatherPage} />} />
       <Route path="/striketime" component={() => <ProtectedRoute component={StrikeTime} />} />
       <Route path="/bass-coins" component={() => <ProtectedRoute component={BassCoinsPage} />} />
+      <Route path="/notifications" component={() => <ProtectedRoute component={NotificationsPage} />} />
+      <Route path="/notification-settings" component={() => <ProtectedRoute component={NotificationSettings} />} />
       <Route path="/facebook-integration" component={() => <PublicRoute component={FacebookIntegration} layout={({ children }) => <>{children}</>} />} />
       <Route path="/tiktok-integration" component={() => <PublicRoute component={TikTokIntegration} layout={({ children }) => <>{children}</>} />} />
       

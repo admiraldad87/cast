@@ -2,6 +2,7 @@ import { db } from '../db-fixed';
 import { weatherAlerts, notifications } from '../../shared/schema';
 import { eq, and, gte, lte, desc, sql } from 'drizzle-orm';
 import axios from 'axios';
+import { sendWeatherAlertNotification } from './push-notification-service.js';
 
 interface NWSAlert {
   id: string;
