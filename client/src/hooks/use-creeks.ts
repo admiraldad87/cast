@@ -17,19 +17,10 @@ export function useCreeks(isAdmin = false) {
 }
 
 export function useCreek(id: number, isAdmin = false, forceRefresh = false) {
-  const queryClient = useQueryClient();
-  
   return useQuery({
     queryKey: [isAdmin ? '/api/admin/creeks' : '/api/creeks', id, forceRefresh ? 'refresh' : 'normal'],
     enabled: !!id,
     queryFn: async () => {
-      // If forcing refresh, invalidate the cache first
-      if (forceRefresh) {
-        queryClient.removeQueries({ 
-          queryKey: [isAdmin ? '/api/admin/creeks' : '/api/creeks', id]
-        });
-      }
-      
       const url = isAdmin 
         ? `/api/admin/creeks/${id}` 
         : `/api/creeks/${id}${forceRefresh ? '?refresh=true' : ''}`;
@@ -41,8 +32,6 @@ export function useCreek(id: number, isAdmin = false, forceRefresh = false) {
     // Add retry to give more time for API to respond before showing error
     retry: 2,
     retryDelay: 1000,
-    // When force refreshing, don't use stale data
-    staleTime: forceRefresh ? 0 : 5 * 60 * 1000, // 5 minutes normally, 0 when forcing refresh
     // Minimum loading state time to avoid flashing
     refetchOnWindowFocus: false
   });

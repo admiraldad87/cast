@@ -4,7 +4,6 @@ import { useToast } from '@/hooks/use-toast';
 import { useCreek, useCreekBySlug, useRefreshCreekData } from '@/hooks/use-creeks';
 import { useCreekFavorite, useToggleFavorite } from '@/hooks/use-creek-favorites';
 import { useCreekComments, useAddComment, useDeleteComment } from '@/hooks/use-creek-comments';
-import { useQueryClient } from '@tanstack/react-query';
 import { Heart, MessageCircle, ArrowLeft, RefreshCw, ExternalLink, LogIn, FileText, ChevronDown, ChevronUp } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -48,17 +47,16 @@ export default function CreekDetailsNewPage() {
   const [, params] = useRoute('/creek/:state/:name');
   const [, legacyParams] = useRoute('/creek/:id');
   
-  // Calculate initial values
-  const initialCreekId = useMemo(() => {
-    if (legacyParams?.id) {
-      return parseInt(legacyParams.id);
-    }
-    return null;
-  }, [legacyParams?.id]);
+  let initialCreekId = null;
+  let lookupBySlug = false;
   
-  const lookupBySlug = useMemo(() => {
-    return !!(params?.state && params?.name);
-  }, [params?.state, params?.name]);
+  if (params?.state && params?.name) {
+    // SEO-friendly URL: need to lookup creek by state and name
+    lookupBySlug = true;
+  } else if (legacyParams?.id) {
+    // Legacy ID-based URL
+    initialCreekId = parseInt(legacyParams.id);
+  }
   
   // State hooks
   const [comment, setComment] = useState('');
@@ -67,7 +65,6 @@ export default function CreekDetailsNewPage() {
   const [resolvedCreekId, setResolvedCreekId] = useState<number | null>(initialCreekId);
   const [isCommentsModalOpen, setIsCommentsModalOpen] = useState(false);
   const [isReportsModalOpen, setIsReportsModalOpen] = useState(false);
-  const [forceDataRefresh, setForceDataRefresh] = useState(true); // Force refresh on direct page access
   
   // Mobile accordion state - controls which sections are expanded on mobile
   const [mobileAccordion, setMobileAccordion] = useState({
@@ -124,7 +121,7 @@ export default function CreekDetailsNewPage() {
     );
   };
   
-  // Effect to resolve creek ID from slug and force refresh on direct access
+  // Effect to resolve creek ID from slug
   useEffect(() => {
     if (lookupBySlug && params?.state && params?.name) {
       fetch(`/api/creeks/lookup/${params.state}/${params.name}`)
@@ -132,8 +129,6 @@ export default function CreekDetailsNewPage() {
         .then(data => {
           if (data.creekId) {
             setResolvedCreekId(data.creekId);
-            // Force refresh when accessing directly via URL
-            setForceDataRefresh(true);
           } else {
             setShowError(true);
             toast({
@@ -153,12 +148,7 @@ export default function CreekDetailsNewPage() {
           });
         });
     }
-    
-    // For direct ID access, also force refresh
-    if (initialCreekId) {
-      setForceDataRefresh(true);
-    }
-  }, [lookupBySlug, params?.state, params?.name, initialCreekId, toast]);
+  }, [lookupBySlug, params?.state, params?.name, toast]);
   
   // Get user data
   const { user, isLoggedIn } = useUser();
@@ -166,46 +156,18 @@ export default function CreekDetailsNewPage() {
   // Navigation
   const [, setLocation] = useLocation();
   
-  // Query client for cache management
-  const queryClient = useQueryClient();
-  
   // Calculate the final creek ID to use
-  const finalCreekId = useMemo(() => {
-    return resolvedCreekId || initialCreekId;
-  }, [resolvedCreekId, initialCreekId]);
-  
-  // Force creek data refresh on initial page load (direct access)
-  useEffect(() => {
-    const hasDirectAccess = !document.referrer.includes(window.location.hostname);
-    
-    if ((hasDirectAccess || forceDataRefresh) && finalCreekId) {
-      // Invalidate all creek-related queries to force fresh data
-      queryClient.removeQueries({ 
-        queryKey: ['/api/creeks', finalCreekId]
-      });
-      queryClient.removeQueries({ 
-        queryKey: ['/api/admin/creeks', finalCreekId]
-      });
-      
-      console.log('Direct creek page access detected - forcing data refresh for creek:', finalCreekId);
-      
-      // Reset force refresh after a brief delay to allow data to load
-      setTimeout(() => {
-        setForceDataRefresh(false);
-      }, 2000);
-    }
-  }, [finalCreekId, forceDataRefresh, queryClient]);
+  const finalCreekId = resolvedCreekId || initialCreekId;
   
   // Always fetch creek data - this is critical
   const { 
     data: creek, 
     isLoading: isCreekLoading, 
-    error: creekError,
-    refetch: refetchCreek
+    error: creekError 
   } = useCreek(
     finalCreekId || 0, // Always provide a valid number to avoid hook errors
     false,
-    forceDataRefresh // Force refresh to get latest data on direct access
+    true // Force refresh to get latest data
   );
   
   // Always fetch favorite status - even if user isn't logged in

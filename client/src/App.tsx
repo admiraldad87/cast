@@ -83,7 +83,7 @@ import NotificationsPage from "@/pages/notifications";
 import NotificationsTestPage from "@/pages/notifications-test";
 import MainLayout from "@/components/layout/main-layout";
 import CreeksPage from "@/pages/creeks";
-import CreekDetailsPage from "@/pages/creek-details-simple";
+import CreekDetailsPage from "@/pages/creek-details-new";
 import CatchesPage from "@/pages/catches";
 import ForumPage from "@/pages/forum";
 import UserTutorialsPage from "@/pages/user-tutorials";
