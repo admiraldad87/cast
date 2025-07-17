@@ -512,6 +512,16 @@ ANTHROPIC_API_KEY=your_anthropic_key
   - **NAVIGATION FIXES**: Fixed button navigation using window.location.href instead of window.open to prevent about:blank issues
   - **PROMINENT PRICING**: Mobile-first pricing display with green highlighting and retailer information
   - **COMPLETED**: StrikeTime now provides authentic lure recommendations with seamless mobile experience and direct tracker integration
+- July 17, 2025. **CRITICAL AUTHENTICATION SYSTEM FIXES** - Resolved core login/registration/password reset functionality:
+  - **ELIMINATED /AUTH ROUTES**: Removed all `/auth` routes permanently - system now uses root-level `/login`, `/register`, `/forgot-password`
+  - **FIXED USER AUTHENTICATION**: Resolved "fishnrepeat" login issues by updating password from legacy scrypt to bcrypt format
+  - **API ENDPOINT CORRECTIONS**: Updated all authentication API calls from `/api/auth/*` to `/api/*` (login, register, forgot-password)
+  - **FRONTEND FORM FIXES**: Updated login form to accept email or username and properly send data to backend endpoints
+  - **SERVER ROUTE VALIDATION**: Added `/register` route to server-side validation patterns for proper SEO and direct access
+  - **JWT TOKEN GENERATION**: Confirmed login endpoints return valid JWT tokens with proper user data structure
+  - **PASSWORD RESET FUNCTIONALITY**: Fixed forgot-password endpoint with proper crypto imports and response handling
+  - **VARIABLE REFERENCE FIXES**: Resolved ReferenceError in JWT authentication code causing server crashes
+  - **COMPLETED**: Authentication system fully operational with root-level routes, no /auth paths exist in codebase
 
 ## User Preferences
 

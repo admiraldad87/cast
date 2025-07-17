@@ -48,7 +48,7 @@ export default function Register() {
   const registerMutation = useMutation({
     mutationFn: async (data: RegisterForm) => {
       const { confirmPassword, ...registerData } = data;
-      return apiRequest('/api/auth/register', {
+      return apiRequest('/api/register', {
         method: 'POST',
         body: JSON.stringify(registerData)
       });
@@ -59,7 +59,7 @@ export default function Register() {
         description: 'Your account has been created. You can now log in.',
       });
       // Redirect to login page or auto-login
-      window.location.href = '/auth/login';
+      window.location.href = '/login';
     },
     onError: (error: any) => {
       toast({

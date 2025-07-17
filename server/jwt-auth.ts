@@ -249,7 +249,7 @@ export function setupJwtAuth(app: any) {
         maxAge: 24 * 60 * 60 * 1000 // 24 hours
       });
       
-      console.log('Login successful for user:', usernameOrEmail);
+      console.log('Login successful for user:', result.user?.username);
       return res.json({
         ok: true,
         token: result.token,

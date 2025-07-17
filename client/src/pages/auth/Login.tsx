@@ -37,7 +37,7 @@ export default function Login() {
 
   const loginMutation = useMutation({
     mutationFn: async (data: LoginForm) => {
-      return apiRequest('/api/auth/login', {
+      return apiRequest('/api/login', {
         method: 'POST',
         body: JSON.stringify(data)
       });

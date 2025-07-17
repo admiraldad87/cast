@@ -29,7 +29,7 @@ export default function ForgotPassword() {
 
   const forgotPasswordMutation = useMutation({
     mutationFn: async (data: ForgotPasswordForm) => {
-      return apiRequest('/api/auth/forgot-password', {
+      return apiRequest('/api/forgot-password', {
         method: 'POST',
         body: JSON.stringify(data)
       });

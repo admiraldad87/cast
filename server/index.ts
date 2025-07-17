@@ -439,6 +439,7 @@ if (isProduction) {
         // Static routes
         { pattern: /^\/$/,  exact: true },                             // Home page
         { pattern: /^\/login$/,  exact: true },                        // Login
+        { pattern: /^\/register$/,  exact: true },                     // Register
         { pattern: /^\/auth-test$/,  exact: true },                    // Auth test
         { pattern: /^\/maintenance$/,  exact: true },                  // Maintenance
         { pattern: /^\/add-cast$/,  exact: true },                     // Add cast

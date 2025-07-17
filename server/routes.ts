@@ -563,7 +563,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   });
 
   // Standalone authentication endpoints
-  app.post('/api/auth/register', async (req, res) => {
+  app.post('/api/register', async (req, res) => {
     try {
       const { email, username, password } = req.body;
 
@@ -629,7 +629,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
 
-  app.post('/api/auth/login', async (req, res) => {
+  app.post('/api/login', async (req, res) => {
     try {
       const { email, username, password, rememberMe } = req.body;
 
@@ -691,7 +691,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
 
-  app.post('/api/auth/forgot-password', async (req, res) => {
+  app.post('/api/forgot-password', async (req, res) => {
     try {
       const { email } = req.body;
 
