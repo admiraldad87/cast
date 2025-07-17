@@ -2720,14 +2720,57 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         ];
       }
 
-      const allCasts = await db.query.casts.findMany({
-        where: whereClause,
-        with: {
-          creator: true,
-          category: true,
-        },
-        orderBy: orderBy,
-      });
+      // Use raw SQL query like other working endpoints
+      let query;
+      if (filter === "recent") {
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+        query = sql`
+          SELECT 
+            c.*,
+            cr.creator_channel_name,
+            cr.avatar_url as creator_avatar,
+            cat.name as category_name,
+            cat.color as category_color
+          FROM casts c
+          LEFT JOIN creators cr ON c.creator_id = cr.id
+          LEFT JOIN categories cat ON c.category_id = cat.id
+          WHERE c.created_at >= ${thirtyDaysAgo.toISOString()}
+          ORDER BY c.created_at DESC
+          LIMIT 50
+        `;
+      } else if (sort === "random") {
+        query = sql`
+          SELECT 
+            c.*,
+            cr.creator_channel_name,
+            cr.avatar_url as creator_avatar,
+            cat.name as category_name,
+            cat.color as category_color
+          FROM casts c
+          LEFT JOIN creators cr ON c.creator_id = cr.id
+          LEFT JOIN categories cat ON c.category_id = cat.id
+          ORDER BY RANDOM()
+          LIMIT 50
+        `;
+      } else {
+        query = sql`
+          SELECT 
+            c.*,
+            cr.creator_channel_name,
+            cr.avatar_url as creator_avatar,
+            cat.name as category_name,
+            cat.color as category_color
+          FROM casts c
+          LEFT JOIN creators cr ON c.creator_id = cr.id
+          LEFT JOIN categories cat ON c.category_id = cat.id
+          ORDER BY c.created_at DESC
+          LIMIT 50
+        `;
+      }
+      
+      const result = await db.execute(query);
+      const allCasts = result.rows;
       
       res.json(allCasts);
     } catch (error) {
@@ -4573,11 +4616,14 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
 
     try {
-      const userNotifications = await db.query.notifications.findMany({
-        where: eq(notifications.userId, req.user.id),
-        orderBy: (notifications, { desc }) => [desc(notifications.createdAt)],
-        limit: 50, // Limit to most recent 50 notifications
-      });
+      // Use raw SQL query like other working endpoints
+      const result = await db.execute(sql`
+        SELECT * FROM notifications 
+        WHERE user_id = ${req.user.id}
+        ORDER BY created_at DESC
+        LIMIT 50
+      `);
+      const userNotifications = result.rows;
 
       res.json(userNotifications);
     } catch (error) {
@@ -6587,10 +6633,13 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       
       console.log('Menu request for type:', menuType, 'User authenticated:', isAuthenticated, 'User info:', req.user);
 
-      const menuItemsList = await db.query.menuItems.findMany({
-        where: eq(menuItems.menuType, menuType),
-        orderBy: (menuItems, { asc }) => [asc(menuItems.order)],
-      });
+      // Use raw SQL query like other working endpoints
+      const result = await db.execute(sql`
+        SELECT * FROM menu_items 
+        WHERE menu_type = ${menuType}
+        ORDER BY "order" ASC
+      `);
+      const menuItemsList = result.rows;
 
       if (!menuItemsList) {
         return res.status(404).json({ error: "No menu items found" });
