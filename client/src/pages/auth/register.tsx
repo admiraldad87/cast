@@ -43,7 +43,7 @@ export default function RegisterPage() {
 
   const registerMutation = useMutation({
     mutationFn: async (data: RegisterForm) => {
-      return apiRequest('/api/auth/register', {
+      return apiRequest('/api/register', {
         method: 'POST',
         body: JSON.stringify(data)
       });
@@ -53,6 +53,11 @@ export default function RegisterPage() {
         title: 'Welcome to OurCasts!',
         description: 'Your account has been created successfully.',
       });
+      
+      // Clear notification prompt state to trigger prompt for new user
+      localStorage.removeItem('notification-prompt-shown');
+      localStorage.removeItem('notifications-enabled');
+      
       // Invalidate user query to fetch fresh data
       queryClient.invalidateQueries({ queryKey: ['/api/user'] });
       // Redirect to home page

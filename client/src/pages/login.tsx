@@ -43,7 +43,7 @@ export default function LoginPage() {
 
   const loginMutation = useMutation({
     mutationFn: async (data: LoginForm) => {
-      return apiRequest('/api/auth/login', {
+      return apiRequest('/api/login', {
         method: 'POST',
         body: JSON.stringify(data)
       });
@@ -53,6 +53,11 @@ export default function LoginPage() {
         title: 'Welcome back!',
         description: 'You have successfully logged in.',
       });
+      
+      // Clear notification prompt state for new login to trigger prompt
+      localStorage.removeItem('notification-prompt-shown');
+      localStorage.removeItem('notifications-enabled');
+      
       // Invalidate user query to fetch fresh data
       queryClient.invalidateQueries({ queryKey: ['/api/user'] });
       // Redirect to home page

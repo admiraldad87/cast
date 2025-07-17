@@ -72,6 +72,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect } from 'react';
 import { WebSocketProvider } from "./contexts/websocket-context";
 import { NotificationProvider } from "@/hooks/use-notifications";
+import PushNotificationPrompt from "@/components/PushNotificationPrompt";
+import { useNotificationPrompt } from "@/hooks/use-notification-prompt";
 import CreatorDetailPage from "@/pages/creator-detail";
 import CollectionDetailPage from "@/pages/collection-detail";
 
@@ -154,6 +156,10 @@ function PublicRoute({
 }
 
 function Router() {
+  const [location] = useLocation();
+  const { user } = useUser();
+  const { showPrompt, closePrompt, userId } = useNotificationPrompt();
+
   return (
     <Switch>
       <Route path="/login" component={LoginPage} />
@@ -643,6 +649,13 @@ function Router() {
       {/* 404 fallback */}
       <Route component={NotFound} />
     </Switch>
+    
+    {/* Push Notification Prompt */}
+    <PushNotificationPrompt
+      isOpen={showPrompt}
+      onClose={closePrompt}
+      userId={userId}
+    />
   );
 }
 
