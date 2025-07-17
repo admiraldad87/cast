@@ -7,6 +7,7 @@ import { Toaster } from "@/components/ui/toaster";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/home";
 import AddCast from "@/pages/add-cast";
+import CastsPage from "@/pages/casts";
 import Creator from "@/pages/creator";
 import Creators from "@/pages/creators";
 import AuthPage from "@/pages/auth-page";
@@ -594,6 +595,7 @@ function Router() {
       {/* Public routes */}
       <Route path="/" component={() => <PublicRoute component={Home} />} />
       <Route path="/add-cast" component={() => <PublicRoute component={AddCast} />} />
+      <Route path="/casts" component={() => <PublicRoute component={CastsPage} />} />
       <Route path="/creators" component={() => <PublicRoute component={Creators} />} />
       <Route path="/creator/:id" component={() => <PublicRoute component={Creator} />} />
       <Route path="/profile" component={() => <ProtectedRoute component={Profile} />} />

@@ -445,6 +445,7 @@ if (isProduction) {
         { pattern: /^\/creators$/,  exact: true },                     // Creators list
         { pattern: /^\/profile$/,  exact: true },                      // Profile
         { pattern: /^\/collections$/,  exact: true },                  // Collections
+        { pattern: /^\/casts$/,  exact: true },                        // Casts list
         { pattern: /^\/creeks$/,  exact: true },                       // Creeks list
         { pattern: /^\/lures$/,  exact: true },                        // Lures list
         { pattern: /^\/tournaments$/,  exact: true },                  // Tournaments list
