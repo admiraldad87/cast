@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { type Server } from "http";
 import { createServer, type Server as HTTPServer } from "http";
 import path from "path";
-import { db } from "@db";
+import { db } from "./db-fixed";
 import { storage } from "./storage";
 import { sendPushNotification, broadcastNotification } from "./utils/websocket-manager";
 import { EmailService, getApplicationUrl } from "./utils/email-service";

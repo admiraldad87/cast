@@ -43,8 +43,8 @@ export const pool = new Pool({
   ssl: sslOptions
 });
 
-// Initialize Drizzle ORM with our schema
-export const db = drizzle({ client: pool, schema });
+// Initialize Drizzle ORM with our schema and enable query mode
+export const db = drizzle(pool, { schema });
 
 // Function to check database schema and make essential fixes
 export async function validateDatabaseSchema() {

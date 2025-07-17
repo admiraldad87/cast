@@ -19,6 +19,7 @@
       "@db": ["./db/index.ts"],
       "@db/*": ["./db/*"],
       "@shared/*": ["./shared/*"],
+      "@shared/schema": ["./shared/schema.ts"],
       "@/*": ["./client/src/*"]
     }
   }
