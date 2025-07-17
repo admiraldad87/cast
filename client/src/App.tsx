@@ -161,6 +161,7 @@ function Router() {
   const { showPrompt, closePrompt, userId } = useNotificationPrompt();
 
   return (
+    <>
     <Switch>
       <Route path="/login" component={LoginPage} />
       <Route path="/auth-test" component={() => <PublicRoute component={AuthTestPage} />} />
@@ -649,13 +650,14 @@ function Router() {
       {/* 404 fallback */}
       <Route component={NotFound} />
     </Switch>
-    
-    {/* Push Notification Prompt */}
-    <PushNotificationPrompt
-      isOpen={showPrompt}
-      onClose={closePrompt}
-      userId={userId}
-    />
+    {showPrompt && (
+      <PushNotificationPrompt
+        isOpen={showPrompt}
+        onClose={closePrompt}
+        userId={userId}
+      />
+    )}
+  </>
   );
 }
 

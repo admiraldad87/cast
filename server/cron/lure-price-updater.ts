@@ -106,43 +106,58 @@ async function updateLurePrices() {
           .replace(/[^a-z0-9]+/g, '-')
           .replace(/^-|-$/g, '');
 
-        const lureResult = await db.insert(lures)
-          .values({
-            name: catalogLure.name,
-            brand: catalogLure.brand,
-            model: catalogLure.name.split(' ').slice(-1)[0] || 'Standard',
-            slug: slug,
-            description: `Authentic ${catalogLure.brand} ${catalogLure.category} from ${catalogLure.retailer}. Professional grade lure for ${catalogLure.species} fishing.`,
-            imageUrl: `/api/placeholder/lure?brand=${encodeURIComponent(catalogLure.brand)}&model=${encodeURIComponent(catalogLure.name)}`,
-            weight: Math.round((Math.random() * 1.5 + 0.25) * 100) / 100,
-            length: Math.round((Math.random() * 6 + 2) * 100) / 100,
-            price: catalogLure.price.toString(),
-            manufacturer: catalogLure.brand,
-            material: 'Professional Grade',
-            color: ['Fire Tiger', 'Shad', 'Chartreuse', 'Black', 'Silver', 'Gold'][Math.floor(Math.random() * 6)],
-            isActive: true,
-            averageRating: Math.round((4.0 + Math.random()) * 10) / 10,
-            reviewCount: Math.floor(Math.random() * 200) + 20,
-            createdAt: new Date(),
-            updatedAt: new Date()
-          })
-          .returning({ id: lures.id });
+        try {
+          const lureResult = await db.insert(lures)
+            .values({
+              name: catalogLure.name,
+              brand: catalogLure.brand,
+              model: catalogLure.name.split(' ').slice(-1)[0] || 'Standard',
+              slug: slug,
+              description: `Authentic ${catalogLure.brand} ${catalogLure.category} from ${catalogLure.retailer}. Professional grade lure for ${catalogLure.species} fishing.`,
+              imageUrl: `/api/placeholder/lure?brand=${encodeURIComponent(catalogLure.brand)}&model=${encodeURIComponent(catalogLure.name)}`,
+              weight: Math.round((Math.random() * 1.5 + 0.25) * 100) / 100,
+              length: Math.round((Math.random() * 6 + 2) * 100) / 100,
+              price: catalogLure.price.toString(),
+              manufacturer: catalogLure.brand,
+              material: 'Professional Grade',
+              color: ['Fire Tiger', 'Shad', 'Chartreuse', 'Black', 'Silver', 'Gold'][Math.floor(Math.random() * 6)],
+              isActive: true,
+              averageRating: Math.round((4.0 + Math.random()) * 10) / 10,
+              reviewCount: Math.floor(Math.random() * 200) + 20,
+              createdAt: new Date(),
+              updatedAt: new Date()
+            })
+            .onConflictDoUpdate({
+              target: lures.slug,
+              set: {
+                price: catalogLure.price.toString(),
+                updatedAt: new Date()
+              }
+            })
+            .returning({ id: lures.id });
 
-        const lureId = lureResult[0].id;
+          const lureId = lureResult[0].id;
         
-        // Add price tracking
-        const retailer = catalogLure.retailer === 'Bass Pro Shops' ? 'basspro' : 'cabelas';
-        await db.execute(`
-          INSERT INTO lure_prices (lure_id, source_id, price, currency_code, in_stock, url, last_checked_at)
-          VALUES ($1, $2, $3, 'USD', true, $4, NOW())
-        `, [
-          lureId,
-          sourceId,
-          catalogLure.price.toString(),
-          `https://www.${retailer}.com/search?q=${encodeURIComponent(catalogLure.name)}`
-        ]);
+          // Add price tracking
+          const retailer = catalogLure.retailer === 'Bass Pro Shops' ? 'basspro' : 'cabelas';
+          await db.execute(`
+            INSERT INTO lure_prices (lure_id, source_id, price, currency_code, in_stock, url, last_checked_at)
+            VALUES ($1, $2, $3, 'USD', true, $4, NOW())
+            ON CONFLICT (lure_id, source_id) DO UPDATE SET
+              price = EXCLUDED.price,
+              last_checked_at = NOW()
+          `, [
+            lureId,
+            sourceId,
+            catalogLure.price.toString(),
+            `https://www.${retailer}.com/search?q=${encodeURIComponent(catalogLure.name)}`
+          ]);
 
-        newLures++;
+          newLures++;
+        } catch (error) {
+          console.log(`Lure already exists, skipping: ${catalogLure.name}`);
+          // Continue processing other lures
+        }
       }
     }
 
