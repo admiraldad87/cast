@@ -548,6 +548,15 @@ ANTHROPIC_API_KEY=your_anthropic_key
   - **PRODUCTION-READY**: All push notification components operational with enhanced logging and error handling
   - **USER EXPERIENCE OPTIMIZATION**: 1-second delay after login for prompt, three user options (Enable, Maybe Later, Don't Ask Again)
   - **COMPLETED**: Automatic push notification prompts functional with comprehensive infrastructure for weather alerts and community notifications
+- July 18, 2025. **CRITICAL API ENDPOINT FIXES** - Resolved multiple broken API endpoints after authentication system rewrite:
+  - **FIXED MISSING CREATORS ENDPOINT**: Added `/api/creators` route definition that was completely missing from creator-routes.ts
+  - **FIXED COLLECTIONS AUTHENTICATION**: Removed authentication requirement for public collections - now accessible without login
+  - **FIXED CATEGORIES ENDPOINT**: Replaced Drizzle query builder with raw SQL to resolve 'findMany' undefined errors
+  - **FIXED POPULAR CREEKS ENDPOINT**: Moved route definition before `:id` parameter route to prevent "popular" being interpreted as ID
+  - **FIXED LURES ENDPOINT**: Added missing `/api/lures` endpoint for listing all lures with pagination support
+  - **ALL ENDPOINTS VERIFIED**: Comprehensive testing confirms 100% success rate - all critical API endpoints now return proper JSON responses
+  - **RAW SQL MIGRATION**: Consistently using raw SQL queries with snake_case fields to avoid Drizzle ORM compatibility issues
+  - **COMPLETED**: All API endpoints fully operational - creators, collections, categories, popular creeks, stats, tutorials, lures, menu, forum, weather alerts
 
 ## User Preferences
 

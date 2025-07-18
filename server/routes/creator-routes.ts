@@ -104,4 +104,55 @@ router.get('/api/creators/top', async (req, res) => {
   }
 });
 
+// Get all creators (main endpoint)
+router.get('/api/creators', async (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit as string) || 50;
+    const offset = parseInt(req.query.offset as string) || 0;
+    
+    // Get all creators with their basic info
+    const allCreators = await db.query.creators.findMany({
+      with: {
+        owner: {
+          columns: {
+            id: true,
+            username: true,
+            avatarUrl: true,
+          }
+        },
+        // Get a count of followers
+        followerRelations: {
+          columns: {
+            id: true,
+          }
+        }
+      },
+      limit,
+      offset,
+      orderBy: (creators, { desc }) => [desc(creators.id)],
+    });
+
+    // Transform the result to include calculated fields
+    const transformedCreators = allCreators.map(creator => ({
+      id: creator.id,
+      creator_channel_name: creator.creator_channel_name,
+      creator_channel_description: creator.creator_channel_description,
+      creator_type: creator.creator_type,
+      avatarUrl: creator.avatarUrl,
+      level: creator.level,
+      followerCount: creator.followerRelations?.length || 0,
+      owner: creator.owner ? {
+        id: creator.owner.id,
+        username: creator.owner.username,
+        avatarUrl: creator.owner.avatarUrl,
+      } : null,
+    }));
+
+    res.json(transformedCreators);
+  } catch (error) {
+    console.error('Error fetching creators:', error);
+    res.status(500).json({ error: 'Failed to fetch creators' });
+  }
+});
+
 export default router;

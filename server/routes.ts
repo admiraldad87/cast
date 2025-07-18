@@ -1158,65 +1158,80 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   });
 
   app.get("/api/collections", async (req, res) => {
-    if (!req.user?.id || req.user.id === -1) {
-      return res.status(401).json({
-        error: "Authentication Required",
-        message: "Please sign in to view collections"
-      });
-    }
-
     try {
       const showAll = req.query.all === "true";
       const showFollowing = req.query.following === "true";
+      const userId = req.user?.id && req.user.id !== -1 ? req.user.id : null;
 
-      // Base query for collections - respect privacy settings
-      let collectionsQuery = db.query.collections.findMany({
-        where: showAll
-          ? or(
-              // Show all public collections
-              eq(collections.isPublic, true),
-              // And user's own collections regardless of privacy
-              eq(collections.userId, req.user.id)
-            )
-          : showFollowing
-            ? undefined // For following, we'll filter after query
-            : eq(collections.userId, req.user.id), // For "my collections", show all
-        with: {
-          items: {
-            with: {
-              cast: true,
-            },
-          },
-          owner: true,
-        },
-        orderBy: (collections, { desc }) => [desc(collections.updatedAt)],
-      });
+      // Build the where clause based on parameters
+      let whereClause = '';
+      if (showAll) {
+        if (userId) {
+          whereClause = `WHERE (c.is_public = true OR c.user_id = ${userId})`;
+        } else {
+          whereClause = 'WHERE c.is_public = true';
+        }
+      } else if (!showFollowing) {
+        if (userId) {
+          whereClause = `WHERE c.user_id = ${userId}`;
+        } else {
+          whereClause = 'WHERE c.is_public = true';
+        }
+      }
 
-      const userCollections = await collectionsQuery;
+      // Get collections with raw SQL query
+      const query = sql`
+        SELECT 
+          c.*,
+          u.username as owner_username,
+          u.avatar_url as owner_avatar,
+          u.email as owner_email,
+          COUNT(DISTINCT ci.id) as item_count
+        FROM collections c
+        LEFT JOIN users u ON c.user_id = u.id
+        LEFT JOIN collection_items ci ON c.id = ci.collection_id
+        ${sql.raw(whereClause)}
+        GROUP BY c.id, u.id, u.username, u.avatar_url, u.email
+        ORDER BY c.updated_at DESC
+      `;
 
-      // Get user's followed collections
-      const userFollows = await db
-        .select()
-        .from(collectionFollows)
-        .where(eq(collectionFollows.userId, req.user.id));
+      const result = await db.execute(query);
+      const userCollections = result.rows;
+
+      // Get user's followed collections (only if authenticated)
+      const userFollows = userId 
+        ? await db
+            .select()
+            .from(collectionFollows)
+            .where(eq(collectionFollows.userId, userId))
+        : [];
 
       // If showing only followed collections, filter the results
       // Make sure to only show collections that are public or owned by the user
       let filteredCollections = userCollections;
-      if (showFollowing) {
+      if (showFollowing && userId) {
         filteredCollections = userCollections.filter((collection) =>
           userFollows.some((follow) => follow.collectionId === collection.id) && 
-          (collection.isPublic || collection.userId === req.user.id)
+          (collection.isPublic || collection.userId === userId)
         );
+      } else if (showFollowing && !userId) {
+        // Non-authenticated users can't see followed collections
+        filteredCollections = [];
       }
 
-      // Add isFollowing flag to each collection
+      // Add isFollowing flag to each collection and format owner data
       const collectionsWithFollowStatus = filteredCollections.map(
         (collection) => ({
           ...collection,
           isFollowing: userFollows.some(
             (follow) => follow.collectionId === collection.id,
           ),
+          owner: collection.owner_username ? {
+            username: collection.owner_username,
+            avatarUrl: collection.owner_avatar,
+            email: collection.owner_email
+          } : null,
+          items: [] // We'll need to fetch items separately if needed
         }),
       );
 
@@ -2561,10 +2576,17 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
 
   // Category Management Routes
   app.get("/api/categories", async (_req, res) => {
-    const allCategories = await db.query.categories.findMany({
-      orderBy: (categories, { asc }) => [asc(categories.name)],
-    });
-    res.json(allCategories);
+    try {
+      const query = sql`
+        SELECT * FROM categories
+        ORDER BY name ASC
+      `;
+      const result = await db.execute(query);
+      res.json(result.rows);
+    } catch (error) {
+      console.error("Error fetching categories:", error);
+      res.status(500).json({ error: "Failed to fetch categories" });
+    }
   });
 
   app.post("/api/admin/permissions", checkPermission("feature", "manage-permissions"), async (req, res) => {
@@ -9935,6 +9957,27 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   registerCreatorImportRoutes(app); // Add creator import routes
   
   // Simple lure API endpoints that work with authentic data
+  // Get all lures
+  app.get('/api/lures', async (req, res) => {
+    try {
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 20;
+      const offset = (page - 1) * limit;
+      
+      const query = sql`
+        SELECT * FROM lures
+        ORDER BY name ASC
+        LIMIT ${limit} OFFSET ${offset}
+      `;
+      
+      const result = await db.execute(query);
+      res.json(result.rows);
+    } catch (error) {
+      console.error('Error fetching lures:', error);
+      res.status(500).json({ error: 'Failed to fetch lures' });
+    }
+  });
+  
   app.get('/api/lures/:id', async (req, res) => {
     try {
       const id = parseInt(req.params.id);

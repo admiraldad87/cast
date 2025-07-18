@@ -93,6 +93,44 @@ router.get('/api/creeks/search', async (req, res) => {
   }
 });
 
+// Get popular creeks - must be defined before :id route
+router.get('/api/creeks/popular', async (req, res) => {
+  try {
+    // Get the limit of results to return (default to 5)
+    const limit = parseInt(req.query.limit as string) || 5;
+    
+    // Get the most favorited creeks with raw SQL
+    const query = sql`
+      SELECT 
+        c.id,
+        c.usgs_id,
+        c.name,
+        COUNT(cf.id) as favorite_count
+      FROM creeks c
+      LEFT JOIN creek_favorites cf ON c.id = cf.creek_id
+      GROUP BY c.id, c.usgs_id, c.name
+      ORDER BY COUNT(cf.id) DESC
+      LIMIT ${limit}
+    `;
+    
+    const result = await db.execute(query);
+    
+    // Return the popular creeks with favorite counts
+    res.json(result.rows.map(creek => ({
+      id: creek.id,
+      usgsId: creek.usgs_id,
+      name: creek.name,
+      favoriteCount: parseInt(creek.favorite_count) || 0
+    })));
+  } catch (error) {
+    console.error('Error fetching popular creeks:', error);
+    res.status(500).json({
+      error: 'Failed to fetch popular creeks',
+      message: error instanceof Error ? error.message : 'Unknown error'
+    });
+  }
+});
+
 // Get creek details
 router.get('/api/creeks/:id', async (req, res) => {
   try {
