@@ -743,19 +743,7 @@ export function setupAuth(app: Express) {
     });
   });
 
-  app.get("/api/user", (req, res) => {
-    if (req.isAuthenticated()) {
-      return res.json(req.user);
-    }
-    // Return guest user object when not authenticated
-    return res.json({
-      id: -1,
-      username: 'guest',
-      isAdmin: false,
-      role: 'guest',
-      emailVerified: false
-    });
-  });
+
   
   // TikTok authentication routes - only add if TikTok is configured
   if (hasTikTokConfig) {

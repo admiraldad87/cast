@@ -189,8 +189,8 @@ declare global {
   }
 }
 
-// JWT Secret for authentication
-const JWT_SECRET = process.env.JWT_SECRET || 'fallback-secret-key-for-development';
+// MASTER JWT SECRET - must match jwt-auth.ts exactly
+const JWT_SECRET = process.env.JWT_SECRET || process.env.REPL_ID || 'fishing-app-jwt-secret';
 
 // Helper function to safely get bass coins balance
 async function getBassCoinsBalance(userId: number): Promise<number> {
@@ -665,13 +665,17 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         return res.status(401).json({ message: 'Invalid credentials' });
       }
 
-      // Generate JWT token
+      // Generate JWT token with all user fields
       const expiresIn = rememberMe ? '30d' : '7d';
       const token = jwt.sign(
         { 
-          userId: user.id, 
+          userId: user.id,
+          id: user.id,
           email: user.email,
-          username: user.username 
+          username: user.username,
+          isAdmin: user.is_admin || user.isAdmin || false,
+          avatarUrl: user.avatarUrl,
+          emailVerified: user.emailVerified
         },
         JWT_SECRET,
         { expiresIn }
@@ -739,10 +743,17 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     res.json({ message: 'Logout successful' });
   });
 
-  // User endpoint for authentication status
+  // MAIN User endpoint for authentication status - JWT only
   app.get('/api/user', async (req, res) => {
     try {
-      if (!req.user || !req.user.id) {
+      console.log('API /user endpoint called - checking JWT authentication');
+      console.log('req.user present:', !!req.user);
+      console.log('req.user.id:', req.user?.id);
+      console.log('req.isAuthenticated():', req.isAuthenticated?.());
+      
+      // Check JWT authentication only
+      if (!req.user || !req.user.id || req.user.id === -1) {
+        console.log('User not authenticated via JWT, returning 401');
         return res.status(401).json({ message: 'Not authenticated' });
       }
 
@@ -756,6 +767,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         emailVerified: req.user.emailVerified
       };
 
+      console.log('Returning authenticated user:', { id: user.id, username: user.username });
       res.json(user);
     } catch (error) {
       console.error('Error fetching user:', error);

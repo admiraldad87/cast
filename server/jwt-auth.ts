@@ -17,6 +17,7 @@ interface AuthenticatedRequest extends Request {
 const scryptAsync = promisify(scrypt);
 
 // Get the secret from environment or generate a stable one
+// MASTER JWT SECRET - used across entire application
 const JWT_SECRET = process.env.JWT_SECRET || process.env.REPL_ID || 'fishing-app-jwt-secret';
 const JWT_EXPIRY = '24h'; // Token valid for 24 hours
 
@@ -56,26 +57,35 @@ export const crypto = {
 
 // Token generation function
 export function generateToken(user: any) {
+  console.log('JWT Token Generation - Raw user object:', {
+    id: user.id,
+    username: user.username,
+    is_admin: user.is_admin,
+    isAdmin: user.isAdmin
+  });
+  
   // Create a sanitized user object (without password)
   const tokenUser = {
     userId: user.id, // Use userId for consistency
     id: user.id,     // Keep id for backward compatibility
     username: user.username,
     email: user.email,
-    isAdmin: user.isAdmin || false,
+    isAdmin: user.is_admin || user.isAdmin || false, // Handle both column names
     avatarUrl: user.avatarUrl,
     emailVerified: user.emailVerified
   };
 
+  console.log('JWT Token Generation - Token payload will be:', tokenUser);
+  
   // Sign and return the token
   return jwt.sign(tokenUser, JWT_SECRET, { expiresIn: JWT_EXPIRY });
 }
 
 // Token verification middleware
 export function verifyToken(req: Request, res: Response, next: NextFunction) {
-  // Get the token from Authorization header or from a cookie
+  // Get the token from Authorization header or from cookies (check multiple cookie names)
   const authHeader = req.headers.authorization;
-  const token = authHeader && authHeader.split(' ')[1] || req.cookies?.token;
+  const token = authHeader && authHeader.split(' ')[1] || req.cookies?.token || req.cookies?.['auth-token'];
   
   // Add enhanced logging
   console.log(`JWT Auth: Request to ${req.method} ${req.path}`);

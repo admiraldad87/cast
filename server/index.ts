@@ -80,37 +80,8 @@ if (isProduction) {
   app.use(express.urlencoded({ extended: false }));
   app.use(cookieParser());
 
-  // Setup JWT authentication (more consistent between environments)
+  // Setup ONLY JWT authentication - remove all Passport conflicts
   setupJwtAuth(app);
-
-  // Set up session handling
-  const MemoryStore = createMemoryStore(session);
-  const sessionSettings = {
-    secret: process.env.REPL_ID || "fishing-app",
-    resave: true,
-    saveUninitialized: true,
-    cookie: {
-      maxAge: 24 * 60 * 60 * 1000, // 24 hours
-      secure: process.env.NODE_ENV === 'production'
-    },
-    store: new MemoryStore({
-      checkPeriod: 86400000,
-    }),
-  };
-
-  if (app.get("env") === "production") {
-    app.set("trust proxy", 1);
-    sessionSettings.cookie.secure = true;
-  }
-
-  app.use(session(sessionSettings));
-
-  // Initialize Passport for authentication
-  app.use(passport.initialize());
-  app.use(passport.session());
-
-  // Set up the authentication strategies and serialization
-  setupAuth(app);
 
   // Define a special handler for all API routes with higher priority
   // This ensures Express handles API requests before Vite gets a chance to
@@ -141,20 +112,7 @@ if (isProduction) {
 
   // Add critical API endpoints directly here to ensure they work
   // User endpoint for authentication status
-  app.get('/api/user', (req, res) => {
-    if (req.isAuthenticated()) {
-      // User is authenticated, return user info
-      return res.json(req.user);
-    }
-    // User is not authenticated, return guest user object
-    return res.json({
-      id: -1,
-      username: 'guest',
-      isAdmin: false,
-      role: 'guest',
-      emailVerified: false
-    });
-  });
+
 
   // Collection follows endpoint - registered early to avoid catch-all issues
   app.get('/api/collection-follows', verifyToken, async (req, res) => {

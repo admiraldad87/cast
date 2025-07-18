@@ -191,22 +191,7 @@ export async function startProductionServer() {
     // Non-fatal error, continue server startup
   }
 
-  // Add critical authentication endpoints directly to ensure they work properly
-  app.get('/api/user', (req, res) => {
-    if (req.isAuthenticated() && req.user) {
-      console.log('User authenticated:', req.user.username || req.user.id);
-      return res.json(req.user);
-    }
-    // Return guest user object when not authenticated
-    console.log('User not authenticated, returning guest user');
-    return res.json({
-      id: -1,
-      username: 'guest',
-      isAdmin: false,
-      role: 'guest',
-      emailVerified: false
-    });
-  });
+  // Remove duplicate /api/user endpoint - handled by routes.ts now
   
   // Add login endpoint directly in production server
   app.post('/api/login', (req, res, next) => {
