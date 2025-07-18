@@ -48,6 +48,15 @@ export function useNotificationPrompt() {
         setShowPrompt(true);
         return;
       }
+      
+      // For Replit mobile environment: show prompt if user wants to test
+      const userAgent = navigator.userAgent;
+      const isReplit = userAgent.includes('Replit');
+      if (isReplit && window.confirm('Your browser may have limited notification support. Would you like to try enabling notifications anyway?')) {
+        console.log('🔧 User confirmed to test notifications in Replit environment');
+        setShowPrompt(true);
+        return;
+      }
 
       // Check if already subscribed
       const isSubscribed = await pushNotificationService.isSubscribed();

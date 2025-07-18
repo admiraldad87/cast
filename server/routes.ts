@@ -68,6 +68,7 @@ import { forumRouter } from "./routes/forum-routes";
 import { communityRouter } from "./routes/community-routes";
 import { tutorialRouter } from "./routes/tutorial-routes";
 import { catchSubmissionRouter } from "./routes/catch-submission-routes";
+import menuRoutes from "./routes/menu-routes";
 import {
   casts,
   creators,
@@ -405,6 +406,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   
   // Register WordPress routes for admin CMS management
   app.use('/api/wordpress', wordpressRoutes);
+  
+  // Register menu routes
+  app.use('/api', menuRoutes);
   
   // Register our newly created API routes to fix missing endpoints
   app.use(popularCreeksRoutes);
