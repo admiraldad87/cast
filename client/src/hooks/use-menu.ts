@@ -7,11 +7,14 @@ export type MenuItem = {
   label: string;
   url: string;
   icon: string | null;
-  menuType: "main" | "header" | "admin" | "mobile"; 
-  permissionLevel: "guest" | "user" | "creator" | "admin";
+  menu_type?: "main" | "header" | "admin" | "mobile"; 
+  menuType?: "main" | "header" | "admin" | "mobile"; 
+  permission_level?: "guest" | "user" | "creator" | "admin";
+  permissionLevel?: "guest" | "user" | "creator" | "admin";
   order: number;
   active: boolean;
-  parentId: number | null;
+  parent_id?: number | null;
+  parentId?: number | null;
   // These fields are used only in the UI, not stored in database
   adminAccess?: boolean;
   creatorAccess?: boolean;
@@ -35,8 +38,11 @@ export function useMenu(menuType: "main" | "header" | "admin" | "mobile" = "main
       return response.json();
     },
     select: (items) => {
+      console.log('Menu filtering - raw items:', items?.slice(0, 3));
+      console.log('Menu filtering - user state:', { isLoggedIn, isAdmin: user?.isAdmin, hasCreatorProfile });
+      
       // Filter based on user's permission level
-      return items
+      const filteredItems = items
         .filter((item) => {
           if (!item.active) return false;
           
@@ -48,8 +54,11 @@ export function useMenu(menuType: "main" | "header" | "admin" | "mobile" = "main
             return false; // Hide "My Casts" if user doesn't have a creator profile
           }
           
+          // Get permission level from either field name (database uses snake_case)
+          const permissionLevel = item.permission_level || item.permissionLevel;
+          
           // Special handling for guest permissions - ensures they're visible to everyone
-          if (item.permissionLevel === "guest") {
+          if (permissionLevel === "guest") {
             return true; // Allow guest items to be visible to everyone without further checks
           }
           
@@ -59,7 +68,7 @@ export function useMenu(menuType: "main" | "header" | "admin" | "mobile" = "main
           // user: Only logged-in users can see
           // creator: Only creators and admins can see
           // admin: Only admins can see
-          switch (item.permissionLevel) {
+          switch (permissionLevel) {
             case "user":
               return isLoggedIn; // Must be logged in
             case "creator":
@@ -71,6 +80,9 @@ export function useMenu(menuType: "main" | "header" | "admin" | "mobile" = "main
           }
         })
         .sort((a, b) => a.order - b.order);
+        
+      console.log('Menu filtering - final filtered items:', filteredItems?.length, filteredItems?.slice(0, 3));
+      return filteredItems;
     },
   });
 }

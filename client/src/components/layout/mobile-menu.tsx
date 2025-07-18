@@ -43,6 +43,14 @@ const itemVariants = {
 
 export default function MobileMenu() {
   const { data: menuItems, isLoading, error } = useMenu('main');
+  
+  // Debug logging
+  console.log('Mobile Menu Debug:', { 
+    menuItems: menuItems?.length || 0, 
+    isLoading, 
+    error: error?.message,
+    firstFewItems: menuItems?.slice(0, 3)
+  });
   const { user, logout, isLoggedIn } = useUser();
   const { profile } = useProfile();
   const { toast } = useToast();
@@ -175,7 +183,7 @@ export default function MobileMenu() {
               EXPLORE
             </h3>
             <div className="grid grid-cols-2 gap-2.5">
-              {menuItems.map((item: MenuItem) => {
+              {menuItems?.map((item: MenuItem) => {
                 const Icon = item.icon && (LucideIcons as Record<string, any>)[item.icon] ? 
                   (LucideIcons as Record<string, any>)[item.icon] : LucideIcons.ExternalLink;
 
@@ -197,8 +205,15 @@ export default function MobileMenu() {
                     </motion.div>
                   </Link>
                 );
-              })}
+              }) || []}
             </div>
+            
+            {/* Debug info for menu items */}
+            {menuItems && menuItems.length === 0 && (
+              <div className="p-4 bg-yellow-50 rounded-lg">
+                <p className="text-sm text-yellow-800">No menu items found. Check permissions and database.</p>
+              </div>
+            )}
           </motion.div>
 
           {/* Admin Panel */}
