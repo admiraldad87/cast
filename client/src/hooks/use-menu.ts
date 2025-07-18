@@ -38,9 +38,6 @@ export function useMenu(menuType: "main" | "header" | "admin" | "mobile" = "main
       return response.json();
     },
     select: (items) => {
-      console.log('Menu filtering - raw items:', items?.slice(0, 3));
-      console.log('Menu filtering - user state:', { isLoggedIn, isAdmin: user?.isAdmin, hasCreatorProfile });
-      
       // Filter based on user's permission level
       const filteredItems = items
         .filter((item) => {
@@ -81,7 +78,6 @@ export function useMenu(menuType: "main" | "header" | "admin" | "mobile" = "main
         })
         .sort((a, b) => a.order - b.order);
         
-      console.log('Menu filtering - final filtered items:', filteredItems?.length, filteredItems?.slice(0, 3));
       return filteredItems;
     },
   });

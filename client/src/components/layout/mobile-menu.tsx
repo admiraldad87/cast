@@ -43,14 +43,6 @@ const itemVariants = {
 
 export default function MobileMenu() {
   const { data: menuItems, isLoading, error } = useMenu('main');
-  
-  // Debug logging
-  console.log('Mobile Menu Debug:', { 
-    menuItems: menuItems?.length || 0, 
-    isLoading, 
-    error: error?.message,
-    firstFewItems: menuItems?.slice(0, 3)
-  });
   const { user, logout, isLoggedIn } = useUser();
   const { profile } = useProfile();
   const { toast } = useToast();
@@ -208,12 +200,7 @@ export default function MobileMenu() {
               }) || []}
             </div>
             
-            {/* Debug info for menu items */}
-            {menuItems && menuItems.length === 0 && (
-              <div className="p-4 bg-yellow-50 rounded-lg">
-                <p className="text-sm text-yellow-800">No menu items found. Check permissions and database.</p>
-              </div>
-            )}
+
           </motion.div>
 
           {/* Admin Panel */}

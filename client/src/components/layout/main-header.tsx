@@ -85,66 +85,118 @@ export default function MainHeader() {
 
   return (
     <header 
-      className={`sticky transition-transform duration-300 top-0 h-14 z-50 w-full bg-header border-header-border text-header-foreground items-center ${
+      className={`sticky transition-transform duration-300 top-0 z-50 w-full bg-gradient-to-r from-background via-background/95 to-background backdrop-blur-xl border-b border-border/20 shadow-sm ${
         isMobile && !visible ? '-translate-y-full' : 'translate-y-0'
       }`}
     >
-      <div className="w-full flex px-3 sm:px-4 items-center">
-        {/* Mobile view - simplified */}
+      <div className="w-full flex items-center justify-between px-4 py-3">
+        {/* Mobile view - modern social media style */}
         {isMobile ? (
           <>
-            {/* Mobile menu button - show for all users */}
-            <Sheet>
-              <SheetTrigger asChild>
-                <Button variant="ghost" size="icon" className="mr-2 sm:mr-4">
-                  <Menu className="h-5 w-5 sm:h-6 sm:w-6" />
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="left" className="w-full sm:w-[540px] p-0">
-                <MobileMenu />
-              </SheetContent>
-            </Sheet>
-
-            {/* Logo - centered for mobile */}
-            <div className="flex-1 flex justify-center">
-              <Logo size="small" className="py-2 sm:hidden" />
-              <Logo size="medium" className="py-2 hidden sm:block" />
+            {/* Left side - Menu button with modern styling */}
+            <div className="flex items-center">
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button 
+                    variant="ghost" 
+                    size="icon" 
+                    className="h-10 w-10 rounded-full hover:bg-accent/80 transition-all duration-200 active:scale-95"
+                  >
+                    <Menu className="h-6 w-6" />
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="left" className="w-full sm:w-[540px] p-0">
+                  <MobileMenu />
+                </SheetContent>
+              </Sheet>
             </div>
 
-            {/* Mobile Home button and other controls */}
-            <div className="flex items-center gap-2">
-              {/* Home button */}
+            {/* Center - Logo with modern typography */}
+            <div className="flex-1 flex justify-center">
+              <Link href="/" className="group">
+                <div className="flex items-center space-x-2 px-3 py-1.5 rounded-full hover:bg-accent/50 transition-all duration-200">
+                  <Fish className="h-6 w-6 text-primary group-hover:scale-110 transition-transform duration-200" />
+                  <span className="text-xl font-bold bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent">
+                    OurCasts
+                  </span>
+                </div>
+              </Link>
+            </div>
+
+            {/* Right side - Action buttons */}
+            <div className="flex items-center space-x-1">
+              {/* Home button with pill styling */}
               <Link href="/">
-                <Button variant="ghost" size="icon" className="mr-1">
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className="h-10 w-10 rounded-full hover:bg-accent/80 transition-all duration-200 active:scale-95"
+                >
                   <Home className="h-5 w-5" />
                 </Button>
               </Link>
               
               {isLoggedIn && (
-                <Link href="/bass-coins">
-                  <BassCoinsDisplay compact={true} />
-                </Link>
+                <>
+                  {/* Theme toggle with modern styling */}
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          onClick={toggleTheme}
+                          className="h-10 w-10 rounded-full hover:bg-accent/80 transition-all duration-200 active:scale-95"
+                        >
+                          {theme === 'light' ? 
+                            <Moon className="h-5 w-5" /> : 
+                            <Sun className="h-5 w-5" />
+                          }
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent side="bottom" className="text-xs">
+                        <p>Toggle {theme === 'light' ? 'Dark' : 'Light'} Mode</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+
+                  {/* Notifications with modern styling */}
+                  <div className="relative">
+                    <NotificationsDropdown />
+                  </div>
+
+                  {/* Bass Coins with modern pill design */}
+                  <Link href="/bass-coins" className="group">
+                    <div className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-primary/10 hover:bg-primary/20 border border-primary/20 transition-all duration-200 group-hover:scale-105">
+                      <div className="h-4 w-4 rounded-full bg-gradient-to-r from-yellow-400 to-yellow-500 flex items-center justify-center">
+                        <span className="text-xs font-bold text-yellow-900">$</span>
+                      </div>
+                      <BassCoinsDisplay compact={true} className="text-xs font-semibold" />
+                    </div>
+                  </Link>
+
+                  {/* Profile avatar with modern styling */}
+                  <Link href="/profile" className="group">
+                    <Avatar className="h-10 w-10 ring-2 ring-primary/20 group-hover:ring-primary/40 transition-all duration-200 group-hover:scale-105 shadow-md">
+                      <AvatarImage
+                        src={(user && user.avatarUrl) || profile?.avatarUrl || undefined}
+                      />
+                      <AvatarFallback className="bg-gradient-to-br from-primary/20 to-primary/10 text-primary font-semibold">
+                        {user && user.username ? user.username[0]?.toUpperCase() : 'U'}
+                      </AvatarFallback>
+                    </Avatar>
+                  </Link>
+                </>
               )}
               
-              {isLoggedIn ? (
-                <Link href="/profile">
-                  <Avatar className="h-8 w-8 transition-transform hover:scale-105 shadow-md">
-                    <AvatarImage
-                      src={(user && user.avatarUrl) || profile?.avatarUrl || undefined}
-                    />
-                    <AvatarFallback className="bg-orange-100/40 text-green-700">
-                      {user && user.username ? user.username[0]?.toUpperCase() : 'G'}
-                    </AvatarFallback>
-                  </Avatar>
-                </Link>
-              ) : (
-                <Link href={`/login?ref=${encodeURIComponent(window.location.pathname)}`}>
-                  <Button
-                    variant="default"
-                    size="sm"
-                    className="bg-orange-100/40 text-green-700 hover:bg-orange-200/40 hover:text-green-800"
+              {/* Login button for non-authenticated users */}
+              {!isLoggedIn && (
+                <Link href="/login">
+                  <Button 
+                    size="sm" 
+                    className="rounded-full px-6 py-2 text-sm font-semibold bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary/80 transition-all duration-200 active:scale-95 shadow-md"
                   >
-                    Log In
+                    Sign In
                   </Button>
                 </Link>
               )}
