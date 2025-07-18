@@ -2820,7 +2820,17 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       const result = await db.execute(query);
       const allCasts = result.rows;
       
-      res.json(allCasts);
+      // Transform the flat data structure to include creator object
+      const transformedCasts = allCasts.map(cast => ({
+        ...cast,
+        creator: cast.creator_id ? {
+          id: cast.creator_id,
+          creator_channel_name: cast.creator_channel_name,
+          avatarUrl: cast.creator_avatar
+        } : null
+      }));
+      
+      res.json(transformedCasts);
     } catch (error) {
       console.error("Error fetching casts:", error);
       res.status(500).json({

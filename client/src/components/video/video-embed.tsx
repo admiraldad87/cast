@@ -51,7 +51,9 @@ export default function VideoEmbed({ url, title, autoplay = false, className }: 
   const youtubeId = isYouTube ? getYouTubeVideoId(url) : null;
   const tiktokId = isTikTok ? getTikTokVideoId(url) : null;
 
-  const handlePlay = () => {
+  const handlePlay = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
     setIsLoading(true);
     setShowEmbed(true);
   };

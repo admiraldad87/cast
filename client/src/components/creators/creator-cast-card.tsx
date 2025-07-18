@@ -25,6 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatDistanceToNow } from "date-fns";
 import { SiYoutube, SiTiktok } from "react-icons/si";
 import VideoEmbed from "@/components/video/video-embed";
+import FollowCreatorButton from "@/components/creators/follow-creator-button";
 import {
   AlertDialog,
   AlertDialogContent,
