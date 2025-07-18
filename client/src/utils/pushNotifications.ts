@@ -26,19 +26,33 @@ export class PushNotificationService {
   public async initialize(): Promise<boolean> {
     console.log('🔔 Initializing push notifications...');
     
-    if (!('serviceWorker' in navigator)) {
-      console.warn('Service Workers not supported');
+    // Check individual APIs with detailed logging
+    const serviceWorkerSupported = 'serviceWorker' in navigator;
+    const pushManagerSupported = 'PushManager' in window;
+    const notificationSupported = 'Notification' in window;
+    
+    console.log('🔍 Push notification API support check:', {
+      serviceWorker: serviceWorkerSupported,
+      pushManager: pushManagerSupported,
+      notification: notificationSupported,
+      userAgent: navigator.userAgent
+    });
+    
+    // For now, only require Notification API - others can be gracefully degraded
+    if (!notificationSupported) {
+      console.warn('❌ Notifications not supported - this is required');
       return false;
     }
     
-    if (!('PushManager' in window)) {
-      console.warn('Push Manager not supported');
-      return false;
+    // If service workers aren't supported, we can still do basic notifications
+    if (!serviceWorkerSupported) {
+      console.warn('⚠️ Service Workers not supported - using basic notifications only');
+      return true; // Allow basic notifications
     }
     
-    if (!('Notification' in window)) {
-      console.warn('Notifications not supported');
-      return false;
+    if (!pushManagerSupported) {
+      console.warn('⚠️ Push Manager not supported - service worker notifications disabled');
+      return true; // Allow basic notifications
     }
 
     try {

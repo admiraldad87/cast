@@ -22,11 +22,14 @@ export function useNotificationPrompt() {
     }
 
     try {
-      // Check if user has already been prompted
+      // Check if user has already been prompted (reset for testing)
       const hasBeenPrompted = localStorage.getItem('notification-prompt-shown') === 'true';
       if (hasBeenPrompted) {
         console.log('📋 User has already been prompted for notifications');
-        return;
+        // For testing: reset the flag to show prompt again
+        console.log('🔄 Resetting notification prompt for testing...');
+        localStorage.removeItem('notification-prompt-shown');
+        localStorage.removeItem('notifications-enabled');
       }
 
       // Check if browser supports notifications
