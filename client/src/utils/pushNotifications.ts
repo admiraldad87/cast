@@ -38,22 +38,25 @@ export class PushNotificationService {
       userAgent: navigator.userAgent
     });
     
-    // For now, only require Notification API - others can be gracefully degraded
+    // Check if we're in a desktop browser environment
+    const isDesktop = !navigator.userAgent.match(/Mobile|Android|iPhone|iPad/);
+    console.log('🖥️ Browser environment:', { isDesktop, userAgent: navigator.userAgent });
+    
+    // For desktop Chrome, we expect all APIs to be available
+    if (isDesktop && (!notificationSupported || !serviceWorkerSupported || !pushManagerSupported)) {
+      console.warn('⚠️ Some notification APIs missing on desktop - may be blocked by security settings');
+      // Still allow initialization for basic notifications
+      return true;
+    }
+    
+    // For mobile or limited environments, only require basic Notification API
     if (!notificationSupported) {
       console.warn('❌ Notifications not supported - this is required');
       return false;
     }
     
-    // If service workers aren't supported, we can still do basic notifications
-    if (!serviceWorkerSupported) {
-      console.warn('⚠️ Service Workers not supported - using basic notifications only');
-      return true; // Allow basic notifications
-    }
-    
-    if (!pushManagerSupported) {
-      console.warn('⚠️ Push Manager not supported - service worker notifications disabled');
-      return true; // Allow basic notifications
-    }
+    console.log('✅ Push notification APIs available');
+    return true;
 
     try {
       // Register service worker

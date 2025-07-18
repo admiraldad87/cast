@@ -657,6 +657,28 @@ function Router() {
         userId={userId}
       />
     )}
+    
+    {/* Manual notification test button for debugging */}
+    {user && window.location.search.includes('debug-notifications') && (
+      <div style={{ position: 'fixed', top: '10px', right: '10px', zIndex: 9999 }}>
+        <button
+          onClick={() => {
+            localStorage.removeItem('notification-prompt-shown');
+            window.location.reload();
+          }}
+          style={{ 
+            padding: '10px', 
+            background: '#007bff', 
+            color: 'white', 
+            border: 'none', 
+            borderRadius: '5px',
+            cursor: 'pointer'
+          }}
+        >
+          Test Notifications
+        </button>
+      </div>
+    )}
   </>
   );
 }

@@ -40,6 +40,14 @@ export function useNotificationPrompt() {
         localStorage.setItem('notification-prompt-shown', 'true');
         return;
       }
+      
+      // For testing: force show prompt even if APIs seem unsupported
+      const forceShow = new URLSearchParams(window.location.search).get('force-notifications') === 'true';
+      if (forceShow) {
+        console.log('🔧 Force showing notification prompt via URL parameter');
+        setShowPrompt(true);
+        return;
+      }
 
       // Check if already subscribed
       const isSubscribed = await pushNotificationService.isSubscribed();
