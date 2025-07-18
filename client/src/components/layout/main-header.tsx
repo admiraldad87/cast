@@ -93,19 +93,17 @@ export default function MainHeader() {
         {/* Mobile view - simplified */}
         {isMobile ? (
           <>
-            {/* Mobile menu button - only show for authenticated users */}
-            {isLoggedIn && (
-              <Sheet>
-                <SheetTrigger asChild>
-                  <Button variant="ghost" size="icon" className="mr-2 sm:mr-4">
-                    <Menu className="h-5 w-5 sm:h-6 sm:w-6" />
-                  </Button>
-                </SheetTrigger>
-                <SheetContent side="left" className="w-full sm:w-[540px] p-0">
-                  <MobileMenu />
-                </SheetContent>
-              </Sheet>
-            )}
+            {/* Mobile menu button - show for all users */}
+            <Sheet>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon" className="mr-2 sm:mr-4">
+                  <Menu className="h-5 w-5 sm:h-6 sm:w-6" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-full sm:w-[540px] p-0">
+                <MobileMenu />
+              </SheetContent>
+            </Sheet>
 
             {/* Logo - centered for mobile */}
             <div className="flex-1 flex justify-center">

@@ -49,11 +49,11 @@ export function useNotificationPrompt() {
         return;
       }
       
-      // For Replit mobile environment: show prompt if user wants to test
+      // For Replit mobile environment: use our custom fallback system
       const userAgent = navigator.userAgent;
-      const isReplit = userAgent.includes('Replit');
-      if (isReplit && window.confirm('Your browser may have limited notification support. Would you like to try enabling notifications anyway?')) {
-        console.log('🔧 User confirmed to test notifications in Replit environment');
+      const isReplitMobile = userAgent.includes('Replit') && userAgent.includes('iPhone');
+      if (isReplitMobile) {
+        console.log('📱 iPhone detected in Replit - using fallback notification system');
         setShowPrompt(true);
         return;
       }

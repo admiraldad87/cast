@@ -98,6 +98,7 @@ import FacebookIntegration from "@/pages/facebook-integration";
 import TikTokIntegration from "@/pages/tiktok-integration";
 import StrikeTime from "@/pages/StrikeTime";
 import CMSPageView from "@/pages/cms-page";
+import TestNotifications from "@/pages/test-notifications";
 
 // Lure Encyclopedia Pages
 import LuresPage from "@/pages/lures/index";
@@ -646,6 +647,7 @@ function Router() {
       
       {/* CMS Pages */}
       <Route path="/p/:slug" component={() => <PublicRoute component={CMSPageView} />} />
+      <Route path="/test-notifications" component={() => <PublicRoute component={TestNotifications} />} />
       
       {/* 404 fallback */}
       <Route component={NotFound} />

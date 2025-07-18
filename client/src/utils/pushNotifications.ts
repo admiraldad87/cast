@@ -56,8 +56,7 @@ export class PushNotificationService {
     }
     
     console.log('✅ Push notification APIs available');
-    return true;
-
+    
     try {
       // Register service worker
       console.log('📋 Registering service worker...');

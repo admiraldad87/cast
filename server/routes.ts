@@ -410,6 +410,10 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Register menu routes
   app.use('/api', menuRoutes);
   
+  // Register push notification routes
+  const pushNotificationRoutes = (await import('./routes/push-notifications')).default;
+  app.use('/api/push-notifications', pushNotificationRoutes);
+  
   // Register our newly created API routes to fix missing endpoints
   app.use(popularCreeksRoutes);
   app.use(bassCoinsLeaderboardRoutes);
