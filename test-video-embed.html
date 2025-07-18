@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Video Embed Test</title>
+  <style>
+    .video-container {
+      position: relative;
+      padding-bottom: 56.25%;
+      height: 0;
+      overflow: hidden;
+      margin: 20px;
+    }
+    .video-container iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+  <h1>Video Embed Test</h1>
+  
+  <h2>YouTube Video</h2>
+  <div class="video-container">
+    <iframe 
+      src="https://www.youtube.com/embed/b1Tm0JF81nY?enablejsapi=1&modestbranding=1&rel=0" 
+      frameborder="0" 
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+      allowfullscreen>
+    </iframe>
+  </div>
+  
+  <h2>TikTok Video</h2>
+  <div class="video-container">
+    <iframe 
+      src="https://www.tiktok.com/embed/v2/7315525222419418410" 
+      frameborder="0" 
+      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+      allowfullscreen>
+    </iframe>
+  </div>
+  
+  <p>If videos don't show above, there may be CSP or embedding restrictions.</p>
+</body>
+</html>
