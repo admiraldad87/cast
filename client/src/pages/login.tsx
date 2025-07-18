@@ -57,6 +57,11 @@ export default function LoginPage() {
       });
     },
     onSuccess: (data) => {
+      // Store the JWT token in localStorage if provided
+      if (data.token) {
+        localStorage.setItem('auth_token', data.token);
+      }
+      
       toast({
         title: 'Welcome back!',
         description: 'You have successfully logged in.',
@@ -68,8 +73,10 @@ export default function LoginPage() {
       
       // Invalidate user query to fetch fresh data
       queryClient.invalidateQueries({ queryKey: ['/api/user'] });
-      // Redirect to home page
-      window.location.href = '/';
+      queryClient.invalidateQueries({ queryKey: ['user'] });
+      
+      // Use router navigation instead of page refresh
+      setLocation('/');
     },
     onError: (error: any) => {
       toast({
