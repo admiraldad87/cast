@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Search, Play, Calendar, User, Star } from "lucide-react";
 import { Link } from "wouter";
+import VideoEmbed from "@/components/video/video-embed";
+import FollowCreatorButton from "@/components/creators/follow-creator-button";
 
 interface Cast {
   id: number;
@@ -89,29 +91,24 @@ export default function CastsPage() {
               {filteredCasts.map((cast) => (
                 <Card key={cast.id} className="overflow-hidden hover:shadow-lg transition-shadow">
                   <div className="relative">
-                    <img
-                      src={cast.thumbnail_url || "/placeholder-video.jpg"}
-                      alt={cast.title}
-                      className="w-full h-48 object-cover"
-                    />
-                    <div className="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
-                      <Button size="sm" className="bg-white/20 backdrop-blur">
-                        <Play className="h-4 w-4 mr-2" />
-                        Watch
-                      </Button>
-                    </div>
+                    {cast.url ? (
+                      <VideoEmbed
+                        url={cast.url}
+                        title={cast.title}
+                        className="h-48 rounded-none"
+                      />
+                    ) : (
+                      <img
+                        src={cast.thumbnail_url || "/placeholder-video.jpg"}
+                        alt={cast.title}
+                        className="w-full h-48 object-cover"
+                      />
+                    )}
                   </div>
                   
                   <CardHeader className="pb-3">
                     <CardTitle className="text-lg line-clamp-2">
-                      <a
-                        href={cast.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="hover:text-primary transition-colors"
-                      >
-                        {cast.title}
-                      </a>
+                      {cast.title}
                     </CardTitle>
                   </CardHeader>
                   
@@ -134,11 +131,21 @@ export default function CastsPage() {
                         </Link>
                       </div>
                       
-                      {cast.category_name && (
-                        <Badge variant="secondary" className="text-xs">
-                          {cast.category_name}
-                        </Badge>
-                      )}
+                      <div className="flex items-center gap-2">
+                        {cast.category_name && (
+                          <Badge variant="secondary" className="text-xs">
+                            {cast.category_name}
+                          </Badge>
+                        )}
+                        {cast.creator_id && (
+                          <FollowCreatorButton
+                            creatorId={cast.creator_id}
+                            creatorName={cast.creator_channel_name}
+                            size="sm"
+                            variant="outline"
+                          />
+                        )}
+                      </div>
                     </div>
                     
                     <div className="flex items-center justify-between text-xs text-muted-foreground">

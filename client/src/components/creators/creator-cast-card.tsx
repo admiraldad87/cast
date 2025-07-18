@@ -24,6 +24,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { formatDistanceToNow } from "date-fns";
 import { SiYoutube, SiTiktok } from "react-icons/si";
+import VideoEmbed from "@/components/video/video-embed";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -170,30 +171,14 @@ export default function CreatorCastCard({
                   )}
                 </div>
               </div>
-              {cast.url && (
-                <Button
-                  variant="ghost"
+              {cast.creatorId && (
+                <FollowCreatorButton
+                  creatorId={cast.creatorId}
+                  creatorName={cast.creator?.creator_channel_name}
                   size="sm"
-                  asChild
-                  className="px-3 py-1 h-7 bg-primary text-primary-foreground hover:bg-orange-500 hover:text-white transition-colors duration-300 shadow-sm hover:shadow"
-                  onClick={() => {
-                    // Track click-through
-                    fetch('/api/casts/track', {
-                      method: 'POST',
-                      headers: {
-                        'Content-Type': 'application/json',
-                      },
-                      body: JSON.stringify({
-                        castId: cast.id,
-                        eventType: 'click-through'
-                      }),
-                    }).catch(err => console.error('Error tracking click-through:', err));
-                  }}
-                >
-                  <a href={cast.url} target="_blank" rel="noopener noreferrer">
-                    View Cast
-                  </a>
-                </Button>
+                  variant="ghost"
+                  className="px-3 py-1 h-7 bg-primary text-primary-foreground hover:bg-blue-500 hover:text-white transition-colors duration-300 shadow-sm hover:shadow"
+                />
               )}
             </div>
           )}
@@ -213,58 +198,63 @@ export default function CreatorCastCard({
         </CardHeader>
 
         <CardContent className="p-0">
-          <div className="aspect-video relative overflow-hidden bg-muted">
-            {!imageLoaded && cast.thumbnailUrl && (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <Skeleton className="w-full h-full" />
-              </div>
-            )}
-            {cast.thumbnailUrl && (
-              <img
-                src={cast.thumbnailUrl}
-                alt={cast.title}
-                className={`object-cover w-full h-full transition-opacity duration-300 ${
-                  imageLoaded ? "opacity-100" : "opacity-0"
-                }`}
-                loading="lazy"
-                onLoad={() => {
-                  setImageLoaded(true);
-                  // Track view
-                  fetch('/api/casts/track', {
-                    method: 'POST',
-                    headers: {
-                      'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                      castId: cast.id,
-                      eventType: 'view'
-                    }),
-                  }).catch(err => console.error('Error tracking view:', err));
-                }}
+          {cast.url ? (
+            <div className="relative">
+              <VideoEmbed
+                url={cast.url}
+                title={cast.title}
+                className="rounded-none"
               />
-            )}
-            {cast.url && (
-              <div className="absolute top-2 right-2">
-                <div className="p-2 rounded-full bg-black/50 backdrop-blur-sm">
-                  {cast.url.includes("youtube.com") || cast.url.includes("youtu.be") ? (
-                    <SiYoutube className="h-5 w-5 text-white" />
-                  ) : cast.url.includes("tiktok.com") ? (
-                    <SiTiktok className="h-5 w-5 text-white" />
-                  ) : (
-                    <Video className="h-5 w-5 text-white" />
-                  )}
+              {/* 'Add to Collection' badge if available */}
+              {isInCollection && (
+                <div className="absolute bottom-2 right-2">
+                  <Badge variant="secondary" className="bg-green-600 text-white">
+                    In Collection
+                  </Badge>
                 </div>
-              </div>
-            )}
-            {/* 'Add to Collection' badge if available */}
-            {isInCollection && (
-              <div className="absolute bottom-2 right-2">
-                <Badge variant="secondary" className="bg-green-600 text-white">
-                  In Collection
-                </Badge>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          ) : (
+            <div className="aspect-video relative overflow-hidden bg-muted">
+              {!imageLoaded && cast.thumbnailUrl && (
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <Skeleton className="w-full h-full" />
+                </div>
+              )}
+              {cast.thumbnailUrl && (
+                <img
+                  src={cast.thumbnailUrl}
+                  alt={cast.title}
+                  className={`object-cover w-full h-full transition-opacity duration-300 ${
+                    imageLoaded ? "opacity-100" : "opacity-0"
+                  }`}
+                  loading="lazy"
+                  onLoad={() => {
+                    setImageLoaded(true);
+                    // Track view
+                    fetch('/api/casts/track', {
+                      method: 'POST',
+                      headers: {
+                        'Content-Type': 'application/json',
+                      },
+                      body: JSON.stringify({
+                        castId: cast.id,
+                        eventType: 'view'
+                      }),
+                    }).catch(err => console.error('Error tracking view:', err));
+                  }}
+                />
+              )}
+              {/* 'Add to Collection' badge if available */}
+              {isInCollection && (
+                <div className="absolute bottom-2 right-2">
+                  <Badge variant="secondary" className="bg-green-600 text-white">
+                    In Collection
+                  </Badge>
+                </div>
+              )}
+            </div>
+          )}
         </CardContent>
 
         <CardFooter className="pt-2 pb-2 px-3 flex justify-between">

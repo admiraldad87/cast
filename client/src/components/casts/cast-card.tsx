@@ -20,6 +20,8 @@ import CollectionModal from "@/components/collections/collection-modal";
 import CommentDrawer from "@/components/comments/comment-drawer";
 import AwardButton from "@/components/awards/award-button";
 import AwardBadge from "@/components/awards/award-badge";
+import VideoEmbed from "@/components/video/video-embed";
+import FollowCreatorButton from "@/components/creators/follow-creator-button";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -144,7 +146,7 @@ export default function CastCard({ cast, className }: CastCardProps) {
     <>
       <Card className={`overflow-hidden transition-all ${className}`}>
         <CardHeader className="space-y-1 pb-1 px-2 pt-2">
-          {/* Creator info and external link row */}
+          {/* Creator info and follow button row */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5">
               <a
@@ -172,30 +174,14 @@ export default function CastCard({ cast, className }: CastCardProps) {
                 )}
               </div>
             </div>
-            {cast.url && (
-              <Button
-                variant="ghost"
+            {cast.creator?.id && (
+              <FollowCreatorButton
+                creatorId={cast.creator.id}
+                creatorName={cast.creator.creator_channel_name}
                 size="sm"
-                asChild
-                className="px-2 py-1 h-6 text-xs bg-primary text-primary-foreground hover:bg-orange-500 hover:text-white transition-colors duration-300 shadow-sm hover:shadow"
-                onClick={() => {
-                  // Track click-through
-                  fetch('/api/casts/track', {
-                    method: 'POST',
-                    headers: {
-                      'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                      castId: cast.id,
-                      eventType: 'click-through'
-                    }),
-                  }).catch(err => console.error('Error tracking click-through:', err));
-                }}
-              >
-                <a href={cast.url} target="_blank" rel="noopener noreferrer">
-                  View Cast
-                </a>
-              </Button>
+                variant="ghost"
+                className="px-2 py-1 h-6 text-xs bg-primary text-primary-foreground hover:bg-blue-500 hover:text-white transition-colors duration-300 shadow-sm hover:shadow"
+              />
             )}
           </div>
 
@@ -214,50 +200,45 @@ export default function CastCard({ cast, className }: CastCardProps) {
         </CardHeader>
 
         <CardContent className="p-0">
-          <div className="aspect-video relative overflow-hidden bg-muted">
-            {!imageLoaded && cast.thumbnailUrl && (
-              <div className="absolute inset-0 flex items-center justify-center">
-                <Skeleton className="w-full h-full" />
-              </div>
-            )}
-            {cast.thumbnailUrl && (
-              <img
-                src={cast.thumbnailUrl}
-                alt={cast.title}
-                className={`object-cover w-full h-full transition-opacity duration-300 ${
-                  imageLoaded ? "opacity-100" : "opacity-0"
-                }`}
-                loading="lazy"
-                onLoad={() => {
-                  setImageLoaded(true);
-                  // Track view
-                  fetch('/api/casts/track', {
-                    method: 'POST',
-                    headers: {
-                      'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({
-                      castId: cast.id,
-                      eventType: 'view'
-                    }),
-                  }).catch(err => console.error('Error tracking view:', err));
-                }}
-              />
-            )}
-            {cast.url && (
-              <div className="absolute top-2 right-2">
-                <div className="p-2 rounded-full bg-black/50 backdrop-blur-sm">
-                  {cast.url.includes("youtube.com") || cast.url.includes("youtu.be") ? (
-                    <SiYoutube className="h-5 w-5 text-white" />
-                  ) : cast.url.includes("tiktok.com") ? (
-                    <SiTiktok className="h-5 w-5 text-white" />
-                  ) : (
-                    <Video className="h-5 w-5 text-white" />
-                  )}
+          {cast.url ? (
+            <VideoEmbed
+              url={cast.url}
+              title={cast.title}
+              className="rounded-none"
+            />
+          ) : (
+            <div className="aspect-video relative overflow-hidden bg-muted">
+              {!imageLoaded && cast.thumbnailUrl && (
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <Skeleton className="w-full h-full" />
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+              {cast.thumbnailUrl && (
+                <img
+                  src={cast.thumbnailUrl}
+                  alt={cast.title}
+                  className={`object-cover w-full h-full transition-opacity duration-300 ${
+                    imageLoaded ? "opacity-100" : "opacity-0"
+                  }`}
+                  loading="lazy"
+                  onLoad={() => {
+                    setImageLoaded(true);
+                    // Track view
+                    fetch('/api/casts/track', {
+                      method: 'POST',
+                      headers: {
+                        'Content-Type': 'application/json',
+                      },
+                      body: JSON.stringify({
+                        castId: cast.id,
+                        eventType: 'view'
+                      }),
+                    }).catch(err => console.error('Error tracking view:', err));
+                  }}
+                />
+              )}
+            </div>
+          )}
         </CardContent>
 
         <CardFooter className="pt-2 pb-2 px-3 flex justify-between">
