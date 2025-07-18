@@ -53,7 +53,7 @@ export default function LoginPage() {
       
       return apiRequest('/api/login', {
         method: 'POST',
-        body: JSON.stringify(loginData)
+        data: loginData
       });
     },
     onSuccess: (data) => {
