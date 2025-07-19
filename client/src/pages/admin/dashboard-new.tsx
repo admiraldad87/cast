@@ -160,13 +160,6 @@ export default function AdminDashboardNew() {
   // Fetch comprehensive dashboard stats
   const { data: stats, isLoading: statsLoading, error } = useQuery<DashboardStats>({
     queryKey: ['/api/admin/dashboard/comprehensive'],
-    queryFn: async () => {
-      const response = await fetch('/api/admin/dashboard/comprehensive');
-      if (!response.ok) {
-        throw new Error('Failed to fetch dashboard data');
-      }
-      return response.json();
-    },
     refetchInterval: 30000, // Refresh every 30 seconds
     enabled: !!user?.isAdmin
   });
