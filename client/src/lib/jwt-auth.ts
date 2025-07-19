@@ -7,17 +7,17 @@
 
 // Store token in localStorage
 function setToken(token: string) {
-  localStorage.setItem('token', token);
+  localStorage.setItem('auth_token', token);
 }
 
 // Get token from localStorage
 function getToken() {
-  return localStorage.getItem('token');
+  return localStorage.getItem('auth_token');
 }
 
 // Remove token from localStorage
 function removeToken() {
-  localStorage.removeItem('token');
+  localStorage.removeItem('auth_token');
 }
 
 // Simple helper to include token in fetch requests
@@ -204,6 +204,11 @@ export async function getCurrentUser() {
       headers: headers,
       credentials: 'include'
     });
+
+    if (response.status === 401) {
+      // Not authenticated - return null instead of throwing
+      return null;
+    }
 
     if (!response.ok) {
       throw new Error('Failed to get user data');
