@@ -97,7 +97,14 @@ export async function apiRequest(
     }
 
     if (response.status === 401 || response.status === 403) {
-      // Try to refresh token automatically
+      // Check if user has explicitly logged out - if so, don't try to refresh
+      const loggedOut = sessionStorage.getItem('logged_out');
+      if (loggedOut) {
+        console.log('User logged out, skipping token refresh');
+        throw new Error(errorMessage);
+      }
+      
+      // Try to refresh token automatically only if user hasn't logged out
       try {
         const refreshResponse = await fetch('/api/auth/refresh', {
           method: 'POST',

@@ -73,6 +73,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   // Check for JWT token on startup and load user if present
   useEffect(() => {
+    // Check if user was recently logged out (prevent immediate re-login)
+    const loggedOut = sessionStorage.getItem('logged_out');
+    if (loggedOut) {
+      console.log("User recently logged out, skipping auto-authentication");
+      setIsLoading(false);
+      return;
+    }
+    
     const token = localStorage.getItem('auth_token');
     
     if (token) {
@@ -170,12 +178,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const logout = async () => {
     setIsLoading(true);
     try {
-      // Clear JWT token from localStorage
+      console.log("Starting logout process...");
+      
+      // Set logout flag to prevent immediate re-login
+      sessionStorage.setItem('logged_out', 'true');
+      
+      // Clear ALL localStorage tokens
       localStorage.removeItem('auth_token');
       localStorage.removeItem('fishing-app-jwt-token');
+      localStorage.clear(); // Clear everything to be thorough
+      
+      // Clear user state immediately
+      setUser(null);
       
       // Call logout endpoint to clear HTTP-only cookies
-      const response = await fetch("/api/logout", {
+      await fetch("/api/logout", {
         method: "POST",
         credentials: "include",
         headers: {
@@ -183,8 +200,12 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         }
       });
 
-      // Clear user state regardless of response
-      setUser(null);
+      console.log("Logout complete, redirecting...");
+      
+      // Clear the logout flag after a delay to allow for page reload
+      setTimeout(() => {
+        sessionStorage.removeItem('logged_out');
+      }, 2000);
       
       // Force reload to ensure all state is cleared
       window.location.href = '/';

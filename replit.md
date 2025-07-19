@@ -591,6 +591,14 @@ ANTHROPIC_API_KEY=your_anthropic_key
   - **CROSS-BROWSER COMPATIBILITY**: Enhanced cookie clearing with proper httpOnly, secure, and sameSite attributes
   - **ERROR HANDLING**: Logout works even if server request fails by clearing local state and forcing reload
   - **COMPLETED**: Logout functionality now works properly across all areas of the site with complete authentication clearing
+- July 19, 2025. **AUTOMATIC RE-LOGIN PREVENTION SYSTEM** - Fixed critical issue where users were automatically logged back in after logout:
+  - **ROOT CAUSE IDENTIFIED**: apiRequest function in queryClient.ts had automatic token refresh mechanism causing immediate re-authentication
+  - **LOGOUT FLAG IMPLEMENTATION**: Added sessionStorage 'logged_out' flag to prevent auto-refresh when user explicitly logs out
+  - **AUTO-REFRESH BYPASS**: Modified apiRequest to skip token refresh attempts when logout flag is present
+  - **STARTUP AUTO-LOGIN PREVENTION**: Enhanced useAuth hook to check logout flag before attempting automatic authentication
+  - **COMPLETE LOGOUT ISOLATION**: System now respects user logout intent and prevents any automatic re-authentication
+  - **CLEANUP MECHANISM**: Logout flag automatically cleared after 2 seconds to allow fresh login attempts
+  - **COMPLETED**: Users can now successfully logout without being automatically logged back in by background processes
 
 ## User Preferences
 

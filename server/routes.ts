@@ -748,14 +748,22 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
 
   app.post('/api/auth/logout', async (req, res) => {
     try {
-      // Clear the HTTP-only cookie
-      res.clearCookie('auth-token', {
+      console.log('Processing logout request - clearing all authentication cookies');
+      
+      // Clear ALL cookie names that JWT middleware checks for
+      const cookieOptions = {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
+        sameSite: 'strict' as const,
         path: '/'
-      });
+      };
       
+      // Clear all possible cookie names
+      res.clearCookie('auth-token', cookieOptions);
+      res.clearCookie('token', cookieOptions);
+      res.clearCookie('fishing-app-jwt-token', cookieOptions);
+      
+      console.log('Successfully cleared all authentication cookies');
       res.json({ success: true, message: 'Logout successful' });
     } catch (error) {
       console.error('Logout error:', error);
@@ -766,14 +774,22 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Alternative logout endpoint
   app.post('/api/logout', async (req, res) => {
     try {
-      // Clear the HTTP-only cookie
-      res.clearCookie('auth-token', {
+      console.log('Processing logout request - clearing all authentication cookies');
+      
+      // Clear ALL cookie names that JWT middleware checks for
+      const cookieOptions = {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
+        sameSite: 'strict' as const,
         path: '/'
-      });
+      };
       
+      // Clear all possible cookie names
+      res.clearCookie('auth-token', cookieOptions);
+      res.clearCookie('token', cookieOptions);
+      res.clearCookie('fishing-app-jwt-token', cookieOptions);
+      
+      console.log('Successfully cleared all authentication cookies');
       res.json({ success: true, message: 'Logout successful' });
     } catch (error) {
       console.error('Logout error:', error);
