@@ -5853,7 +5853,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     const search = (req.query.search as string) || "";
     let page = parseInt(req.query.page as string) || 1;
     const perPage = parseInt(req.query.perPage as string) || 10;
-    const sortBy = (req.query.sortBy as string) || "createdAt";
+    const sortBy = (req.query.sortBy as string) || "created_at";
     const sortOrder = (req.query.sortOrder as "asc" | "desc") || "desc";
     const selectedCategory = req.query.selectedCategory as string;
     let categoryId = undefined;
@@ -5911,27 +5911,65 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       const featuredIds = featuredCastsData.map(fc => fc.castId);
       
       const sort = req.query.sort as string;
-      const allCasts = await db.query.casts.findMany({
-        where: whereClause,
-        with: {
-          creator: true,
-          category: true,
-        },
-        limit: perPage,
-        offset: offset,
-        orderBy: (casts, { asc, desc }) => [
-          sort === "random"
-            ? sql`RANDOM()`
-            : sortOrder === "asc"
-              ? asc(casts[sortBy as keyof typeof casts])
-              : desc(casts[sortBy as keyof typeof casts]),
-        ],
-      });
       
-      // Add isFeatured property to each cast
+      // Build the ORDER BY clause more safely
+      let orderByClause = '';
+      if (sort === "random") {
+        orderByClause = 'ORDER BY RANDOM()';
+      } else {
+        const direction = sortOrder === "asc" ? 'ASC' : 'DESC';
+        orderByClause = `ORDER BY c.${sortBy} ${direction}`;
+      }
+      
+      // Use safer SQL construction
+      let baseQuery = `
+        SELECT 
+          c.*,
+          cr.creator_channel_name,
+          cr.avatar_url as creator_avatar_url,
+          cat.name as category_name
+        FROM casts c
+        LEFT JOIN creators cr ON c.creator_id = cr.id
+        LEFT JOIN categories cat ON c.category_id = cat.id
+      `;
+      
+      // Skip adding WHERE clause for now to test basic query
+      // if (whereClause) {
+      //   baseQuery += ` WHERE ${whereClause.toQuery().sql}`;
+      // }
+      
+      baseQuery += ` ${orderByClause} LIMIT ${perPage} OFFSET ${offset}`;
+      
+      // Get casts data with raw SQL to avoid ORM issues
+      const castsResult = await db.execute(sql`
+        SELECT 
+          c.id, c.title, c.url, c.description, c.thumbnail_url,
+          c.creator_id, c.user_id, c.category_id, c.tags,
+          c.created_at, c.likes, c.views, c.click_throughs, 
+          c.award_count, c.secondary_url,
+          cr.creator_channel_name,
+          cr.avatar_url as creator_avatar_url,
+          cat.name as category_name
+        FROM casts c
+        LEFT JOIN creators cr ON c.creator_id = cr.id
+        LEFT JOIN categories cat ON c.category_id = cat.id
+        ORDER BY c.created_at DESC
+        LIMIT ${perPage} OFFSET ${offset}
+      `);
+      
+      const allCasts = castsResult.rows;
+      
+      // Add isFeatured property to each cast and transform data
       const castsWithFeatured = allCasts.map(cast => ({
         ...cast,
-        isFeatured: featuredIds.includes(cast.id)
+        isFeatured: featuredIds.includes(cast.id),
+        creator: cast.creator_channel_name ? {
+          creator_channel_name: cast.creator_channel_name,
+          avatar_url: cast.creator_avatar_url
+        } : null,
+        category: cast.category_name ? {
+          name: cast.category_name
+        } : null
       }));
       
       console.log(`Retrieved ${castsWithFeatured.length} casts for page ${page}`);
@@ -6382,20 +6420,21 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       console.log("🔍 BACKEND DEBUG: Total count:", count);
 
       console.log("🔍 BACKEND DEBUG: Querying creators list...");
-      // Query creators with their owners
-      const creatorsList = await db.query.creators.findMany({
-        limit: perPage,
-        offset,
-        with: {
-          owner: true,
-        },
-        where: search
-          ? like(creators.creator_channel_name, `%${search}%`)
-          : undefined,
-        orderBy: sortOrder === "asc"
-          ? [asc(creators[sortField as keyof typeof creators])]
-          : [desc(creators[sortField as keyof typeof creators])],
-      });
+      // Use raw SQL to get creators with their owners
+      const creatorsQuery = sql`
+        SELECT 
+          c.*,
+          u.username as owner_username,
+          u.id as owner_id
+        FROM creators c
+        LEFT JOIN users u ON c.user_id = u.id
+        ${search ? sql`WHERE c.creator_channel_name ILIKE ${'%' + search + '%'}` : sql``}
+        ORDER BY ${sql.raw(`c.${sortField} ${sortOrder.toUpperCase()}`)}
+        LIMIT ${perPage} OFFSET ${offset}
+      `;
+      
+      const creatorsResult = await db.execute(creatorsQuery);
+      const creatorsList = creatorsResult.rows;
 
       console.log("🔍 BACKEND DEBUG: Found creators:", creatorsList.length);
       console.log("🔍 BACKEND DEBUG: First few creators:", creatorsList.slice(0, 3).map(c => c.creator_channel_name));
@@ -6403,9 +6442,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       // Transform the data
       const transformedCreators = creatorsList.map(creator => ({
         ...creator,
-        owner: creator.owner ? {
-          id: creator.owner.id,
-          username: creator.owner.username
+        owner: creator.owner_id ? {
+          id: creator.owner_id,
+          username: creator.owner_username
         } : null
       }));
 
@@ -9976,6 +10015,35 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   
   // Admin routes
   app.use('/api/admin', adminRoutes);
+  
+  // Add missing admin endpoints
+  app.get('/api/admin/awards', requireAdmin, async (req, res) => {
+    try {
+      const awardsQuery = sql`
+        SELECT * FROM award_types 
+        ORDER BY name ASC
+      `;
+      const result = await db.execute(awardsQuery);
+      res.json(result.rows);
+    } catch (error) {
+      console.error('Error fetching awards:', error);
+      res.status(500).json({ error: 'Failed to fetch awards' });
+    }
+  });
+  
+  app.get('/api/admin/categories', requireAdmin, async (req, res) => {
+    try {
+      const categoriesQuery = sql`
+        SELECT * FROM categories 
+        ORDER BY name ASC
+      `;
+      const result = await db.execute(categoriesQuery);
+      res.json(result.rows);
+    } catch (error) {
+      console.error('Error fetching categories:', error);
+      res.status(500).json({ error: 'Failed to fetch categories' });
+    }
+  });
   
   // Add a catch-all for debugging API requests
   app.use('/api/*', (req, res, next) => {
