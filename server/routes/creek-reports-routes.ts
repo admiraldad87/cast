@@ -14,6 +14,8 @@ import fs from 'fs';
 import { creeks } from '../../db/schema';
 import { creekReportService } from '../services/creek-report-service';
 import { bassCoinsService } from '../services/bass-coin-service';
+import { NotificationService } from '../services/notification-service';
+import { users } from '../../shared/schema';
 
 // Configure multer for image uploads
 const storage = multer.diskStorage({
@@ -45,6 +47,34 @@ const upload = multer({
     cb(new Error('Only image files (jpeg, jpg, png, webp) are allowed'));
   }
 });
+
+// Helper function to send admin notifications
+async function sendAdminNotification(report: any, creekName: string, isAuthenticated: boolean) {
+  const notificationService = new NotificationService();
+  
+  // Find all admin users
+  const adminUsers = await db.select()
+    .from(users)
+    .where(eq(users.isAdmin, true));
+  
+  const reportType = isAuthenticated ? 'authenticated' : 'anonymous';
+  const message = `New ${reportType} creek report submitted for ${creekName}. Report ID: ${report.id}`;
+  
+  // Send notifications to all admins
+  for (const admin of adminUsers) {
+    await notificationService.sendNotification(
+      admin.id,
+      'new_creek_report',
+      message,
+      {
+        reportId: report.id,
+        creekName,
+        isAnonymous: !isAuthenticated,
+        userId: report.userId
+      }
+    );
+  }
+}
 
 // Using singleton service instances imported at the top of the file
 
@@ -163,15 +193,14 @@ export function registerCreekReportsRoutes(router: Router) {
     }
   });
   
-  // Submit a new creek report (requires authentication)
+  // Submit a new creek report (allows anonymous submission)
   router.post(
     '/api/creek-reports',
     upload.single('image'),
     async (req, res) => {
       try {
-        if (!req.user || req.user.id <= 0) {
-          return res.status(401).json({ error: 'Authentication required' });
-        }
+        // Allow both authenticated and anonymous submissions
+        const isAuthenticated = req.user && req.user.id > 0;
         
         if (!req.file) {
           return res.status(400).json({ error: 'Image is required' });
@@ -191,9 +220,9 @@ export function registerCreekReportsRoutes(router: Router) {
           return res.status(404).json({ error: 'Creek not found' });
         }
         
-        // Prepare report data
+        // Prepare report data (anonymous if not authenticated)
         const reportData = {
-          userId: req.user.id,
+          userId: isAuthenticated ? req.user.id : null, // null for anonymous reports
           creekId,
           imageUrl,
           waterLevel: req.body.waterLevel,
@@ -204,11 +233,21 @@ export function registerCreekReportsRoutes(router: Router) {
           wildlifePresence: req.body.wildlifePresence || null,
           pollutionObserved: req.body.pollutionObserved || null,
           notes: req.body.notes || null,
-          locationData: req.body.locationData ? JSON.parse(req.body.locationData) : null
+          locationData: req.body.locationData ? JSON.parse(req.body.locationData) : null,
+          status: 'pending', // All reports start as pending for admin approval
+          isAnonymous: !isAuthenticated
         };
         
         // Submit report using service (handle verification, rewards, etc.)
         const result = await creekReportService.submitReport(reportData);
+        
+        // Send notification to admins about new creek report
+        try {
+          await sendAdminNotification(result, creek.name, isAuthenticated);
+        } catch (notificationError) {
+          console.error('Error sending admin notification:', notificationError);
+          // Don't fail the request if notification fails
+        }
         
         res.status(201).json(result);
       } catch (error) {
@@ -291,6 +330,87 @@ export function registerCreekReportsRoutes(router: Router) {
   });
   
   // Admin routes for managing reports
+  
+  // Admin endpoint to get pending creek reports for approval
+  router.get('/api/admin/creek-reports/pending', async (req, res) => {
+    try {
+      if (!req.user || !req.user.isAdmin) {
+        return res.status(403).json({ error: 'Admin access required' });
+      }
+
+      const pendingReports = await db.execute(`
+        SELECT 
+          cr.*,
+          c.name as creek_name,
+          co.state_code,
+          u.username,
+          u.email,
+          u.avatar_url
+        FROM creek_reports cr
+        LEFT JOIN creeks c ON cr.creek_id = c.id
+        LEFT JOIN counties co ON c.county_id = co.id
+        LEFT JOIN users u ON cr.user_id = u.id
+        WHERE cr.status = 'pending'
+        ORDER BY cr.created_at DESC
+      `);
+
+      res.json(pendingReports.rows);
+    } catch (error) {
+      console.error('Error fetching pending creek reports:', error);
+      res.status(500).json({ error: 'Failed to fetch pending reports' });
+    }
+  });
+
+  // Admin endpoint to approve a creek report
+  router.post('/api/admin/creek-reports/:reportId/approve', async (req, res) => {
+    try {
+      if (!req.user || !req.user.isAdmin) {
+        return res.status(403).json({ error: 'Admin access required' });
+      }
+
+      const reportId = parseInt(req.params.reportId);
+      if (isNaN(reportId)) {
+        return res.status(400).json({ error: 'Invalid report ID' });
+      }
+
+      // Update report status to verified (matching our enum)
+      await db.execute(`
+        UPDATE creek_reports 
+        SET status = 'verified', updated_at = NOW()
+        WHERE id = ${reportId}
+      `);
+
+      // Get the report details for notifications
+      const reportResult = await db.execute(`
+        SELECT cr.*, c.name as creek_name, u.username, u.email
+        FROM creek_reports cr
+        LEFT JOIN creeks c ON cr.creek_id = c.id
+        LEFT JOIN users u ON cr.user_id = u.id
+        WHERE cr.id = ${reportId}
+      `);
+
+      const report = reportResult.rows[0];
+      if (!report) {
+        return res.status(404).json({ error: 'Report not found' });
+      }
+
+      // Send notification to user if not anonymous
+      if (report.user_id) {
+        const notificationService = new NotificationService();
+        await notificationService.sendNotification(
+          report.user_id,
+          'creek_report_approved',
+          `Your creek report for ${report.creek_name} has been approved!`,
+          { reportId: reportId, creekName: report.creek_name }
+        );
+      }
+
+      res.json({ success: true, message: 'Creek report approved successfully' });
+    } catch (error) {
+      console.error('Error approving creek report:', error);
+      res.status(500).json({ error: 'Failed to approve report' });
+    }
+  });
   
   // Verify a report (admin only)
   router.post('/api/admin/creek-reports/:reportId/verify', (req, res, next) => {

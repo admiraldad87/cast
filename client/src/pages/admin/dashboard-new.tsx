@@ -17,6 +17,7 @@ import {
   Mail, Bell, Calendar, Download, Upload, BarChart3, PieChart
 } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, LineChart, Line, PieChart as RechartsPieChart, Cell } from 'recharts';
+import CreekReportsWidget from '@/components/admin/creek-reports-widget';
 
 // Types for our comprehensive dashboard
 interface DashboardStats {
@@ -789,6 +790,8 @@ export default function AdminDashboardNew() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <CreekReportsWidget />
+            
             <Card>
               <CardHeader>
                 <CardTitle>Weather Alerts by State</CardTitle>

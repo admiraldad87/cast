@@ -88,7 +88,7 @@ export const creekReportBadgeTypeEnum = pgEnum('creek_report_badge_type', [
 // Creek Reports Table
 export const creekReports = pgTable('creek_reports', {
   id: serial('id').primaryKey(),
-  userId: integer('user_id').notNull(),
+  userId: integer('user_id'), // Nullable for anonymous reports
   creekId: integer('creek_id').notNull(),
   createdAt: timestamp('created_at').defaultNow(),
   updatedAt: timestamp('updated_at'),
