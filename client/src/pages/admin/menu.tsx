@@ -143,6 +143,15 @@ export default function AdminMenu() {
 
   const handleSaveOrder = async (id: number) => {
     const newOrder = orderValues[id] ?? 0;
+    
+    // Validate the order value
+    if (newOrder < 0 || newOrder > 9999) {
+      toast({
+        description: "Order must be between 0 and 9999",
+        variant: "destructive"
+      });
+      return;
+    }
     try {
       const response = await fetch(`/api/admin/menu/${id}`, {
         method: 'PUT',
