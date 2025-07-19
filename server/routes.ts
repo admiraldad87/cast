@@ -615,13 +615,14 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         { expiresIn: '7d' }
       );
 
-      // Set cookie
-      res.cookie('auth-token', token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
-        maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
-      });
+      // DISABLE AUTOMATIC COOKIE SETTING during registration
+      // Frontend will handle token storage in localStorage only
+      // res.cookie('auth-token', token, {
+      //   httpOnly: true,
+      //   secure: process.env.NODE_ENV === 'production',
+      //   sameSite: 'strict',
+      //   maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+      // });
 
       // Return user data (without password)
       const { password: _, ...userWithoutPassword } = newUser;

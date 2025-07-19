@@ -599,6 +599,15 @@ ANTHROPIC_API_KEY=your_anthropic_key
   - **COMPLETE LOGOUT ISOLATION**: System now respects user logout intent and prevents any automatic re-authentication
   - **CLEANUP MECHANISM**: Logout flag automatically cleared after 2 seconds to allow fresh login attempts
   - **COMPLETED**: Users can now successfully logout without being automatically logged back in by background processes
+- July 19, 2025. **COMPLETE AUTHENTICATION COOKIE PREVENTION** - Eliminated all automatic cookie setting to prevent re-login issues:
+  - **CRITICAL DISCOVERY**: Multiple endpoints were setting authentication cookies (registration, login, token refresh)
+  - **REGISTRATION ENDPOINT**: Disabled automatic 'auth-token' cookie setting during user registration
+  - **TOKEN REFRESH ENDPOINT**: Disabled automatic 'token' cookie setting during JWT token refresh
+  - **LOGOUT ENDPOINTS ENHANCED**: All logout endpoints now clear ALL possible cookie names (token, auth-token, fishing-app-jwt-token)
+  - **JWT MIDDLEWARE**: Still checks for cookies but relies on localStorage tokens sent via Authorization headers
+  - **AUTHENTICATION FLOW**: Now uses pure localStorage-based JWT tokens with no automatic cookie persistence
+  - **USER ACTION REQUIRED**: Existing users must logout once to clear old cookies from before these fixes
+  - **COMPLETED**: Authentication system now prevents automatic re-login by eliminating all cookie-based persistence
 
 ## User Preferences
 

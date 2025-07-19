@@ -300,13 +300,14 @@ export function setupJwtAuth(app: any) {
         emailVerified: decoded.emailVerified
       }, JWT_SECRET, { expiresIn: JWT_EXPIRY });
 
-      // Set the new token as a cookie
-      res.cookie('token', newToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: 24 * 60 * 60 * 1000 // 24 hours
-      });
+      // DISABLE AUTOMATIC COOKIE SETTING during token refresh
+      // Frontend already handles token storage in localStorage
+      // res.cookie('token', newToken, {
+      //   httpOnly: true,
+      //   secure: process.env.NODE_ENV === 'production',
+      //   sameSite: 'lax',
+      //   maxAge: 24 * 60 * 60 * 1000 // 24 hours
+      // });
 
       return res.json({
         ok: true,
@@ -328,7 +329,22 @@ export function setupJwtAuth(app: any) {
 
   // Add the logout route
   app.post('/api/auth/logout', (req: Request, res: Response) => {
-    res.clearCookie('token');
+    console.log('JWT Auth logout - clearing all authentication cookies');
+    
+    // Clear ALL cookies that JWT middleware checks for
+    const cookieOptions = {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict' as const,
+      path: '/'
+    };
+    
+    // Clear all possible cookie names
+    res.clearCookie('token', cookieOptions);
+    res.clearCookie('auth-token', cookieOptions);
+    res.clearCookie('fishing-app-jwt-token', cookieOptions);
+    
+    console.log('Successfully cleared all authentication cookies');
     return res.json({ ok: true });
   });
   
