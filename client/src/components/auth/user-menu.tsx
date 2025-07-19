@@ -17,12 +17,12 @@ export function UserMenu() {
   if (!isAuthenticated || !user) {
     return (
       <div className="flex items-center space-x-2">
-        <Link href="/auth/login">
+        <Link href="/login">
           <Button variant="ghost" size="sm">
             Sign In
           </Button>
         </Link>
-        <Link href="/auth/register">
+        <Link href="/register">
           <Button size="sm">
             Sign Up
           </Button>

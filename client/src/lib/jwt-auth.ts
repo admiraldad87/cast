@@ -129,10 +129,16 @@ export async function login(username: string, password: string) {
 // Logout function that handles both JWT and cookie-based auth
 export async function logout() {
   try {
+    console.log("Starting logout process...");
+    
+    // Set logout flag to prevent immediate re-login
+    sessionStorage.setItem('logged_out', 'true');
+    
     // Clear localStorage tokens first
     removeToken();
     localStorage.removeItem('fishing-app-jwt-token');
     localStorage.removeItem('auth_token');
+    localStorage.clear(); // Clear everything to be thorough
 
     // Call logout endpoint to clear HTTP-only cookies
     await fetch('/api/logout', {
@@ -143,16 +149,33 @@ export async function logout() {
       credentials: 'include'
     });
 
+    console.log("Logout complete, redirecting...");
+    
+    // Clear the logout flag after a delay to allow for page reload
+    setTimeout(() => {
+      sessionStorage.removeItem('logged_out');
+    }, 2000);
+
     // Force page reload to ensure all state is cleared
     window.location.href = '/';
 
     return { success: true };
   } catch (error) {
     console.error('Logout error:', error);
+    
+    // Set logout flag even on error
+    sessionStorage.setItem('logged_out', 'true');
+    
     // Still remove the token even if the request fails
     removeToken();
     localStorage.removeItem('fishing-app-jwt-token');
     localStorage.removeItem('auth_token');
+    localStorage.clear();
+    
+    // Clear the logout flag after a delay
+    setTimeout(() => {
+      sessionStorage.removeItem('logged_out');
+    }, 2000);
     
     // Force reload even on error
     window.location.href = '/';
