@@ -129,41 +129,35 @@ export async function login(username: string, password: string) {
 // Logout function that handles both JWT and cookie-based auth
 export async function logout() {
   try {
-    // First try JWT logout
-    const authHeaders = getAuthHeaders();
+    // Clear localStorage tokens first
+    removeToken();
+    localStorage.removeItem('fishing-app-jwt-token');
+    localStorage.removeItem('auth_token');
 
-    // Create proper HeadersInit object
-    const jwtHeaders: HeadersInit = {
-      'Content-Type': 'application/json',
-      ...(authHeaders as Record<string, string>)
-    };
-
-    await fetch('/api/auth/logout', {
-      method: 'POST',
-      headers: jwtHeaders,
-      credentials: 'include'
-    });
-
-    // Then also try traditional logout
-    const regularHeaders: HeadersInit = {
-      'Content-Type': 'application/json'
-    };
-
+    // Call logout endpoint to clear HTTP-only cookies
     await fetch('/api/logout', {
       method: 'POST',
-      headers: regularHeaders,
+      headers: {
+        'Content-Type': 'application/json'
+      },
       credentials: 'include'
     });
 
-    // Remove the token
-    removeToken();
+    // Force page reload to ensure all state is cleared
+    window.location.href = '/';
 
     return { success: true };
   } catch (error) {
     console.error('Logout error:', error);
     // Still remove the token even if the request fails
     removeToken();
-    throw error;
+    localStorage.removeItem('fishing-app-jwt-token');
+    localStorage.removeItem('auth_token');
+    
+    // Force reload even on error
+    window.location.href = '/';
+    
+    return { success: false, error };
   }
 }
 

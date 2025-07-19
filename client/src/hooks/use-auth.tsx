@@ -172,23 +172,29 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     try {
       // Clear JWT token from localStorage
       localStorage.removeItem('auth_token');
+      localStorage.removeItem('fishing-app-jwt-token');
       
-      const response = await fetch("/api/auth/logout", {
+      // Call logout endpoint to clear HTTP-only cookies
+      const response = await fetch("/api/logout", {
         method: "POST",
         credentials: "include",
+        headers: {
+          'Content-Type': 'application/json'
+        }
       });
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Logout failed");
-      }
-
+      // Clear user state regardless of response
       setUser(null);
+      
+      // Force reload to ensure all state is cleared
+      window.location.href = '/';
+      
     } catch (error) {
       console.error("Logout error:", error);
       // Even if the server request fails, clear local state
       setUser(null);
-      throw error;
+      // Force reload to ensure clean state
+      window.location.href = '/';
     } finally {
       setIsLoading(false);
     }

@@ -747,8 +747,38 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   });
 
   app.post('/api/auth/logout', async (req, res) => {
-    res.clearCookie('auth-token');
-    res.json({ message: 'Logout successful' });
+    try {
+      // Clear the HTTP-only cookie
+      res.clearCookie('auth-token', {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        path: '/'
+      });
+      
+      res.json({ success: true, message: 'Logout successful' });
+    } catch (error) {
+      console.error('Logout error:', error);
+      res.status(500).json({ success: false, message: 'Logout failed' });
+    }
+  });
+
+  // Alternative logout endpoint
+  app.post('/api/logout', async (req, res) => {
+    try {
+      // Clear the HTTP-only cookie
+      res.clearCookie('auth-token', {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        path: '/'
+      });
+      
+      res.json({ success: true, message: 'Logout successful' });
+    } catch (error) {
+      console.error('Logout error:', error);
+      res.status(500).json({ success: false, message: 'Logout failed' });
+    }
   });
 
   // MAIN User endpoint for authentication status - JWT only
