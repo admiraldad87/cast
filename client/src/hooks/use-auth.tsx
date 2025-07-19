@@ -141,12 +141,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const login = async (credentials: { username: string; password: string }) => {
     setIsLoading(true);
     try {
-      const response = await fetch("/api/auth/login", {
+      // Try main login endpoint first
+      const response = await fetch("/api/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(credentials),
+        body: JSON.stringify({
+          username: credentials.username,
+          password: credentials.password,
+          rememberMe: false
+        }),
         credentials: "include",
       });
 
@@ -158,14 +163,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // Get token from the response
       const data = await response.json();
       if (data.token) {
-        // Use our JWT login if the API provides a token
-        await loginWithJWT(data.token);
+        // Store token and authenticate user immediately
+        localStorage.setItem('auth_token', data.token);
+        setUser(data.user);
+        console.log("Login successful, user authenticated:", data.user.username);
+        return data.user;
       } else {
-        // Fall back to traditional fetch if no token
-        const userData = await fetchUser();
-        if (!userData) {
-          throw new Error("User data not found after login");
-        }
+        throw new Error("No authentication token received");
       }
     } catch (error) {
       console.error("Login error:", error);
