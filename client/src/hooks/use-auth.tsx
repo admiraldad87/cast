@@ -167,6 +167,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         localStorage.setItem('auth_token', data.token);
         setUser(data.user);
         console.log("Login successful, user authenticated:", data.user.username);
+        
+        // Fetch fresh user data to ensure all components see updated state
+        await fetchUser();
+        
         return data.user;
       } else {
         throw new Error("No authentication token received");

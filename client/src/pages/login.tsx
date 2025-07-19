@@ -72,11 +72,10 @@ export default function LoginPage() {
       localStorage.removeItem('notifications-enabled');
       
       // Invalidate user query to fetch fresh data
-      queryClient.invalidateQueries({ queryKey: ['/api/user'] });
       queryClient.invalidateQueries({ queryKey: ['user'] });
       
-      // Use router navigation instead of page refresh
-      setLocation('/');
+      // Use page refresh to ensure all components reload with new auth state
+      window.location.href = '/';
     },
     onError: (error: any) => {
       toast({
