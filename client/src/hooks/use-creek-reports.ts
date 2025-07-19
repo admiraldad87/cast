@@ -95,8 +95,15 @@ export function useCreekReport(reportId: number | null) {
 export function useSubmitCreekReport() {
   return useMutation({
     mutationFn: async (formData: FormData) => {
+      // Get the JWT token from localStorage
+      const token = localStorage.getItem('auth_token');
+      
       const response = await fetch('/api/creek-reports', {
         method: 'POST',
+        headers: {
+          // Include authorization header for JWT authentication
+          ...(token && { 'Authorization': `Bearer ${token}` }),
+        },
         body: formData,
         // Don't set Content-Type here - the browser will set it with correct boundary for multipart/form-data
       });

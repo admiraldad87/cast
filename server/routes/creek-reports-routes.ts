@@ -169,7 +169,7 @@ export function registerCreekReportsRoutes(router: Router) {
     upload.single('image'),
     async (req, res) => {
       try {
-        if (!req.user) {
+        if (!req.user || req.user.id <= 0) {
           return res.status(401).json({ error: 'Authentication required' });
         }
         
@@ -221,7 +221,7 @@ export function registerCreekReportsRoutes(router: Router) {
   // React to a creek report (like, mark as helpful, etc.)
   router.post('/api/creek-reports/:reportId/react', async (req, res) => {
     try {
-      if (!req.user) {
+      if (!req.user || req.user.id <= 0) {
         return res.status(401).json({ error: 'Authentication required' });
       }
       
