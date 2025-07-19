@@ -10074,6 +10074,20 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     app.use("/api/community", communityRouter);
     app.use("/admin/api", testingReportsRouter);
     
+    // Add direct API admin route for testing reports
+    app.get('/api/admin/reports', requireAdmin, async (req, res) => {
+      try {
+        // Import the manager and get reports  
+        const { globalDeduplicator } = await import('./utils/bug-deduplication.js');
+        const reportsDir = path.join(process.cwd(), "testing-reports");
+        const reports = await globalDeduplicator.getAllReports(reportsDir);
+        res.json(reports);
+      } catch (error) {
+        console.error('Error fetching testing reports:', error);
+        res.status(500).json({ error: 'Failed to fetch testing reports' });
+      }
+    });
+    
     console.log("✅ Forum and community routes loaded successfully");
   } catch (error) {
     console.error("❌ Error loading forum routes:", error);
