@@ -323,45 +323,12 @@ export default function Home() {
                   <CardContent>
                     <div className="grid gap-4">
                       {casts?.slice(0, 3).map((cast) => (
-                        <motion.div 
+                        <CastCard
                           key={cast.id}
-                          whileHover={{ scale: 1.02 }}
-                          className="flex items-center gap-4 p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors cursor-pointer"
-                          onClick={() => window.open(cast.url, '_blank')}
-                        >
-                          <div className="w-16 h-16 rounded-lg overflow-hidden flex-shrink-0">
-                            {cast.thumbnailUrl ? (
-                              <img 
-                                src={cast.thumbnailUrl} 
-                                alt={cast.title}
-                                className="w-full h-full object-cover"
-                                onError={(e) => {
-                                  // Fallback to gradient with fish icon if thumbnail fails to load
-                                  const target = e.target as HTMLImageElement;
-                                  target.style.display = 'none';
-                                  target.nextElementSibling?.classList.remove('hidden');
-                                }}
-                              />
-                            ) : null}
-                            <div className={`w-full h-full bg-gradient-to-br from-blue-400 to-green-400 rounded-lg flex items-center justify-center ${cast.thumbnailUrl ? 'hidden' : ''}`}>
-                              <Fish className="h-8 w-8 text-white" />
-                            </div>
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <h4 className="font-semibold text-gray-900 line-clamp-1">{cast.title}</h4>
-                            <p className="text-sm text-gray-600 line-clamp-2">{cast.description}</p>
-                            <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
-                              <span className="flex items-center gap-1">
-                                <Star className="h-3 w-3" />
-                                {cast.likes || 0}
-                              </span>
-                              <span className="flex items-center gap-1">
-                                <Calendar className="h-3 w-3" />
-                                {new Date(cast.createdAt).toLocaleDateString()}
-                              </span>
-                            </div>
-                          </div>
-                        </motion.div>
+                          cast={cast}
+                          viewMode="list"
+                          userId={userId}
+                        />
                       ))}
                     </div>
                   </CardContent>
