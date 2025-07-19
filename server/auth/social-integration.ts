@@ -136,13 +136,13 @@ export function setupSocialIntegration(app: Express) {
           { expiresIn: '24h' }
         );
         
-        // Set JWT cookie
-        res.cookie('token', token, {
-          httpOnly: true,
-          secure: process.env.NODE_ENV === 'production',
-          maxAge: 24 * 60 * 60 * 1000, // 24 hours
-          sameSite: 'lax'
-        });
+        // DISABLE AUTOMATIC COOKIE SETTING
+//  // // res.cookie('token', token, {
+//  //   httpOnly: true,
+//  //   secure: process.env.NODE_ENV === 'production',
+//  //   maxAge: 24 * 60 * 60 * 1000, // 24 hours
+//  //   sameSite: 'lax'
+//  // });
         
         console.log(`Social Integration: Successfully linked ${pending.provider} account to user ${user.username}`);
         
@@ -234,13 +234,13 @@ export function setupSocialIntegration(app: Express) {
           { expiresIn: '24h' }
         );
         
-        // Set JWT cookie
-        res.cookie('token', token, {
-          httpOnly: true,
-          secure: process.env.NODE_ENV === 'production',
-          maxAge: 24 * 60 * 60 * 1000, // 24 hours
-          sameSite: 'lax'
-        });
+        // DISABLE AUTOMATIC COOKIE SETTING
+//  // res.cookie('token', token, {
+//  //   httpOnly: true,
+//  //   secure: process.env.NODE_ENV === 'production',
+//  //   maxAge: 24 * 60 * 60 * 1000, // 24 hours
+//  //   sameSite: 'lax'
+//  // });
         
         console.log(`Social Registration: Created new account for ${newUser.username} with ${pending.provider} integration`);
         

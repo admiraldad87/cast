@@ -295,12 +295,12 @@ export function setupGoogleAuth(app: express.Express): boolean {
                 isAdmin: !!user.isAdmin
               }, JWT_SECRET, { expiresIn: '7d' });
               
-              // Set JWT cookie
-              res.cookie('token', token, {
-                httpOnly: true,
-                secure: process.env.NODE_ENV === 'production',
-                maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
-              });
+              // DISABLE AUTOMATIC COOKIE SETTING
+//  // res.cookie('token', token, {
+//  //   httpOnly: true,
+//  //   secure: process.env.NODE_ENV === 'production',
+//  //   maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+//  // });
               
               // Redirect to success page
               const redirectUrl = req.session.redirectUrl || '/';
@@ -373,12 +373,12 @@ export function setupGoogleAuth(app: express.Express): boolean {
           isAdmin: !!user.isAdmin
         }, JWT_SECRET, { expiresIn: '7d' });
         
-        // Set JWT cookie
-        res.cookie('token', token, {
-          httpOnly: true,
-          secure: process.env.NODE_ENV === 'production',
-          maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
-        });
+        // DISABLE AUTOMATIC COOKIE SETTING
+//  // res.cookie('token', token, {
+//  //   httpOnly: true,
+//  //   secure: process.env.NODE_ENV === 'production',
+//  //   maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+//  // });
         
         // Redirect to home page or intended destination
         let redirectUrl = '/';

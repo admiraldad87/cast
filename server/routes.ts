@@ -689,14 +689,14 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         { expiresIn }
       );
 
-      // Set cookie
-      const maxAge = rememberMe ? 30 * 24 * 60 * 60 * 1000 : 7 * 24 * 60 * 60 * 1000;
-      res.cookie('auth-token', token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
-        maxAge
-      });
+      // DISABLE AUTOMATIC COOKIE SETTING - only return token in response
+      // const maxAge = rememberMe ? 30 * 24 * 60 * 60 * 1000 : 7 * 24 * 60 * 60 * 1000;
+      // res.cookie('auth-token', token, {
+      //   httpOnly: true,
+      //   secure: process.env.NODE_ENV === 'production',
+      //   sameSite: 'strict',
+      //   maxAge
+      // });
 
       // Return user data (without password)
       const { password: _, ...userWithoutPassword } = user;

@@ -257,15 +257,8 @@ export function setupJwtAuth(app: any) {
     });
     
     if (result.success) {
-      // Set the token as a cookie too, for environments where that works better
-      res.cookie('token', result.token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: 24 * 60 * 60 * 1000 // 24 hours
-      });
-      
-      console.log('JWT login successful, sending token and user data');
+      // DISABLE AUTOMATIC COOKIE SETTING - only return token in response
+      console.log('JWT login successful, sending token and user data (no cookies)');
       return res.json({
         ok: true,
         token: result.token,

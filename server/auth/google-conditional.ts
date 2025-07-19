@@ -413,11 +413,11 @@ export function setupGoogleAuth(app: Express): boolean {
         });
         
         // Set the token as a cookie for future requests
-        res.cookie('token', token, {
-          httpOnly: true,
-          secure: process.env.NODE_ENV === 'production',
-          maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
-        });
+//  // res.cookie('token', token, {
+// httpOnly: true,
+// secure: process.env.NODE_ENV === 'production',
+// maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+// });
         
         console.log('Google authentication successful for user:', { 
           id: req.user.id, 
