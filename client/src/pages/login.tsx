@@ -60,6 +60,7 @@ export default function LoginPage() {
       // Store the JWT token in localStorage if provided
       if (data.token) {
         localStorage.setItem('auth_token', data.token);
+        console.log('Token stored successfully');
       }
       
       toast({
@@ -74,8 +75,11 @@ export default function LoginPage() {
       // Invalidate user query to fetch fresh data
       queryClient.invalidateQueries({ queryKey: ['user'] });
       
-      // Use page refresh to ensure all components reload with new auth state
-      window.location.href = '/';
+      // Small delay to ensure token is stored before redirect
+      setTimeout(() => {
+        // Use page refresh to ensure all components reload with new auth state
+        window.location.href = '/';
+      }, 100);
     },
     onError: (error: any) => {
       toast({

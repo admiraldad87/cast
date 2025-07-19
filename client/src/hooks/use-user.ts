@@ -84,7 +84,6 @@ const GUEST_USER: User = {
 
 async function fetchUser(): Promise<User | null> {
   try {
-    // Use our JWT authentication utility
     console.log("Fetching user from API endpoint: /api/user");
 
     // Get token from localStorage
