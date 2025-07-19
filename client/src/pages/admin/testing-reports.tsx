@@ -166,14 +166,16 @@ export default function TestingReports() {
       const response = await fetch('/api/jwt-login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: 'admin', password: 'admin135!' })
+        body: JSON.stringify({ username: 'admin', password: 'monkey135!' })
       });
       
       if (response.ok) {
         const data = await response.json();
-        if (data.success && data.token) {
-          localStorage.setItem('authToken', data.token);
-          return data.token;
+        if (data.token || (data.success && data.token)) {
+          const token = data.token;
+          localStorage.setItem('authToken', token);
+          localStorage.setItem('auth_token', token); // Also store in auth_token key
+          return token;
         }
       }
       return null;
