@@ -460,7 +460,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
           t.*,
           COUNT(ts.id) as step_count
         FROM tutorials t
-        LEFT JOIN tutorial_steps ts ON t.id = ts.tutorial_id
+        LEFT JOIN tutorial_steps ts ON t.id = ts."tutorialId"
         GROUP BY t.id
         ORDER BY t.created_at DESC
       `;
@@ -479,6 +479,22 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   
   // Register price monitoring routes
   app.use('/api/price-monitoring', priceMonitoringRoutes);
+  
+  // Add admin menu endpoint that frontend expects
+  app.get('/api/menu/admin', requireAdmin, async (req, res) => {
+    try {
+      const query = sql`
+        SELECT * FROM menu_items 
+        WHERE menu_type = 'admin' AND active = true
+        ORDER BY "order" ASC
+      `;
+      const result = await db.execute(query);
+      res.json(result.rows);
+    } catch (error) {
+      console.error('Error fetching admin menu:', error);
+      res.status(500).json({ error: 'Failed to fetch admin menu' });
+    }
+  });
   
   // Add missing admin endpoints directly
   
@@ -556,6 +572,26 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     } catch (error) {
       console.error('Error fetching bass coins data:', error);
       res.status(500).json({ error: 'Failed to fetch bass coins data' });
+    }
+  });
+  
+  // Bass Coins transactions endpoint that the frontend expects
+  app.get('/api/admin/bass-coins/transactions', requireAdmin, async (req, res) => {
+    try {
+      const query = sql`
+        SELECT 
+          bct.*,
+          u.username
+        FROM bass_coins_transactions bct
+        LEFT JOIN users u ON bct.user_id = u.id
+        ORDER BY bct.created_at DESC
+        LIMIT 100
+      `;
+      const result = await db.execute(query);
+      res.json(result.rows);
+    } catch (error) {
+      console.error('Error fetching bass coins transactions:', error);
+      res.status(500).json({ error: 'Failed to fetch bass coins transactions' });
     }
   });
   
