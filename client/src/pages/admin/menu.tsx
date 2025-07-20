@@ -72,7 +72,7 @@ export default function AdminMenu() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
   const [orderValues, setOrderValues] = useState<Record<number, number>>({});
-  const [selectedMenuType, setSelectedMenuType] = useState<MenuType>("main");
+  const [selectedMenuType, setSelectedMenuType] = useState<MenuType>("admin");
   const [openMenus, setOpenMenus] = useState<Record<number, boolean>>({});
   const [showRefreshToast, setShowRefreshToast] = useState(false); // New state for toast visibility
   const [isPermissionDialogOpen, setIsPermissionDialogOpen] = useState(false); // New state for permission dialog
@@ -88,7 +88,12 @@ export default function AdminMenu() {
   const filteredMenuItems = React.useMemo(() => {
     if (!menuItems) return [];
     return menuItems
-      .filter((item) => item.menuType === selectedMenuType && !item.parentId)
+      .filter((item) => {
+        // Handle both camelCase and snake_case field names
+        const itemMenuType = item.menuType || item.menu_type;
+        const itemParentId = item.parentId || item.parent_id;
+        return itemMenuType === selectedMenuType && !itemParentId;
+      })
       .sort((a, b) => a.order - b.order);
   }, [menuItems, selectedMenuType]);
 
