@@ -6966,7 +6966,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
           order: order || 0,
           parentId,
           permissionLevel,
-          type: menuType
+          menuType: menuType
         })
         .where(eq(menuItems.id, id))
         .returning();

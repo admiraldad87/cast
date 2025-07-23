@@ -107,7 +107,10 @@ export default function AdminMenu() {
   const handleDelete = async (id: number) => {
     try {
       const response = await fetch(`/api/admin/menu/${id}`, {
-        method: 'DELETE'
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
+        },
       });
 
       if (!response.ok) {
