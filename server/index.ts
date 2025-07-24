@@ -282,6 +282,9 @@ if (isProduction) {
     app.use('/api/push-notifications', pushNotificationRoutes);
     console.log('Push notification routes registered');
 
+    // Serve static files from public directory BEFORE Vite middleware
+    app.use(express.static('public'));
+
     // Register API routes FIRST - this is critical
     // This must happen before any Vite setup
     await registerRoutes(app, server); // Pass the server instance to routes
