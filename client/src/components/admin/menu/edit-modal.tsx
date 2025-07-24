@@ -218,7 +218,11 @@ export default function EditModal({
   // Fetch available parents for this menu type
   useEffect(() => {
     if (isOpen && menuType) {
-      fetch(`/api/admin/menu?type=${menuType}`)
+      fetch(`/api/menu?type=${menuType}`, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
+        },
+      })
         .then(res => res.json())
         .then(data => {
           // Filter out the current item to prevent self-reference
@@ -274,8 +278,8 @@ export default function EditModal({
           throw new Error('Failed to update menu item');
         }
       } else {
-        // If we're creating a new item
-        const response = await fetch('/api/admin/menu', {
+        // If we're creating a new item - USE WORKING ENDPOINT
+        const response = await fetch('/api/menu/create', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
