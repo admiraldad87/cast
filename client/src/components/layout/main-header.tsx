@@ -95,8 +95,8 @@ export default function MainHeader() {
               <Link href="/" className="group">
                 <div className="flex items-center space-x-2 px-3 py-1.5 rounded-full hover:bg-accent/50 transition-all duration-200">
                   <img 
-                    src="/current-casts-logo.jpg" 
-                    alt="Current Casts Logo" 
+                    src="/ourcasts-fish-logo.png" 
+                    alt="OurCasts Fish Logo" 
                     className="h-8 w-8 object-contain group-hover:scale-110 transition-transform duration-200 rounded-sm"
                   />
                   <span className="text-xl font-bold bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent">
