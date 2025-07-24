@@ -10,14 +10,14 @@ export function startWeatherAlertJob(): void {
     return;
   }
 
-  // **ULTRA-FAST POLLING**: Check every 30 seconds for critical/immediate alerts
+  // **FAST POLLING**: Check every 120 seconds for critical alerts
   fastPollingInterval = setInterval(async () => {
     try {
       await WeatherAlertMonitor.checkWeatherAlertsForAllUsers();
     } catch (error) {
       console.error('Error in fast weather alert check:', error);
     }
-  }, 30000); // 30 seconds = near-instantaneous
+  }, 120000); // 120 seconds
 
   // **BACKUP CRON**: Every 5 minutes as failsafe (more reliable than setInterval)
   weatherAlertJob = new CronJob(
@@ -35,8 +35,8 @@ export function startWeatherAlertJob(): void {
     'America/New_York' // Timezone
   );
 
-  console.log('🚀 ULTRA-FAST weather alert monitoring started:');
-  console.log('   • Fast polling: Every 30 seconds for near-instantaneous alerts');
+  console.log('🚀 Weather alert monitoring started:');
+  console.log('   • Fast polling: Every 120 seconds for timely alerts');
   console.log('   • Backup cron: Every 5 minutes as failsafe');
 }
 
@@ -72,7 +72,7 @@ export function getWeatherAlertJobStatus(): {
     running: weatherAlertJob?.running || false,
     nextRun: weatherAlertJob?.nextDate() || undefined,
     fastPolling: fastPollingInterval !== null,
-    pollingInterval: fastPollingInterval ? '30 seconds' : '5 minutes',
+    pollingInterval: fastPollingInterval ? '120 seconds' : '5 minutes',
     lastCheck: new Date()
   };
 }
