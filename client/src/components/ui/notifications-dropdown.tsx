@@ -104,7 +104,17 @@ export function NotificationsDropdown() {
                       </p>
                       <p className="text-sm">{notification.message}</p>
                       <p className="text-xs text-muted-foreground mt-1">
-                        {formatDistance(new Date(notification.createdAt), new Date(), { addSuffix: true })}
+                        {(() => {
+                          try {
+                            const date = new Date(notification.createdAt);
+                            if (isNaN(date.getTime())) {
+                              return 'Just now';
+                            }
+                            return formatDistance(date, new Date(), { addSuffix: true });
+                          } catch (error) {
+                            return 'Just now';
+                          }
+                        })()}
                       </p>
                     </div>
                     <Button
