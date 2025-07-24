@@ -22,38 +22,30 @@ const Logo: React.FC<LogoProps> = ({
     large: 'h-12'
   };
   
-  // Define SVG content
-  const LogoSvg = () => (
-    <svg 
-      className={`${sizeClasses[size]} transition-colors ${className}`} 
-      viewBox="0 0 200 50" 
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      {/* The SVG text approach with two parts */}
-      <text 
-        x="0" 
-        y="35" 
-        fontFamily="Arial, Helvetica, sans-serif" 
-        fontSize="30" 
-        className="transition-colors"
-      >
-        {/* "Our" part with primary theme color */}
-        <tspan fill="currentColor" className="text-primary font-bold">Our</tspan>
-        {/* "Casts" part with regular text color */}
-        <tspan fill="currentColor" className="italic font-light">Casts</tspan>
-      </text>
-    </svg>
+  // Define logo content with custom icon
+  const LogoContent = () => (
+    <div className={`flex items-center space-x-2 ${className}`}>
+      <img 
+        src="/current-casts-logo.jpg" 
+        alt="Current Casts Logo" 
+        className={`${sizeClasses[size]} object-contain transition-transform hover:scale-105 duration-200 rounded-sm`}
+      />
+      <div className="flex items-center">
+        <span className="text-primary font-bold text-lg">Our</span>
+        <span className="text-foreground italic font-light text-lg">Casts</span>
+      </div>
+    </div>
   );
   
   if (asLink) {
     return (
       <Link href="/" className="focus:outline-none focus:ring-2 focus:ring-primary rounded-md inline-block">
-        <LogoSvg />
+        <LogoContent />
       </Link>
     );
   }
   
-  return <LogoSvg />;
+  return <LogoContent />;
 };
 
 export default Logo;

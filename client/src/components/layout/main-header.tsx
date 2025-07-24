@@ -90,11 +90,15 @@ export default function MainHeader() {
         {/* Mobile view - clean header without menu button */}
         {isMobile ? (
           <>
-            {/* Left - Logo with modern typography */}
+            {/* Left - Logo with custom mobile icon */}
             <div className="flex items-center">
               <Link href="/" className="group">
                 <div className="flex items-center space-x-2 px-3 py-1.5 rounded-full hover:bg-accent/50 transition-all duration-200">
-                  <Fish className="h-6 w-6 text-primary group-hover:scale-110 transition-transform duration-200" />
+                  <img 
+                    src="/current-casts-logo.jpg" 
+                    alt="Current Casts Logo" 
+                    className="h-8 w-8 object-contain group-hover:scale-110 transition-transform duration-200 rounded-sm"
+                  />
                   <span className="text-xl font-bold bg-gradient-to-r from-primary to-primary/80 bg-clip-text text-transparent">
                     OurCasts
                   </span>
@@ -186,20 +190,6 @@ export default function MainHeader() {
           </>
         ) : (
           <>
-            {/* Desktop menu button - only show for authenticated users */}
-            {isLoggedIn && (
-              <Sheet>
-                <SheetTrigger asChild>
-                  <Button variant="ghost" size="icon" className="mr-4 md:hidden">
-                    <Menu className="h-6 w-6" />
-                  </Button>
-                </SheetTrigger>
-                <SheetContent side="left" className="w-full sm:w-[540px] p-0">
-                  <MobileMenu />
-                </SheetContent>
-              </Sheet>
-            )}
-
             {/* Logo */}
             <div className="flex items-center gap-2 mr-4">
               <Logo size="large" className="py-2" />
