@@ -5,7 +5,6 @@ import { useUser } from "@/hooks/use-user";
 import { useProfile } from "@/hooks/use-profile";
 import Logo from "@/components/logo";
 import {
-  Menu,
   LogOut,
   Settings,
   ShieldAlert,
@@ -15,8 +14,6 @@ import {
   Fish,
   Home
 } from "lucide-react";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import MobileMenu from "./mobile-menu";
 import { useMenu } from "@/hooks/use-menu";
 import * as LucideIcons from "lucide-react";
 import * as BsIcons from "react-icons/bs";
@@ -90,27 +87,9 @@ export default function MainHeader() {
       }`}
     >
       <div className="w-full flex items-center justify-between px-4 py-3">
-        {/* Mobile view - modern social media style */}
+        {/* Mobile view - clean header without menu button */}
         {isMobile ? (
           <>
-            {/* Left side - Menu button with modern styling */}
-            <div className="flex items-center">
-              <Sheet>
-                <SheetTrigger asChild>
-                  <Button 
-                    variant="ghost" 
-                    size="icon" 
-                    className="h-10 w-10 rounded-full hover:bg-accent/80 transition-all duration-200 active:scale-95"
-                  >
-                    <Menu className="h-6 w-6" />
-                  </Button>
-                </SheetTrigger>
-                <SheetContent side="left" className="w-full sm:w-[540px] p-0">
-                  <MobileMenu />
-                </SheetContent>
-              </Sheet>
-            </div>
-
             {/* Center - Logo with modern typography */}
             <div className="flex-1 flex justify-center">
               <Link href="/" className="group">
