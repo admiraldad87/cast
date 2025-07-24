@@ -90,8 +90,8 @@ export default function MainHeader() {
         {/* Mobile view - clean header without menu button */}
         {isMobile ? (
           <>
-            {/* Center - Logo with modern typography */}
-            <div className="flex-1 flex justify-center">
+            {/* Left - Logo with modern typography */}
+            <div className="flex items-center">
               <Link href="/" className="group">
                 <div className="flex items-center space-x-2 px-3 py-1.5 rounded-full hover:bg-accent/50 transition-all duration-200">
                   <Fish className="h-6 w-6 text-primary group-hover:scale-110 transition-transform duration-200" />
@@ -101,6 +101,9 @@ export default function MainHeader() {
                 </div>
               </Link>
             </div>
+
+            {/* Spacer to push right content to the right */}
+            <div className="flex-1"></div>
 
             {/* Right side - Action buttons */}
             <div className="flex items-center space-x-1">
