@@ -136,13 +136,61 @@ router.get('/api/creeks/popular', async (req, res) => {
     
     const result = await db.execute(query);
     
-    // Return the popular creeks with favorite counts
-    res.json(result.rows.map(creek => ({
-      id: creek.id,
-      usgsId: creek.usgs_id,
-      name: creek.name,
-      favoriteCount: parseInt(creek.favorite_count) || 0
-    })));
+    // Get full creek data including metadata for popular creeks
+    const popularCreekIds = result.rows.map(row => row.id);
+    
+    if (popularCreekIds.length === 0) {
+      return res.json([]);
+    }
+    
+    // Fetch complete creek data with metadata
+    const popularCreeks = await db
+      .select()
+      .from(creeks)
+      .where(inArray(creeks.id, popularCreekIds));
+    
+    // Return the popular creeks with current data extracted from metadata
+    res.json(result.rows.map(row => {
+      const creek = popularCreeks.find(c => c.id === row.id);
+      let currentDepth = null;
+      let currentFlow = null;
+      
+      // Extract current depth and flow from metadata if available
+      if (creek?.metadata && typeof creek.metadata === 'object') {
+        const metadata = creek.metadata as any;
+        const timeSeries = metadata?.value?.timeSeries || [];
+        
+        // Find depth data (USGS parameter code 00065)
+        const depthSeries = timeSeries.find((series: any) => 
+          series?.variable?.variableCode?.[0]?.value === '00065'
+        );
+        
+        // Find flow data (USGS parameter code 00060)
+        const flowSeries = timeSeries.find((series: any) => 
+          series?.variable?.variableCode?.[0]?.value === '00060'
+        );
+        
+        if (depthSeries?.values?.[0]?.value?.[0]) {
+          currentDepth = parseFloat(depthSeries.values[0].value[0].value);
+        }
+        
+        if (flowSeries?.values?.[0]?.value?.[0]) {
+          currentFlow = parseFloat(flowSeries.values[0].value[0].value);
+        }
+      }
+      
+      return {
+        id: row.id,
+        usgsId: row.usgs_id,
+        name: row.name,
+        currentDepth,
+        currentFlow,
+        baselineDepth: creek?.baselineDepth || null,
+        baselineFlow: creek?.baselineFlow || null,
+        lastUpdated: creek?.lastUpdated || null,
+        favoriteCount: parseInt(row.favorite_count) || 0
+      };
+    }));
   } catch (error) {
     console.error('Error fetching popular creeks:', error);
     res.status(500).json({

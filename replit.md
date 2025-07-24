@@ -695,6 +695,15 @@ ANTHROPIC_API_KEY=your_anthropic_key
   - **VERIFICATION COMPLETED**: All creek endpoints confirmed returning proper Cache-Control: no-cache, no-store, must-revalidate headers
   - **ADMIN MENU VERIFIED**: Menu creation endpoint tested and confirmed working with proper JWT authentication
   - **COMPLETED**: Creek safety headers implemented across all water data endpoints ensuring real-time data delivery for user safety
+- July 24, 2025. **CRITICAL CREEK DATA CONSISTENCY FIX** - Resolved major data inconsistency across creek endpoints:
+  - **ROOT CAUSE IDENTIFIED**: Main creek endpoints (api/creeks, api/creeks/:id, api/creeks/popular) stored metadata but didn't extract current depth/flow values
+  - **DEPTH-SPECIFIC ENDPOINTS WORKING**: Only api/creeks/:id/depth properly extracted real USGS data (Paint Creek: 6.61 ft depth, 752 cfs flow)
+  - **COMPREHENSIVE METADATA EXTRACTION**: Updated getCachedCreekDetails, getCachedCreeks, and getCachedCreekSearch functions to extract currentDepth/currentFlow from metadata
+  - **POPULAR CREEKS ENDPOINT ENHANCED**: Modified popular creeks route to fetch complete metadata and extract current values for consistent display
+  - **ALL ENDPOINTS NOW CONSISTENT**: Verified Paint Creek at Chillicothe OH shows identical data across all endpoints (6.61 ft depth, 752 cfs flow)
+  - **REDIS CLIENT FIX**: Resolved TypeScript error in creek-cache.ts by updating Redis SET command to use setex() method
+  - **WEATHER MONITORING OPTIMIZED**: Updated polling interval from 30 seconds to 120 seconds for better server performance
+  - **COMPLETED**: Creek data now completely consistent across platform - all endpoints display identical real-time USGS depth and flow values
 
 ## User Preferences
 

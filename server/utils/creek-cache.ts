@@ -25,8 +25,8 @@ async function safeSetCache(key: string, value: any, ttl?: number) {
   try {
     const valueStr = JSON.stringify(value);
     if (ttl) {
-      // Direct Redis command with expiration in seconds
-      await redis.set(key, valueStr, 'EX', ttl);
+      // Set with expiration
+      await redis.setex(key, ttl, valueStr);
     } else {
       await redis.set(key, valueStr);
     }
@@ -144,19 +144,50 @@ export async function getCachedCreekSearch(params: {
     .offset(offset)
     .orderBy(desc(creeks.lastUpdated));
   
-  // Format results with proper state mapping for URL generation
+  // Format results with proper state mapping and extracted current values for consistency
   const results = {
-    creeks: paginatedCreeks.map(row => ({
-      ...row.creek,
-      // Add state field from county for URL generation compatibility
-      state: row.county?.stateName || null,
-      county: row.county ? {
-        id: row.county.id,
-        countyName: row.county.countyName,
-        stateName: row.county.stateName,
-        stateCode: row.county.stateCode
-      } : null
-    })),
+    creeks: paginatedCreeks.map(row => {
+      let currentDepth = null;
+      let currentFlow = null;
+      
+      // Extract current depth and flow from metadata if available
+      if (row.creek.metadata && typeof row.creek.metadata === 'object') {
+        const metadata = row.creek.metadata as any;
+        const timeSeries = metadata?.value?.timeSeries || [];
+        
+        // Find depth data (USGS parameter code 00065)
+        const depthSeries = timeSeries.find((series: any) => 
+          series?.variable?.variableCode?.[0]?.value === '00065'
+        );
+        
+        // Find flow data (USGS parameter code 00060)
+        const flowSeries = timeSeries.find((series: any) => 
+          series?.variable?.variableCode?.[0]?.value === '00060'
+        );
+        
+        if (depthSeries?.values?.[0]?.value?.[0]) {
+          currentDepth = parseFloat(depthSeries.values[0].value[0].value);
+        }
+        
+        if (flowSeries?.values?.[0]?.value?.[0]) {
+          currentFlow = parseFloat(flowSeries.values[0].value[0].value);
+        }
+      }
+      
+      return {
+        ...row.creek,
+        currentDepth,
+        currentFlow,
+        // Add state field from county for URL generation compatibility
+        state: row.county?.stateName || null,
+        county: row.county ? {
+          id: row.county.id,
+          countyName: row.county.countyName,
+          stateName: row.county.stateName,
+          stateCode: row.county.stateCode
+        } : null
+      };
+    }),
     total: count,
     currentPage: page,
     totalPages: Math.ceil(count / limit),
@@ -231,11 +262,42 @@ export async function getCachedCreeks(options: CacheOptions = {}) {
     .leftJoin(counties, eq(creeks.countyId, counties.id))
     .orderBy(desc(creeks.lastUpdated));
   
-  // Format the results
-  const results = allCreeks.map(row => ({
-    ...row.creek,
-    county: row.county
-  }));
+  // Format the results with extracted current values for consistency
+  const results = allCreeks.map(row => {
+    let currentDepth = null;
+    let currentFlow = null;
+    
+    // Extract current depth and flow from metadata if available
+    if (row.creek.metadata && typeof row.creek.metadata === 'object') {
+      const metadata = row.creek.metadata as any;
+      const timeSeries = metadata?.value?.timeSeries || [];
+      
+      // Find depth data (USGS parameter code 00065)
+      const depthSeries = timeSeries.find((series: any) => 
+        series?.variable?.variableCode?.[0]?.value === '00065'
+      );
+      
+      // Find flow data (USGS parameter code 00060)
+      const flowSeries = timeSeries.find((series: any) => 
+        series?.variable?.variableCode?.[0]?.value === '00060'
+      );
+      
+      if (depthSeries?.values?.[0]?.value?.[0]) {
+        currentDepth = parseFloat(depthSeries.values[0].value[0].value);
+      }
+      
+      if (flowSeries?.values?.[0]?.value?.[0]) {
+        currentFlow = parseFloat(flowSeries.values[0].value[0].value);
+      }
+    }
+    
+    return {
+      ...row.creek,
+      currentDepth,
+      currentFlow,
+      county: row.county
+    };
+  });
   
   // Don't cache the results anymore
   return results;
@@ -317,9 +379,38 @@ export async function getCachedCreekDetails(creekId: number, options: CacheOptio
     return null;
   }
   
-  // Format the results without caching
+  // Extract current depth and flow from metadata for consistency
+  let currentDepth = null;
+  let currentFlow = null;
+  
+  if (creek.creeks.metadata && typeof creek.creeks.metadata === 'object') {
+    const metadata = creek.creeks.metadata as any;
+    const timeSeries = metadata?.value?.timeSeries || [];
+    
+    // Find depth data (USGS parameter code 00065)
+    const depthSeries = timeSeries.find((series: any) => 
+      series?.variable?.variableCode?.[0]?.value === '00065'
+    );
+    
+    // Find flow data (USGS parameter code 00060)
+    const flowSeries = timeSeries.find((series: any) => 
+      series?.variable?.variableCode?.[0]?.value === '00060'
+    );
+    
+    if (depthSeries?.values?.[0]?.value?.[0]) {
+      currentDepth = parseFloat(depthSeries.values[0].value[0].value);
+    }
+    
+    if (flowSeries?.values?.[0]?.value?.[0]) {
+      currentFlow = parseFloat(flowSeries.values[0].value[0].value);
+    }
+  }
+  
+  // Format the results with extracted current values
   const results = {
     ...creek.creeks,
+    currentDepth,
+    currentFlow,
     county: creek.counties
   };
   
