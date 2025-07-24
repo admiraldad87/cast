@@ -8,6 +8,13 @@ const router = express.Router();
 // Lookup creek by state and name slugs
 router.get('/api/creeks/lookup/:state/:name', async (req, res) => {
   try {
+    // SAFETY: Add no-cache headers for real-time water data
+    res.set({
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
+      'Pragma': 'no-cache',
+      'Expires': '0'
+    });
+    
     const { state, name } = req.params;
     
     // Validate parameters

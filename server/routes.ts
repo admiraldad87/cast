@@ -444,7 +444,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     app.use('/api/admin/site-notifications', siteNotificationRoutes);
     
     // Import and register tutorial management routes
-    const { default: tutorialManagementRoutes } = await import('./routes/tutorials-routes.js');
+    const { default: tutorialManagementRoutes } = await import('./routes/tutorial-routes.js');
     app.use('/api/admin/tutorial-management', tutorialManagementRoutes);
     
     console.log("✅ All missing admin routes registered successfully");
@@ -12847,6 +12847,13 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Fix creek depth data endpoints
   app.get('/api/creeks/:id/depth', async (req, res) => {
     try {
+      // SAFETY: Add no-cache headers for real-time water data
+      res.set({
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0'
+      });
+      
       const creekId = parseInt(req.params.id);
       if (isNaN(creekId)) {
         return res.status(400).json({ error: 'Invalid creek ID' });
@@ -12894,6 +12901,13 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
 
   app.get('/api/creeks/:id/baseline-depths', async (req, res) => {
     try {
+      // SAFETY: Add no-cache headers for real-time water data
+      res.set({
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0'
+      });
+      
       const creekId = parseInt(req.params.id);
       if (isNaN(creekId)) {
         return res.status(400).json({ error: 'Invalid creek ID' });
@@ -12937,6 +12951,13 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Creek depth report endpoint
   app.get('/api/creeks/:id/depth-report', async (req, res) => {
     try {
+      // SAFETY: Add no-cache headers for real-time water data
+      res.set({
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0'
+      });
+      
       const creekId = parseInt(req.params.id);
       if (isNaN(creekId)) {
         return res.status(400).json({ error: 'Invalid creek ID' });
@@ -13149,6 +13170,13 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Creek report depths endpoint
   app.get('/api/creeks/:id/report-depths', async (req, res) => {
     try {
+      // SAFETY: Add no-cache headers for real-time water data
+      res.set({
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0'
+      });
+      
       const creekId = parseInt(req.params.id);
       if (isNaN(creekId)) {
         return res.status(400).json({ error: 'Invalid creek ID' });

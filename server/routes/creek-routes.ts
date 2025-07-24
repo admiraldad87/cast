@@ -11,6 +11,13 @@ const router = express.Router();
 // Get all creeks - general listing endpoint
 router.get('/api/creeks', async (req, res) => {
   try {
+    // SAFETY: Add no-cache headers for real-time water data
+    res.set({
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
+      'Pragma': 'no-cache',
+      'Expires': '0'
+    });
+    
     // Use the caching layer to get creeks list
     const { getCachedCreeks } = await import('../utils/creek-cache');
     
@@ -65,6 +72,13 @@ router.get('/api/counties', async (req, res) => {
 // Search creeks with pagination
 router.get('/api/creeks/search', async (req, res) => {
   try {
+    // SAFETY: Add no-cache headers for real-time water data
+    res.set({
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
+      'Pragma': 'no-cache',
+      'Expires': '0'
+    });
+    
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 10;
     const query = req.query.query as string;
@@ -96,6 +110,13 @@ router.get('/api/creeks/search', async (req, res) => {
 // Get popular creeks - must be defined before :id route
 router.get('/api/creeks/popular', async (req, res) => {
   try {
+    // SAFETY: Add no-cache headers for real-time water data
+    res.set({
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
+      'Pragma': 'no-cache',
+      'Expires': '0'
+    });
+    
     // Get the limit of results to return (default to 5)
     const limit = parseInt(req.query.limit as string) || 5;
     
@@ -205,6 +226,13 @@ router.post('/api/creeks/:id/refresh', async (req, res) => {
 // Creek favorites routes
 router.get('/api/creek-favorites', checkPermission('view-creek-favorites'), async (req, res) => {
   try {
+    // SAFETY: Add no-cache headers for real-time water data
+    res.set({
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
+      'Pragma': 'no-cache',
+      'Expires': '0'
+    });
+    
     const userId = req.query.userId ? parseInt(req.query.userId as string) : req.user?.id;
     // Always force refresh for creek favorites regardless of query parameter
     // This ensures favorites always show the latest real-time data
