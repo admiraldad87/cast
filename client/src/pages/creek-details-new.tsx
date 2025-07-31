@@ -20,6 +20,7 @@ import CreekLoading from '@/components/creeks/creek-loading';
 import CreekReportList from '@/components/creeks/creek-report-list';
 import CreekReportForm from '@/components/creeks/creek-report-form';
 import WeatherAlertBar from '@/components/weather/weather-alert-bar';
+import FloodPredictor from '@/components/creeks/flood-predictor';
 import { StrikeTimeButton } from '@/components/striketime-button';
 import HourlyWeatherDisplay from '@/components/weather/hourly-weather-display';
 import { useUser } from '@/hooks/use-user';
@@ -551,6 +552,15 @@ export default function CreekDetailsNewPage() {
           <WeatherAlertBar alerts={weatherData.data.alerts} />
         </div>
       )}
+
+      {/* Flood Predictor - Always show if we have creek data */}
+      <div className="mb-6">
+        <FloodPredictor 
+          creekData={creek}
+          weatherAlerts={alertsData?.alerts || []}
+          weatherForecast={weatherData}
+        />
+      </div>
       
       {/* Modal Action Buttons above charts */}
       <div className="flex gap-3 mb-6">
@@ -794,8 +804,8 @@ export default function CreekDetailsNewPage() {
             {/* Get current values from latest time series data */}
             {(() => {
               const timeSeries = creek.metadata?.value?.timeSeries;
-              let currentDepth = null;
-              let currentFlow = null;
+              let currentDepth: number | null = null;
+              let currentFlow: number | null = null;
               
               if (timeSeries && Array.isArray(timeSeries)) {
                 timeSeries.forEach((series: any) => {
@@ -819,9 +829,9 @@ export default function CreekDetailsNewPage() {
               const baselineDepth = creek.baselineDepth ? parseFloat(creek.baselineDepth) : null;
               const baselineFlow = creek.baselineFlow ? parseFloat(creek.baselineFlow) : null;
               
-              const depthPercentage = currentDepth && baselineDepth ? 
+              const depthPercentage = currentDepth !== null && baselineDepth ? 
                 Math.round((currentDepth / baselineDepth) * 100) : null;
-              const flowPercentage = currentFlow && baselineFlow ? 
+              const flowPercentage = currentFlow !== null && baselineFlow ? 
                 Math.round((currentFlow / baselineFlow) * 100) : null;
               
               return (
@@ -831,7 +841,7 @@ export default function CreekDetailsNewPage() {
                       <CardContent className="pt-6">
                         <div className="text-center">
                           <div className="text-2xl font-bold text-blue-600">
-                            {currentDepth ? `${currentDepth.toFixed(2)} ft` : 'N/A'}
+                            {currentDepth !== null ? `${(currentDepth as number).toFixed(2)} ft` : 'N/A'}
                           </div>
                           <div className="text-sm text-muted-foreground">Current Depth</div>
                           {depthPercentage && (
@@ -846,7 +856,7 @@ export default function CreekDetailsNewPage() {
                       <CardContent className="pt-6">
                         <div className="text-center">
                           <div className="text-2xl font-bold text-green-600">
-                            {currentFlow ? `${currentFlow.toFixed(1)} cfs` : 'N/A'}
+                            {currentFlow !== null ? `${(currentFlow as number).toFixed(1)} cfs` : 'N/A'}
                           </div>
                           <div className="text-sm text-muted-foreground">Current Flow</div>
                           {flowPercentage && (
