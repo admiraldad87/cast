@@ -17,7 +17,19 @@ export default function FloodPredictor({
   weatherForecast, 
   className = '' 
 }: FloodPredictorProps) {
+  console.log('🌊 FloodPredictor component rendering with:', {
+    hasCreekData: !!creekData,
+    weatherAlertsCount: weatherAlerts?.length || 0,
+    hasWeatherForecast: !!weatherForecast
+  });
+
   const { prediction, alerts } = useFloodPrediction(creekData, weatherAlerts, weatherForecast);
+  
+  console.log('🌊 FloodPredictor result:', {
+    hasPrediction: !!prediction,
+    alertsCount: alerts?.length || 0,
+    predictionData: prediction
+  });
 
   if (!prediction && alerts.length === 0) {
     return null;

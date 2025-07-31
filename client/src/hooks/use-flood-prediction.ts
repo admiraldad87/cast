@@ -32,7 +32,15 @@ export function useFloodPrediction(
 ): { prediction: FloodPredictionData | null; alerts: FloodAlert[] } {
 
   const prediction = useMemo(() => {
+    console.log('🌊 Flood prediction analyzing creek data:', {
+      hasCreekData: !!creekData,
+      hasMetadata: !!creekData?.metadata,
+      hasTimeSeries: !!creekData?.metadata?.value?.timeSeries,
+      timeSeriesLength: creekData?.metadata?.value?.timeSeries?.length
+    });
+
     if (!creekData?.metadata?.value?.timeSeries) {
+      console.log('🌊 No time series data available for flood prediction');
       return null;
     }
 
@@ -49,7 +57,15 @@ export function useFloodPrediction(
       ts.variable?.variableDescription?.toLowerCase().includes('stage')
     );
 
+    console.log('🌊 Found time series:', {
+      dischargeSeries: !!dischargeSeries,
+      stageSeries: !!stageSeries,
+      dischargeValues: dischargeSeries?.values?.[0]?.value?.length || 0,
+      stageValues: stageSeries?.values?.[0]?.value?.length || 0
+    });
+
     if (!dischargeSeries?.values?.[0]?.value || !stageSeries?.values?.[0]?.value) {
+      console.log('🌊 Missing required data series for flood prediction');
       return null;
     }
 
