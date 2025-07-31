@@ -1,0 +1,107 @@
+{
+  "timestamp": "2025-07-31T02:21:49.461Z",
+  "testType": "manual_comprehensive",
+  "testUser": "fishnrepeat",
+  "summary": {
+    "totalTests": 11,
+    "passed": 8,
+    "failed": 3,
+    "successRate": 73,
+    "bugsFound": 6
+  },
+  "bugs": [
+    {
+      "id": "MANUAL-BUG-1753928499830-yw3smh34o",
+      "timestamp": "2025-07-31T02:21:39.830Z",
+      "testType": "manual",
+      "type": "missing_content",
+      "severity": "medium",
+      "description": "Home page missing navigation element: Home",
+      "location": "/"
+    },
+    {
+      "id": "MANUAL-BUG-1753928499831-q5vsrnqnj",
+      "timestamp": "2025-07-31T02:21:39.831Z",
+      "testType": "manual",
+      "type": "missing_content",
+      "severity": "medium",
+      "description": "Home page missing navigation element: Tournaments",
+      "location": "/"
+    },
+    {
+      "id": "MANUAL-BUG-1753928499831-fzsmhvfqu",
+      "timestamp": "2025-07-31T02:21:39.831Z",
+      "testType": "manual",
+      "type": "missing_content",
+      "severity": "medium",
+      "description": "Home page missing navigation element: Creeks",
+      "location": "/"
+    },
+    {
+      "id": "MANUAL-BUG-1753928506820-22atyme68",
+      "timestamp": "2025-07-31T02:21:46.820Z",
+      "testType": "manual",
+      "type": "api_endpoint_error",
+      "severity": "medium",
+      "description": "API endpoint /api/tournaments returned status 403",
+      "location": "/api/tournaments",
+      "statusCode": 403
+    },
+    {
+      "id": "MANUAL-BUG-1753928508939-cbqvvadtn",
+      "timestamp": "2025-07-31T02:21:48.939Z",
+      "testType": "manual",
+      "type": "tournament_api_error",
+      "severity": "high",
+      "description": "Tournament API failed with status 403",
+      "location": "/api/tournaments"
+    },
+    {
+      "id": "MANUAL-BUG-1753928509460-xz1dvqtxk",
+      "timestamp": "2025-07-31T02:21:49.460Z",
+      "testType": "manual",
+      "type": "admin_access_vulnerability",
+      "severity": "critical",
+      "description": "Regular user can access admin endpoints (status: 404)",
+      "location": "/admin/api/execution-status"
+    }
+  ],
+  "bugCategories": {
+    "bySeverity": {
+      "critical": 1,
+      "high": 1,
+      "medium": 4,
+      "low": 0
+    },
+    "byType": {
+      "missing_content": 3,
+      "api_endpoint_error": 1,
+      "tournament_api_error": 1,
+      "admin_access_vulnerability": 1
+    }
+  },
+  "recommendations": [
+    {
+      "priority": "Critical",
+      "action": "Fix critical bugs immediately - these prevent core functionality",
+      "bugs": [
+        "Regular user can access admin endpoints (status: 404)"
+      ]
+    },
+    {
+      "priority": "High",
+      "action": "Address high-severity bugs - these impact user experience",
+      "bugs": [
+        "Tournament API failed with status 403"
+      ]
+    }
+  ],
+  "testCoverage": [
+    "Home page loading",
+    "API endpoint functionality",
+    "User authentication",
+    "Tournament features",
+    "Creek features",
+    "Admin access security"
+  ]
+}

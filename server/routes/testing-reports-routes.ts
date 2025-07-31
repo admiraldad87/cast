@@ -102,7 +102,7 @@ Timestamp: ${bug.timestamp}`;
 async function deduplicateBug(bug: any): Promise<any> {
   try {
     await initializeDeduplicator();
-    return globalDeduplicator.checkAndDeduplicate(bug);
+    return globalDeduplicator.deduplicate(bug);
   } catch (error: any) {
     console.error('Bug deduplication error:', error.message);
     return bug; // Return original if deduplication fails
@@ -394,3 +394,4 @@ router.post("/mark-fixed", verifyToken, requireAdmin, async (req, res) => {
 });
 
 export const testingReportsRouter = router;
+export default router;

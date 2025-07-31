@@ -1,0 +1,109 @@
+{
+  "timestamp": "2025-07-31T02:19:54.295Z",
+  "testType": "manual_comprehensive",
+  "testUser": "fishnrepeat",
+  "summary": {
+    "totalTests": 10,
+    "passed": 8,
+    "failed": 2,
+    "successRate": 80,
+    "bugsFound": 6
+  },
+  "bugs": [
+    {
+      "id": "MANUAL-BUG-1753928387254-wu5ste6uk",
+      "timestamp": "2025-07-31T02:19:47.254Z",
+      "testType": "manual",
+      "type": "missing_content",
+      "severity": "medium",
+      "description": "Home page missing navigation element: Home",
+      "location": "/"
+    },
+    {
+      "id": "MANUAL-BUG-1753928387255-hfahsr14c",
+      "timestamp": "2025-07-31T02:19:47.255Z",
+      "testType": "manual",
+      "type": "missing_content",
+      "severity": "medium",
+      "description": "Home page missing navigation element: Tournaments",
+      "location": "/"
+    },
+    {
+      "id": "MANUAL-BUG-1753928387255-4y39gidsu",
+      "timestamp": "2025-07-31T02:19:47.255Z",
+      "testType": "manual",
+      "type": "missing_content",
+      "severity": "medium",
+      "description": "Home page missing navigation element: Creeks",
+      "location": "/"
+    },
+    {
+      "id": "MANUAL-BUG-1753928387738-9jjssq5mw",
+      "timestamp": "2025-07-31T02:19:47.738Z",
+      "testType": "manual",
+      "type": "authentication_failure",
+      "severity": "high",
+      "description": "Failed to authenticate user fishnrepeat",
+      "location": "/api/jwt-login",
+      "response": "{\"success\":false,\"error\":\"Incorrect username or password.\"}"
+    },
+    {
+      "id": "MANUAL-BUG-1753928391147-eocrpud6g",
+      "timestamp": "2025-07-31T02:19:51.147Z",
+      "testType": "manual",
+      "type": "api_endpoint_error",
+      "severity": "medium",
+      "description": "API endpoint /api/tournaments returned status 403",
+      "location": "/api/tournaments",
+      "statusCode": 403
+    },
+    {
+      "id": "MANUAL-BUG-1753928393657-m91inbvo5",
+      "timestamp": "2025-07-31T02:19:53.657Z",
+      "testType": "manual",
+      "type": "tournament_api_error",
+      "severity": "high",
+      "description": "Tournament API failed with status 403",
+      "location": "/api/tournaments"
+    }
+  ],
+  "bugCategories": {
+    "bySeverity": {
+      "critical": 0,
+      "high": 2,
+      "medium": 4,
+      "low": 0
+    },
+    "byType": {
+      "missing_content": 3,
+      "authentication_failure": 1,
+      "api_endpoint_error": 1,
+      "tournament_api_error": 1
+    }
+  },
+  "recommendations": [
+    {
+      "priority": "High",
+      "action": "Address high-severity bugs - these impact user experience",
+      "bugs": [
+        "Failed to authenticate user fishnrepeat",
+        "Tournament API failed with status 403"
+      ]
+    },
+    {
+      "priority": "Security",
+      "action": "Review authentication and authorization systems",
+      "bugs": [
+        "Failed to authenticate user fishnrepeat"
+      ]
+    }
+  ],
+  "testCoverage": [
+    "Home page loading",
+    "API endpoint functionality",
+    "User authentication",
+    "Tournament features",
+    "Creek features",
+    "Admin access security"
+  ]
+}

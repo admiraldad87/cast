@@ -10332,9 +10332,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     const { testingReportsRouter } = await import("./routes/testing-reports-routes.js");
     
     app.use("/api/forum", forumRoutes.forumRouter);
-    app.use("/api/user-tutorials", tutorialRouter);
-    app.use("/api/catch-submissions", catchSubmissionRouter);
-    app.use("/api/community", communityRouter);
+    app.use("/api/user-tutorials", tutorialRoutes.tutorialRouter);
+    app.use("/api/catch-submissions", catchRoutes.catchSubmissionRouter);
+    app.use("/api/community", communityRoutes.communityRouter);
     app.use("/admin/api", testingReportsRouter);
     
     // Add direct API admin route for testing reports
@@ -11265,6 +11265,39 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     } catch (error) {
       console.error('Error fetching comment count:', error);
       res.status(500).json({ error: 'Failed to fetch comment count' });
+    }
+  });
+
+  // Add temporary public tournament endpoint to bypass compilation issues
+  app.get('/api/tournaments', async (req, res) => {
+    try {
+      console.log('Public tournament route accessed');
+      // Simple public tournament listing
+      const tournamentsData = await db.select({
+        id: tournaments.id,
+        name: tournaments.name,
+        description: tournaments.description,
+        startDate: tournaments.startDate,
+        endDate: tournaments.endDate,
+        location: tournaments.location,
+        maxParticipants: tournaments.maxParticipants,
+        entryFee: tournaments.entryFee,
+        prizePool: tournaments.prizePool,
+        status: tournaments.status,
+        tournamentType: tournaments.tournamentType,
+        logoUrl: tournaments.logoUrl,
+        isPrivate: tournaments.isPrivate,
+        createdAt: tournaments.createdAt
+      })
+      .from(tournaments)
+      .where(eq(tournaments.isPrivate, false))
+      .orderBy(desc(tournaments.createdAt));
+      
+      console.log(`Found ${tournamentsData.length} public tournaments`);
+      res.json(tournamentsData);
+    } catch (error) {
+      console.error('Error fetching public tournaments:', error);
+      res.status(500).json({ error: 'Failed to fetch tournaments' });
     }
   });
 

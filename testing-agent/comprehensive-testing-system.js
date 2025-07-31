@@ -110,9 +110,9 @@ class ComprehensiveTestingAgent {
         await this.page.click('a:has-text("Login"), a:has-text("Sign In")');
         await this.page.waitForTimeout(1000);
         
-        // Fill login form
-        await this.page.fill('input[type="text"], input[name="username"]', 'admin');
-        await this.page.fill('input[type="password"], input[name="password"]', 'admin123');
+        // Fill login form with test account
+        await this.page.fill('input[type="text"], input[name="username"]', 'fishnrepeat');
+        await this.page.fill('input[type="password"], input[name="password"]', 'password123');
         await this.page.click('button[type="submit"], button:has-text("Login")');
         await this.page.waitForTimeout(3000);
       }
@@ -891,3 +891,9 @@ Respond in JSON format as an array of test objects.`;
 
 export default ComprehensiveTestingAgent;
 export { ComprehensiveTestingAgent };
+
+// Execute testing if run directly
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const agent = new ComprehensiveTestingAgent();
+  agent.run().catch(console.error);
+}

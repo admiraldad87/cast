@@ -395,8 +395,44 @@ const validateAdminOnly = async (req, res, next) => {
   }
 };
 
-// Get all tournaments (admin only)
-router.get('/', validateAdminOnly, async (req, res) => {
+// Get public tournaments (accessible to all users)
+router.get('/', async (req, res) => {
+  try {
+    console.log('Tournament route accessed: GET / (public tournaments)');
+    // Only show public tournaments to regular users - simplified for now
+    const publicTournaments = await db.select({
+      id: tournaments.id,
+      name: tournaments.name,
+      description: tournaments.description,
+      startDate: tournaments.startDate,
+      endDate: tournaments.endDate,
+      location: tournaments.location,
+      maxParticipants: tournaments.maxParticipants,
+      entryFee: tournaments.entryFee,
+      prizePool: tournaments.prizePool,
+      status: tournaments.status,
+      tournamentType: tournaments.tournamentType,
+      logoUrl: tournaments.logoUrl,
+      bannerUrl: tournaments.bannerUrl,
+      isPrivate: tournaments.isPrivate,
+      rules: tournaments.rules,
+      createdBy: tournaments.createdBy,
+      createdAt: tournaments.createdAt
+    })
+      .from(tournaments)
+      .where(eq(tournaments.isPrivate, false))
+      .orderBy(desc(tournaments.createdAt));
+    
+    console.log(`Found ${publicTournaments.length} public tournaments`);
+    res.json(publicTournaments);
+  } catch (error) {
+    console.error('Error fetching tournaments:', error);
+    res.status(500).json({ error: 'Failed to fetch tournaments' });
+  }
+});
+
+// Get all tournaments including private ones (admin only)
+router.get('/all', validateAdminOnly, async (req, res) => {
   try {
     const allTournaments = await db.select()
       .from(tournaments)

@@ -1,0 +1,79 @@
+{
+  "timestamp": "2025-07-31T02:25:11.089Z",
+  "testType": "manual_comprehensive",
+  "testUser": "fishnrepeat",
+  "summary": {
+    "totalTests": 11,
+    "passed": 10,
+    "failed": 1,
+    "successRate": 91,
+    "bugsFound": 4
+  },
+  "bugs": [
+    {
+      "id": "MANUAL-BUG-1753928696629-9hemv4y41",
+      "timestamp": "2025-07-31T02:24:56.629Z",
+      "testType": "manual",
+      "type": "missing_content",
+      "severity": "medium",
+      "description": "Home page missing navigation element: Home",
+      "location": "/"
+    },
+    {
+      "id": "MANUAL-BUG-1753928696630-d4i6usyam",
+      "timestamp": "2025-07-31T02:24:56.630Z",
+      "testType": "manual",
+      "type": "missing_content",
+      "severity": "medium",
+      "description": "Home page missing navigation element: Tournaments",
+      "location": "/"
+    },
+    {
+      "id": "MANUAL-BUG-1753928696630-uy1g6c28u",
+      "timestamp": "2025-07-31T02:24:56.630Z",
+      "testType": "manual",
+      "type": "missing_content",
+      "severity": "medium",
+      "description": "Home page missing navigation element: Creeks",
+      "location": "/"
+    },
+    {
+      "id": "MANUAL-BUG-1753928711087-s8vz9shpf",
+      "timestamp": "2025-07-31T02:25:11.087Z",
+      "testType": "manual",
+      "type": "admin_access_vulnerability",
+      "severity": "critical",
+      "description": "Regular user can access admin endpoints (status: 404)",
+      "location": "/admin/api/execution-status"
+    }
+  ],
+  "bugCategories": {
+    "bySeverity": {
+      "critical": 1,
+      "high": 0,
+      "medium": 3,
+      "low": 0
+    },
+    "byType": {
+      "missing_content": 3,
+      "admin_access_vulnerability": 1
+    }
+  },
+  "recommendations": [
+    {
+      "priority": "Critical",
+      "action": "Fix critical bugs immediately - these prevent core functionality",
+      "bugs": [
+        "Regular user can access admin endpoints (status: 404)"
+      ]
+    }
+  ],
+  "testCoverage": [
+    "Home page loading",
+    "API endpoint functionality",
+    "User authentication",
+    "Tournament features",
+    "Creek features",
+    "Admin access security"
+  ]
+}
