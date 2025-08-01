@@ -18,7 +18,8 @@ export default function WaterTrendIndicator({ creekData, className = '' }: Water
   console.log('💧 WaterTrendIndicator analyzing creek data:', {
     hasCreekData: !!creekData,
     hasMetadata: !!creekData?.metadata,
-    hasTimeSeries: !!creekData?.metadata?.value?.timeSeries
+    hasTimeSeries: !!creekData?.metadata?.value?.timeSeries,
+    componentLoaded: 'WaterTrendIndicator'
   });
 
   const getTrendData = (): TrendData => {
@@ -77,7 +78,7 @@ export default function WaterTrendIndicator({ creekData, className = '' }: Water
 
     // Get recent readings (last 6 data points)
     const recentData = primarySeries.slice(-6);
-    const values = recentData.map((d: any) => parseFloat(d.value)).filter(v => !isNaN(v));
+    const values = recentData.map((d: any) => parseFloat(d.value)).filter((v: number) => !isNaN(v));
     
     if (values.length < 3) {
       return {

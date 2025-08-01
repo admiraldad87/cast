@@ -73,6 +73,7 @@ export default function CreekDetailsNewPage() {
     waterData: false,
     charts: false,
     fishability: false,
+    floodTrend: true, // Keep flood/drought trend visible by default
     weather: true // Weather alerts always visible on mobile, so keep weather section open
   });
   
@@ -553,8 +554,23 @@ export default function CreekDetailsNewPage() {
         </div>
       )}
 
-      {/* Water Trend Indicator - Visual arrows showing creek conditions */}
-      <div className="mb-6">
+      {/* Water Trend Indicator - Mobile Accordion Section */}
+      <MobileAccordionSection 
+        sectionKey="floodTrend" 
+        title="Flood / Drought Trend" 
+        defaultOpen={true}
+      >
+        <WaterTrendIndicator 
+          creekData={creek}
+          className="mt-4"
+        />
+      </MobileAccordionSection>
+      
+      {/* Water Trend Indicator - Desktop Always Visible */}
+      <div className="hidden md:block mb-6">
+        <div className="mb-2">
+          <h3 className="text-lg font-semibold">Flood / Drought Trend</h3>
+        </div>
         <WaterTrendIndicator 
           creekData={creek}
         />
