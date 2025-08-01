@@ -97,15 +97,64 @@ export function useWaterTrend(usgsId: string) {
       isDroughtLevel
     });
 
-    // Calculate dynamic rate thresholds based on current flow level
-    const significantRateThreshold = isFlow ? Math.max(currentLevel * 0.02, 10) : 0.5; // 2% of current flow or minimum 10 cfs for flow, 0.5 ft for height
-    const moderateRateThreshold = isFlow ? Math.max(currentLevel * 0.01, 5) : 0.25; // 1% of current flow or minimum 5 cfs for flow, 0.25 ft for height
+    // Calculate baseline from historical data (median of all values)
+    const allValues = primaryData.map((d: any) => parseFloat(d.value)).filter((v: number) => !isNaN(v));
+    const sortedValues = [...allValues].sort((a, b) => a - b);
+    const baseline = sortedValues[Math.floor(sortedValues.length / 2)]; // median value
+    
+    // Determine water body classification based on baseline flow/height
+    let waterBodyType: 'small_creek' | 'medium_creek' | 'large_creek' | 'river' | 'major_river';
+    if (isFlow) {
+      if (baseline < 100) waterBodyType = 'small_creek';
+      else if (baseline < 500) waterBodyType = 'medium_creek'; 
+      else if (baseline < 1000) waterBodyType = 'large_creek';
+      else if (baseline < 2000) waterBodyType = 'river';
+      else waterBodyType = 'major_river';
+    } else {
+      if (baseline < 3) waterBodyType = 'small_creek';
+      else if (baseline < 6) waterBodyType = 'medium_creek';
+      else if (baseline < 10) waterBodyType = 'large_creek';
+      else if (baseline < 15) waterBodyType = 'river';
+      else waterBodyType = 'major_river';
+    }
 
-    console.log('📊 Rate thresholds:', {
+    // Set thresholds based on water body type and baseline
+    let significantRateThreshold: number;
+    let moderateRateThreshold: number;
+    
+    switch (waterBodyType) {
+      case 'small_creek':
+        significantRateThreshold = isFlow ? Math.max(baseline * 0.05, 2) : Math.max(baseline * 0.1, 0.1);
+        moderateRateThreshold = isFlow ? Math.max(baseline * 0.02, 1) : Math.max(baseline * 0.05, 0.05);
+        break;
+      case 'medium_creek':
+        significantRateThreshold = isFlow ? Math.max(baseline * 0.04, 10) : Math.max(baseline * 0.08, 0.2);
+        moderateRateThreshold = isFlow ? Math.max(baseline * 0.015, 5) : Math.max(baseline * 0.04, 0.1);
+        break;
+      case 'large_creek':
+        significantRateThreshold = isFlow ? Math.max(baseline * 0.03, 20) : Math.max(baseline * 0.06, 0.3);
+        moderateRateThreshold = isFlow ? Math.max(baseline * 0.01, 10) : Math.max(baseline * 0.03, 0.15);
+        break;
+      case 'river':
+        significantRateThreshold = isFlow ? Math.max(baseline * 0.025, 30) : Math.max(baseline * 0.05, 0.4);
+        moderateRateThreshold = isFlow ? Math.max(baseline * 0.008, 15) : Math.max(baseline * 0.025, 0.2);
+        break;
+      case 'major_river':
+        significantRateThreshold = isFlow ? Math.max(baseline * 0.02, 50) : Math.max(baseline * 0.04, 0.5);
+        moderateRateThreshold = isFlow ? Math.max(baseline * 0.005, 25) : Math.max(baseline * 0.02, 0.25);
+        break;
+    }
+
+    console.log('💧 Baseline analysis:', {
+      waterBodyType,
+      baseline: baseline.toFixed(3),
       currentLevel: currentLevel.toFixed(3),
+      percentChange: percentChange.toFixed(2) + '%',
       ratePerHour: ratePerHour.toFixed(4),
-      significantRateThreshold: significantRateThreshold.toFixed(3),
-      moderateRateThreshold: moderateRateThreshold.toFixed(3)
+      significantThreshold: significantRateThreshold.toFixed(3),
+      moderateThreshold: moderateRateThreshold.toFixed(3),
+      willShowSignificant: Math.abs(ratePerHour) > significantRateThreshold,
+      willShowModerate: Math.abs(ratePerHour) > moderateRateThreshold
     });
 
     // Classify the trend
@@ -117,7 +166,7 @@ export function useWaterTrend(usgsId: string) {
         color: 'text-red-600',
         description: 'Flooding conditions - extreme rise!'
       };
-    } else if (percentChange > 20 || ratePerHour > significantRateThreshold) {
+    } else if (percentChange > 20 || Math.abs(ratePerHour) > significantRateThreshold) {
       return {
         direction: 'rising',
         intensity: 'high',
@@ -125,7 +174,7 @@ export function useWaterTrend(usgsId: string) {
         color: 'text-orange-600',
         description: 'Creek actively rising'
       };
-    } else if (percentChange > 5 || ratePerHour > moderateRateThreshold) {
+    } else if (percentChange > 5 || Math.abs(ratePerHour) > moderateRateThreshold) {
       return {
         direction: 'rising',
         intensity: 'medium',
@@ -141,7 +190,7 @@ export function useWaterTrend(usgsId: string) {
         color: 'text-amber-600',
         description: 'Drought conditions - very low water'
       };
-    } else if (percentChange < -10) {
+    } else if (percentChange < -10 || Math.abs(ratePerHour) > moderateRateThreshold) {
       return {
         direction: 'falling',
         intensity: 'medium',
