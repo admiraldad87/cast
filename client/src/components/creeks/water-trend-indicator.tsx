@@ -101,11 +101,15 @@ export default function WaterTrendIndicator({ creekData, className = '' }: Water
 
     console.log('💧 Trend analysis:', {
       isFlow,
-      first,
-      last,
-      percentChange: percentChange.toFixed(2),
-      ratePerHour: ratePerHour.toFixed(2),
-      currentLevel: last
+      dataPoints: values.length,
+      timeSpanHours: timeSpanHours.toFixed(2),
+      first: first.toFixed(3),
+      last: last.toFixed(3),
+      percentChange: percentChange.toFixed(2) + '%',
+      ratePerHour: ratePerHour.toFixed(4),
+      currentLevel: last.toFixed(3),
+      isExtremeLevel,
+      isDroughtLevel
     });
 
     // Determine trend based on percentage change and absolute values
