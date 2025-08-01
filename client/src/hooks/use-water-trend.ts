@@ -21,22 +21,28 @@ export function useWaterTrend(usgsId: string) {
   });
 
   const analyzeTrend = (): TrendData => {
+    // The historical endpoint returns data wrapped in a value property
+    const flowTimeSeries = flowData?.value?.timeSeries?.[0];
+    const heightTimeSeries = heightData?.value?.timeSeries?.[0];
+    
     console.log('💧 Historical data analysis:', {
-      hasFlowData: !!flowData?.timeSeries?.[0]?.values?.[0]?.value,
-      hasHeightData: !!heightData?.timeSeries?.[0]?.values?.[0]?.value,
-      flowDataPoints: flowData?.timeSeries?.[0]?.values?.[0]?.value?.length || 0,
-      heightDataPoints: heightData?.timeSeries?.[0]?.values?.[0]?.value?.length || 0
+      hasFlowData: !!flowTimeSeries?.values?.[0]?.value,
+      hasHeightData: !!heightTimeSeries?.values?.[0]?.value,
+      flowDataPoints: flowTimeSeries?.values?.[0]?.value?.length || 0,
+      heightDataPoints: heightTimeSeries?.values?.[0]?.value?.length || 0,
+      flowSample: flowTimeSeries?.values?.[0]?.value?.slice(0, 2),
+      heightSample: heightTimeSeries?.values?.[0]?.value?.slice(0, 2)
     });
 
     // Use flow data if available, otherwise height data
     let primaryData = null;
     let isFlow = false;
 
-    if (flowData?.timeSeries?.[0]?.values?.[0]?.value?.length > 0) {
-      primaryData = flowData.timeSeries[0].values[0].value;
+    if (flowTimeSeries?.values?.[0]?.value?.length > 0) {
+      primaryData = flowTimeSeries.values[0].value;
       isFlow = true;
-    } else if (heightData?.timeSeries?.[0]?.values?.[0]?.value?.length > 0) {
-      primaryData = heightData.timeSeries[0].values[0].value;
+    } else if (heightTimeSeries?.values?.[0]?.value?.length > 0) {
+      primaryData = heightTimeSeries.values[0].value;
       isFlow = false;
     }
 
