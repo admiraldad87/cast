@@ -554,27 +554,7 @@ export default function CreekDetailsNewPage() {
         </div>
       )}
 
-      {/* Water Trend Indicator - Mobile Accordion Section */}
-      <MobileAccordionSection 
-        sectionKey="floodTrend" 
-        title="Flood / Drought Trend" 
-        defaultOpen={true}
-      >
-        <WaterTrendIndicator 
-          creekData={creek}
-          className="mt-4"
-        />
-      </MobileAccordionSection>
-      
-      {/* Water Trend Indicator - Desktop Always Visible */}
-      <div className="hidden md:block mb-6">
-        <div className="mb-2">
-          <h3 className="text-lg font-semibold">Flood / Drought Trend</h3>
-        </div>
-        <WaterTrendIndicator 
-          creekData={creek}
-        />
-      </div>
+
       
       {/* Modal Action Buttons above charts */}
       <div className="flex gap-3 mb-6">
@@ -905,6 +885,12 @@ export default function CreekDetailsNewPage() {
                       </CardContent>
                     </Card>
                   )}
+                  
+                  {/* Water Trend Indicator - Integrated into Current Conditions */}
+                  <WaterTrendIndicator 
+                    creekData={creek}
+                    className="mt-4"
+                  />
                 </div>
               );
             })()}
@@ -1353,6 +1339,20 @@ export default function CreekDetailsNewPage() {
           </div>
         </div>
       )}
+      
+      {/* Desktop Water Trend Indicator - Integrated into Current Conditions */}
+      <div className="hidden md:block mb-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Water Trend Analysis</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <WaterTrendIndicator 
+              creekData={creek}
+            />
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }
