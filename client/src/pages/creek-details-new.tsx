@@ -20,7 +20,7 @@ import CreekLoading from '@/components/creeks/creek-loading';
 import CreekReportList from '@/components/creeks/creek-report-list';
 import CreekReportForm from '@/components/creeks/creek-report-form';
 import WeatherAlertBar from '@/components/weather/weather-alert-bar';
-import FloodPredictor from '@/components/creeks/flood-predictor';
+import WaterTrendIndicator from '@/components/creeks/water-trend-indicator';
 import { StrikeTimeButton } from '@/components/striketime-button';
 import HourlyWeatherDisplay from '@/components/weather/hourly-weather-display';
 import { useUser } from '@/hooks/use-user';
@@ -553,12 +553,10 @@ export default function CreekDetailsNewPage() {
         </div>
       )}
 
-      {/* Flood Predictor - Always show if we have creek data */}
+      {/* Water Trend Indicator - Visual arrows showing creek conditions */}
       <div className="mb-6">
-        <FloodPredictor 
+        <WaterTrendIndicator 
           creekData={creek}
-          weatherAlerts={alertsData?.alerts || []}
-          weatherForecast={weatherData}
         />
       </div>
       
