@@ -79,8 +79,8 @@ export default function WeatherPage() {
     
     for (const state of SUPPORTED_STATES) {
       try {
-        // Use enhanced weather alerts API with 120-second monitoring
-        const response = await fetch(`/api/weather-enhanced/alerts/state/${state.code}`);
+        // Use the correct weather alerts API endpoint
+        const response = await fetch(`/api/weather/alerts?state=${state.code}`);
         const data = await response.json();
         
         stateData.push({

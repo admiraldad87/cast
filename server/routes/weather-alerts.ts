@@ -50,7 +50,7 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
 // Check if alert geometry intersects with radius around point
 function isAlertWithinRadius(alertGeometry: any, centerLat: number, centerLon: number, radiusMiles: number): boolean {
   if (!alertGeometry || !alertGeometry.coordinates) {
-    return true; // Include alerts without geometry data to be safe
+    return false; // Exclude alerts without geometry data for better filtering
   }
 
   // Handle different geometry types
@@ -276,6 +276,12 @@ router.get('/alerts', async (req, res) => {
     let filteredAlerts = transformedAlerts;
     if (!isNaN(lat) && !isNaN(lon)) {
       filteredAlerts = filterAlertsByRadius(transformedAlerts, lat, lon, 30);
+      console.log(`🎯 Filtered ${transformedAlerts.length} alerts to ${filteredAlerts.length} within 30 miles of ${lat}, ${lon}`);
+      
+      // Log distances for debugging
+      filteredAlerts.forEach(alert => {
+        console.log(`📍 Alert "${alert.event}" in ${alert.areaDesc} passed distance filter`);
+      });
     }
     
     res.json({ alerts: filteredAlerts });
