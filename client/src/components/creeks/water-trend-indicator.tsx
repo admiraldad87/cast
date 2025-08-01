@@ -49,7 +49,9 @@ export default function WaterTrendIndicator({ creekData, className = '' }: Water
       hasFlowData: !!flowSeries,
       hasHeightData: !!heightSeries,
       flowValues: flowSeries?.values?.[0]?.value?.length || 0,
-      heightValues: heightSeries?.values?.[0]?.value?.length || 0
+      heightValues: heightSeries?.values?.[0]?.value?.length || 0,
+      flowSample: flowSeries?.values?.[0]?.value?.slice(0, 2),
+      heightSample: heightSeries?.values?.[0]?.value?.slice(0, 2)
     });
 
     if (!flowSeries?.values?.[0]?.value && !heightSeries?.values?.[0]?.value) {
@@ -62,31 +64,39 @@ export default function WaterTrendIndicator({ creekData, className = '' }: Water
       };
     }
 
-    // Use whichever data series is available
-    const primarySeries = flowSeries?.values?.[0]?.value || heightSeries?.values?.[0]?.value;
-    const isFlow = !!flowSeries?.values?.[0]?.value;
+    // Use whichever data series is available, prioritizing flow over height
+    let primarySeries = null;
+    let isFlow = false;
     
-    if (primarySeries.length < 3) {
+    if (flowSeries?.values?.[0]?.value && Array.isArray(flowSeries.values[0].value)) {
+      primarySeries = flowSeries.values[0].value;
+      isFlow = true;
+    } else if (heightSeries?.values?.[0]?.value && Array.isArray(heightSeries.values[0].value)) {
+      primarySeries = heightSeries.values[0].value;
+      isFlow = false;
+    }
+    
+    if (!primarySeries || primarySeries.length < 2) {
       return {
         direction: 'stable',
         intensity: 'low',
         symbol: '→', 
         color: 'text-gray-500',
-        description: 'Insufficient data for trend'
+        description: `Insufficient data points (${primarySeries?.length || 0})`
       };
     }
 
-    // Get recent readings (last 6 data points)
-    const recentData = primarySeries.slice(-6);
+    // Get recent readings (last 6 data points for trend analysis)
+    const recentData = primarySeries.slice(-Math.min(6, primarySeries.length));
     const values = recentData.map((d: any) => parseFloat(d.value)).filter((v: number) => !isNaN(v));
     
-    if (values.length < 3) {
+    if (values.length < 2) {
       return {
         direction: 'stable',
         intensity: 'low',
         symbol: '→',
         color: 'text-gray-500', 
-        description: 'Invalid data values'
+        description: `Invalid data values (${values.length} valid)`
       };
     }
 
@@ -99,6 +109,11 @@ export default function WaterTrendIndicator({ creekData, className = '' }: Water
     const timeSpanHours = recentData.length * 0.25; // Assuming 15-minute intervals
     const ratePerHour = (last - first) / timeSpanHours;
 
+    // Determine trend based on percentage change and absolute values
+    const currentLevel = last;
+    const isExtremeLevel = isFlow ? currentLevel > 2000 : currentLevel > 15; // High flow/height thresholds
+    const isDroughtLevel = isFlow ? currentLevel < 50 : currentLevel < 2;   // Low flow/height thresholds
+
     console.log('💧 Trend analysis:', {
       isFlow,
       dataPoints: values.length,
@@ -109,13 +124,9 @@ export default function WaterTrendIndicator({ creekData, className = '' }: Water
       ratePerHour: ratePerHour.toFixed(4),
       currentLevel: last.toFixed(3),
       isExtremeLevel,
-      isDroughtLevel
+      isDroughtLevel,
+      rawDataLength: primarySeries.length
     });
-
-    // Determine trend based on percentage change and absolute values
-    const currentLevel = last;
-    const isExtremeLevel = isFlow ? currentLevel > 2000 : currentLevel > 15; // High flow/height thresholds
-    const isDroughtLevel = isFlow ? currentLevel < 50 : currentLevel < 2;   // Low flow/height thresholds
 
     // Classify the trend
     if (percentChange > 50 || (percentChange > 20 && isExtremeLevel)) {
