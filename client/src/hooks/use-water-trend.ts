@@ -97,6 +97,17 @@ export function useWaterTrend(usgsId: string) {
       isDroughtLevel
     });
 
+    // Calculate dynamic rate thresholds based on current flow level
+    const significantRateThreshold = isFlow ? Math.max(currentLevel * 0.02, 10) : 0.5; // 2% of current flow or minimum 10 cfs for flow, 0.5 ft for height
+    const moderateRateThreshold = isFlow ? Math.max(currentLevel * 0.01, 5) : 0.25; // 1% of current flow or minimum 5 cfs for flow, 0.25 ft for height
+
+    console.log('📊 Rate thresholds:', {
+      currentLevel: currentLevel.toFixed(3),
+      ratePerHour: ratePerHour.toFixed(4),
+      significantRateThreshold: significantRateThreshold.toFixed(3),
+      moderateRateThreshold: moderateRateThreshold.toFixed(3)
+    });
+
     // Classify the trend
     if (percentChange > 50 || (percentChange > 20 && isExtremeLevel)) {
       return {
@@ -106,7 +117,7 @@ export function useWaterTrend(usgsId: string) {
         color: 'text-red-600',
         description: 'Flooding conditions - extreme rise!'
       };
-    } else if (percentChange > 20 || ratePerHour > 2) {
+    } else if (percentChange > 20 || ratePerHour > significantRateThreshold) {
       return {
         direction: 'rising',
         intensity: 'high',
@@ -114,7 +125,7 @@ export function useWaterTrend(usgsId: string) {
         color: 'text-orange-600',
         description: 'Creek actively rising'
       };
-    } else if (percentChange > 5) {
+    } else if (percentChange > 5 || ratePerHour > moderateRateThreshold) {
       return {
         direction: 'rising',
         intensity: 'medium',
