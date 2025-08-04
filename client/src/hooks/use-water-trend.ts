@@ -102,20 +102,40 @@ export function useWaterTrend(usgsId: string) {
     const sortedValues = [...allValues].sort((a, b) => a - b);
     const baseline = sortedValues[Math.floor(sortedValues.length / 2)]; // median value
     
-    // Determine water body classification based on baseline flow/height
+    // Determine water body classification 
+    // For height (depth) data, we need to use flow data for classification when available
+    // because depth doesn't scale linearly with river size like flow does
     let waterBodyType: 'small_creek' | 'medium_creek' | 'large_creek' | 'river' | 'major_river';
+    
     if (isFlow) {
+      // Use flow-based classification (this works well)
       if (baseline < 100) waterBodyType = 'small_creek';
       else if (baseline < 500) waterBodyType = 'medium_creek'; 
       else if (baseline < 1000) waterBodyType = 'large_creek';
       else if (baseline < 2000) waterBodyType = 'river';
       else waterBodyType = 'major_river';
     } else {
-      if (baseline < 3) waterBodyType = 'small_creek';
-      else if (baseline < 6) waterBodyType = 'medium_creek';
-      else if (baseline < 10) waterBodyType = 'large_creek';
-      else if (baseline < 15) waterBodyType = 'river';
-      else waterBodyType = 'major_river';
+      // For height-only data, check if we have historical flow data to classify properly
+      const flowTimeSeries = flowData?.value?.timeSeries?.[0];
+      if (flowTimeSeries?.values?.[0]?.value?.length > 0) {
+        // Use flow data for classification even when analyzing height trends
+        const flowValues = flowTimeSeries.values[0].value.map((d: any) => parseFloat(d.value)).filter((v: number) => !isNaN(v));
+        const sortedFlowValues = [...flowValues].sort((a, b) => a - b);
+        const flowBaseline = sortedFlowValues[Math.floor(sortedFlowValues.length / 2)];
+        
+        if (flowBaseline < 100) waterBodyType = 'small_creek';
+        else if (flowBaseline < 500) waterBodyType = 'medium_creek'; 
+        else if (flowBaseline < 1000) waterBodyType = 'large_creek';
+        else if (flowBaseline < 2000) waterBodyType = 'river';
+        else waterBodyType = 'major_river';
+      } else {
+        // Fallback to height-based classification with more realistic thresholds
+        if (baseline < 1) waterBodyType = 'small_creek';
+        else if (baseline < 2) waterBodyType = 'medium_creek';
+        else if (baseline < 4) waterBodyType = 'large_creek';
+        else if (baseline < 8) waterBodyType = 'river';
+        else waterBodyType = 'major_river';
+      }
     }
 
     // Set thresholds based on water body type and baseline
@@ -146,6 +166,7 @@ export function useWaterTrend(usgsId: string) {
     }
 
     console.log('💧 Baseline analysis:', {
+      dataType: isFlow ? 'flow' : 'height',
       waterBodyType,
       baseline: baseline.toFixed(3),
       currentLevel: currentLevel.toFixed(3),
@@ -154,7 +175,8 @@ export function useWaterTrend(usgsId: string) {
       significantThreshold: significantRateThreshold.toFixed(3),
       moderateThreshold: moderateRateThreshold.toFixed(3),
       willShowSignificant: Math.abs(ratePerHour) > significantRateThreshold,
-      willShowModerate: Math.abs(ratePerHour) > moderateRateThreshold
+      willShowModerate: Math.abs(ratePerHour) > moderateRateThreshold,
+      hasFlowDataForClassification: !isFlow && flowData?.value?.timeSeries?.[0]?.values?.[0]?.value?.length > 0
     });
 
     // Classify the trend
