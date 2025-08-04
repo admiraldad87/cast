@@ -181,16 +181,62 @@ async function calculateAccurateCreekBaselines(creek) {
  */
 async function updateCreekBaseline(creekId, baselineDepth, baselineFlow) {
   try {
+    // First check existing baselines to avoid overwriting good data
+    const existingResult = await pool.query('SELECT baseline_depth, baseline_flow FROM creeks WHERE id = $1', [creekId]);
+    
+    if (existingResult.rows.length === 0) {
+      log(`❌ Creek ${creekId} not found in database`);
+      return false;
+    }
+    
+    const existing = existingResult.rows[0];
     const updateData = {
       baseline_last_updated: new Date()
     };
     
+    let hasUpdates = false;
+    
+    // Only update depth baseline if missing OR significantly different (>50% change)
     if (baselineDepth !== null) {
-      updateData.baseline_depth = baselineDepth;
+      if (!existing.baseline_depth) {
+        updateData.baseline_depth = baselineDepth;
+        hasUpdates = true;
+        log(`📊 Adding missing depth baseline: ${baselineDepth.toFixed(3)}ft`);
+      } else {
+        const existingDepth = parseFloat(existing.baseline_depth);
+        const difference = Math.abs(existingDepth - baselineDepth) / existingDepth;
+        if (difference > 0.5) {
+          updateData.baseline_depth = baselineDepth;
+          hasUpdates = true;
+          log(`📊 Updating depth baseline (${(difference * 100).toFixed(1)}% change): ${existingDepth}ft → ${baselineDepth.toFixed(3)}ft`);
+        } else {
+          log(`✓ Keeping existing depth baseline: ${existingDepth}ft (calculated: ${baselineDepth.toFixed(3)}ft, ${(difference * 100).toFixed(1)}% diff)`);
+        }
+      }
     }
     
+    // Only update flow baseline if missing OR significantly different (>50% change)  
     if (baselineFlow !== null) {
-      updateData.baseline_flow = baselineFlow;
+      if (!existing.baseline_flow) {
+        updateData.baseline_flow = baselineFlow;
+        hasUpdates = true;
+        log(`📊 Adding missing flow baseline: ${baselineFlow.toFixed(1)}cfs`);
+      } else {
+        const existingFlow = parseFloat(existing.baseline_flow);
+        const difference = Math.abs(existingFlow - baselineFlow) / existingFlow;
+        if (difference > 0.5) {
+          updateData.baseline_flow = baselineFlow;
+          hasUpdates = true;
+          log(`📊 Updating flow baseline (${(difference * 100).toFixed(1)}% change): ${existingFlow}cfs → ${baselineFlow.toFixed(1)}cfs`);
+        } else {
+          log(`✓ Keeping existing flow baseline: ${existingFlow}cfs (calculated: ${baselineFlow.toFixed(1)}cfs, ${(difference * 100).toFixed(1)}% diff)`);
+        }
+      }
+    }
+    
+    if (!hasUpdates) {
+      log(`✓ No baseline updates needed for creek ${creekId} - existing data is adequate`);
+      return true;
     }
     
     // Use raw SQL to avoid schema import issues

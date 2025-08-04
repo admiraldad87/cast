@@ -89,8 +89,13 @@ async function fetchHistoricalData(
         return !isNaN(value) && value >= 0 && value < 999999;
       });
 
-      console.log(`✅ Retrieved ${validValues.length} valid data points for ${usgsId} (${parameterCode})`);
-      return validValues;
+          console.log(`✅ Retrieved ${validValues.length} valid data points for ${usgsId} (${parameterCode})`);
+      
+      // Store original data structure to maintain compatibility
+      return validValues.map(point => ({
+        ...point,
+        value: point.value.toString() // Ensure value is string for consistency
+      }));
 
     } catch (error) {
       console.log(`❌ Attempt ${attempt + 1} failed for ${usgsId} (${parameterCode}): ${error}`);
@@ -154,30 +159,52 @@ export async function calculateCreekBaselines(creekId: number, usgsId: string): 
     const depthBaseline = calculateMedianBaseline(depthData);
     const flowBaseline = calculateMedianBaseline(flowData);
 
-    // Update database only if we have valid baselines
+    // Update database only if we have NEW valid baselines (don't overwrite existing good data)
+    const existingCreek = await db.select().from(creeks).where(eq(creeks.id, creekId)).limit(1);
+    
+    if (existingCreek.length === 0) {
+      console.log(`❌ Creek ${creekId} not found in database`);
+      return { success: false, error: 'Creek not found' };
+    }
+
     const updates: any = {
       baselineLastUpdated: new Date()
     };
 
+    let hasUpdates = false;
+
+    // Only update depth baseline if it's missing OR the new calculation is significantly better
     if (depthBaseline !== null) {
-      updates.baselineDepth = depthBaseline.toString();
+      const currentDepth = existingCreek[0].baselineDepth;
+      if (!currentDepth || Math.abs(parseFloat(currentDepth) - depthBaseline) > depthBaseline * 0.5) {
+        updates.baselineDepth = depthBaseline.toString();
+        hasUpdates = true;
+        console.log(`📊 Updating depth baseline: ${currentDepth || 'null'} → ${depthBaseline.toFixed(3)}`);
+      } else {
+        console.log(`✓ Keeping existing depth baseline: ${currentDepth} (new: ${depthBaseline.toFixed(3)})`);
+      }
     }
 
+    // Only update flow baseline if it's missing OR the new calculation is significantly better
     if (flowBaseline !== null) {
-      updates.baselineFlow = flowBaseline.toString();
+      const currentFlow = existingCreek[0].baselineFlow;
+      if (!currentFlow || Math.abs(parseFloat(currentFlow) - flowBaseline) > flowBaseline * 0.5) {
+        updates.baselineFlow = flowBaseline.toString();
+        hasUpdates = true;
+        console.log(`📊 Updating flow baseline: ${currentFlow || 'null'} → ${flowBaseline.toFixed(1)}`);
+      } else {
+        console.log(`✓ Keeping existing flow baseline: ${currentFlow} (new: ${flowBaseline.toFixed(1)})`);
+      }
     }
 
-    if (depthBaseline !== null || flowBaseline !== null) {
+    if (hasUpdates) {
       await db.update(creeks)
         .set(updates)
         .where(eq(creeks.id, creekId));
 
-      console.log(`✅ Updated baselines for creek ${creekId}:`, {
-        depth: depthBaseline?.toFixed(3) || 'unchanged',
-        flow: flowBaseline?.toFixed(1) || 'unchanged'
-      });
+      console.log(`✅ Updated baselines for creek ${creekId} (${usgsId})`);
     } else {
-      console.log(`⚠️ No valid baselines calculated for creek ${creekId}`);
+      console.log(`✓ No baseline updates needed for creek ${creekId} - existing data is adequate`);
     }
 
     return {
@@ -222,6 +249,13 @@ export async function fixMissingBaselines(batchSize: number = 5): Promise<{
     creek.baselineDepth === null || creek.baselineFlow === null
   );
 
+  // Prioritize creeks with missing data first, then those with very old baselines
+  const prioritized = needsRepair.sort((a, b) => {
+    const aMissingBoth = (!a.baselineDepth && !a.baselineFlow) ? 1 : 0;
+    const bMissingBoth = (!b.baselineDepth && !b.baselineFlow) ? 1 : 0;
+    return bMissingBoth - aMissingBoth; // Missing both data types get highest priority
+  });
+
   console.log(`📋 Found ${needsRepair.length} creeks needing baseline repair`);
 
   const results = {
@@ -232,9 +266,9 @@ export async function fixMissingBaselines(batchSize: number = 5): Promise<{
   };
 
   // Process in batches
-  for (let i = 0; i < needsRepair.length; i += batchSize) {
-    const batch = needsRepair.slice(i, i + batchSize);
-    console.log(`\n📦 Processing batch ${Math.floor(i / batchSize) + 1}/${Math.ceil(needsRepair.length / batchSize)}`);
+  for (let i = 0; i < prioritized.length; i += batchSize) {
+    const batch = prioritized.slice(i, i + batchSize);
+    console.log(`\n📦 Processing batch ${Math.floor(i / batchSize) + 1}/${Math.ceil(prioritized.length / batchSize)}`);
 
     for (const creek of batch) {
       const result = await calculateCreekBaselines(creek.id, creek.usgsId);
