@@ -425,6 +425,15 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Register comprehensive admin dashboard routes
   app.use('/api/admin', adminDashboardRoutes);
   
+  // Register admin baseline management routes
+  try {
+    const { default: adminBaselineRoutes } = await import('./routes/admin-baseline-routes.js');
+    app.use('/api/admin/baselines', adminBaselineRoutes);
+    console.log("✅ Admin baseline routes registered successfully");
+  } catch (error) {
+    console.error("❌ Error loading admin baseline routes:", error);
+  }
+  
   // Register missing admin route modules
   try {
     // Import and register weather monitoring admin routes

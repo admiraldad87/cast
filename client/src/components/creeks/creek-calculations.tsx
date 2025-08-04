@@ -89,9 +89,26 @@ export default function CreekCalculations({ creek }: CreekCalculationsProps) {
     };
     
     // Calculate depth percentage if we have both current and baseline values
-    if (currentValues.depth !== null && creek.baselineDepth) {
-      const baselineDepth = parseFloat(String(creek.baselineDepth));
-      result.depthPercentage = Math.round((currentValues.depth / baselineDepth) * 100);
+    // If no baseline, estimate based on water body type from flow data
+    let effectiveDepthBaseline = creek.baselineDepth ? parseFloat(String(creek.baselineDepth)) : null;
+    
+    if (currentValues.depth !== null) {
+      // If no depth baseline but we have flow baseline, estimate depth baseline
+      if (!effectiveDepthBaseline && creek.baselineFlow) {
+        const flowBaseline = parseFloat(String(creek.baselineFlow));
+        // Estimate depth baseline based on flow magnitude (empirical relationships)
+        if (flowBaseline > 5000) effectiveDepthBaseline = 6.0; // Major rivers
+        else if (flowBaseline > 2000) effectiveDepthBaseline = 4.5; // Large rivers
+        else if (flowBaseline > 500) effectiveDepthBaseline = 3.0; // Medium streams
+        else if (flowBaseline > 100) effectiveDepthBaseline = 2.0; // Large creeks
+        else if (flowBaseline > 20) effectiveDepthBaseline = 1.5; // Medium creeks
+        else effectiveDepthBaseline = 1.0; // Small creeks
+        
+        console.log(`📊 Estimated depth baseline ${effectiveDepthBaseline}ft from flow baseline ${flowBaseline}cfs`);
+      }
+      
+      if (effectiveDepthBaseline) {
+        result.depthPercentage = Math.round((currentValues.depth / effectiveDepthBaseline) * 100);
       
       // Determine depth status based on scientific ranges
       if (result.depthPercentage < 60) {
@@ -104,16 +121,33 @@ export default function CreekCalculations({ creek }: CreekCalculationsProps) {
         result.depthStatus = 'flood';
       }
       
-      // Calculate ideal depth range
-      const minIdeal = (baselineDepth * 0.8).toFixed(2);
-      const maxIdeal = (baselineDepth * 1.2).toFixed(2);
-      result.idealDepthRange = `${minIdeal} - ${maxIdeal} ft`;
+        // Calculate ideal depth range
+        const minIdeal = (effectiveDepthBaseline * 0.8).toFixed(2);
+        const maxIdeal = (effectiveDepthBaseline * 1.2).toFixed(2);
+        result.idealDepthRange = `${minIdeal} - ${maxIdeal} ft`;
+      }
     }
     
     // Calculate flow percentage if we have both current and baseline values
-    if (currentValues.flow !== null && creek.baselineFlow) {
-      const baselineFlow = parseFloat(String(creek.baselineFlow));
-      result.flowPercentage = Math.round((currentValues.flow / baselineFlow) * 100);
+    // If no baseline, estimate based on water body type from depth
+    let effectiveFlowBaseline = creek.baselineFlow ? parseFloat(String(creek.baselineFlow)) : null;
+    
+    if (currentValues.flow !== null) {
+      // If no flow baseline but we have depth baseline, estimate flow baseline
+      if (!effectiveFlowBaseline && effectiveDepthBaseline) {
+        // Estimate flow baseline based on depth (empirical relationships)
+        if (effectiveDepthBaseline > 5.0) effectiveFlowBaseline = 3000; // Major rivers
+        else if (effectiveDepthBaseline > 3.5) effectiveFlowBaseline = 1500; // Large rivers
+        else if (effectiveDepthBaseline > 2.5) effectiveFlowBaseline = 500; // Medium streams
+        else if (effectiveDepthBaseline > 1.8) effectiveFlowBaseline = 150; // Large creeks
+        else if (effectiveDepthBaseline > 1.2) effectiveFlowBaseline = 50; // Medium creeks
+        else effectiveFlowBaseline = 15; // Small creeks
+        
+        console.log(`📊 Estimated flow baseline ${effectiveFlowBaseline}cfs from depth baseline ${effectiveDepthBaseline}ft`);
+      }
+      
+      if (effectiveFlowBaseline) {
+        result.flowPercentage = Math.round((currentValues.flow / effectiveFlowBaseline) * 100);
       
       // Determine flow status based on scientific ranges
       if (result.flowPercentage < 50) {
@@ -126,10 +160,11 @@ export default function CreekCalculations({ creek }: CreekCalculationsProps) {
         result.flowStatus = 'flood';
       }
       
-      // Calculate ideal flow range
-      const minIdeal = Math.round(baselineFlow * 0.7);
-      const maxIdeal = Math.round(baselineFlow * 1.3);
-      result.idealFlowRange = `${minIdeal} - ${maxIdeal} cfs`;
+        // Calculate ideal flow range
+        const minIdeal = Math.round(effectiveFlowBaseline * 0.7);
+        const maxIdeal = Math.round(effectiveFlowBaseline * 1.3);
+        result.idealFlowRange = `${minIdeal} - ${maxIdeal} cfs`;
+      }
     }
     
     // Advanced fishability calculation using empirical fishing success data
