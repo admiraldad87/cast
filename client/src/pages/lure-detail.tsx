@@ -8,18 +8,19 @@ import { Star, ExternalLink, ShoppingCart, ArrowLeft } from "lucide-react";
 import { Link } from "wouter";
 
 export default function LureDetailPage() {
-  const { slug } = useParams();
+  const { id, slug } = useParams();
+  const lureId = id || slug; // Support both ID and slug for compatibility
   
   const { data: lure, isLoading, error } = useQuery({
-    queryKey: ['/api/lures', slug],
+    queryKey: ['/api/lures', lureId],
     queryFn: async () => {
-      const response = await fetch(`/api/lures/${slug}`);
+      const response = await fetch(`/api/lures/${lureId}`);
       if (!response.ok) {
         throw new Error('Lure not found');
       }
       return response.json();
     },
-    enabled: !!slug
+    enabled: !!lureId
   });
 
   if (isLoading) {

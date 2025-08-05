@@ -786,7 +786,7 @@ export default function LuresPage() {
               transition={{ duration: 0.3 }}
             >
               {sortedLures.map((lure: any) => (
-                <Link href={`/lures/${lure.slug}`} key={lure.id}>
+                <Link href={`/lures/${lure.id}`} key={lure.id}>
                   <Card className="overflow-hidden cursor-pointer hover:shadow-md transition-shadow h-full">
                     <div className="aspect-square bg-muted flex items-center justify-center p-4 relative">
                       {lure.imageUrl || lure.featuredImage ? (
@@ -909,7 +909,7 @@ export default function LuresPage() {
               transition={{ duration: 0.3 }}
             >
               {sortedLures.map((lure: any) => (
-                <Link href={`/lures/${lure.slug}`} key={lure.id}>
+                <Link href={`/lures/${lure.id}`} key={lure.id}>
                   <Card className="overflow-hidden cursor-pointer hover:shadow-md transition-shadow">
                     <div className="flex flex-col sm:flex-row">
                       <div className="aspect-square sm:aspect-auto sm:w-48 sm:h-48 bg-muted flex items-center justify-center p-4 relative">
