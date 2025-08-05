@@ -75,8 +75,26 @@ interface PriceData {
 interface Lure {
   id: number;
   name: string;
-  slug: string;
+  brand?: string;
+  model?: string;
+  type?: string;
   description?: string;
+  imageUrl?: string;
+  weight?: string;
+  length?: string;
+  colors?: string;
+  waterType?: string;
+  depthRange?: string;
+  bestSeasons?: string;
+  targetSpecies?: string;
+  retrievalTips?: string;
+  bestConditions?: string;
+  effectivenessRating?: string;
+  isVerified?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+  // Legacy properties for compatibility
+  slug?: string;
   categoryId?: number;
   categoryName?: string;
   brandId?: number;
@@ -87,7 +105,6 @@ interface Lure {
   averageRating?: number;
   reviewCount?: number;
   viewCount?: number;
-  createdAt?: string;
   hasPriceData?: boolean;
   prices?: PriceData[];
   currentLowestPrice?: {
@@ -153,11 +170,9 @@ export default function LuresPage() {
   }
 
   // Fetch lures data
-  const { data: luresData, isLoading } = useQuery<Lure[]>({
+  const { data: lures, isLoading } = useQuery<Lure[]>({
     queryKey: ['/api/lures'],
   });
-  
-  const lures = { lures: luresData || [] };
 
   // Fetch categories for filter
   const { data: categories } = useQuery<Category[]>({
@@ -170,8 +185,8 @@ export default function LuresPage() {
   });
 
   // Filter and sort the lures
-  const filteredLures = lures?.lures
-    ? lures.lures.filter((lure) => {
+  const filteredLures = lures
+    ? lures.filter((lure) => {
         // Search filter
         const matchesSearch = searchQuery
           ? lure.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -188,11 +203,8 @@ export default function LuresPage() {
           ? lure.brand?.toLowerCase() === brands?.find(b => b.id.toString() === brandFilter)?.name.toLowerCase()
           : true;
 
-        // Price filter (use weight as a proxy since price is not in the basic lure data)
-        const lureWeight = lure.weight ? parseFloat(lure.weight) : null;
-        const matchesPrice = lureWeight 
-          ? lureWeight >= (priceRange[0] / 100) && lureWeight <= (priceRange[1] / 100) // Convert to ounces
-          : true;
+        // Price filter (skip for now since we don't have price in basic data)
+        const matchesPrice = true;
 
         return matchesSearch && matchesCategory && matchesBrand && matchesPrice;
       })
@@ -269,7 +281,7 @@ export default function LuresPage() {
               </p>
             </div>
             <div className="flex flex-col items-center gap-2 bg-white/20 backdrop-blur-sm rounded-xl p-6">
-              <div className="text-3xl font-bold">{lures?.lures?.length || 0}</div>
+              <div className="text-3xl font-bold">{lures?.length || 0}</div>
               <div className="text-blue-100">Lures Tracked</div>
             </div>
           </div>
@@ -301,7 +313,7 @@ export default function LuresPage() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Price Tracked</p>
-                <p className="font-semibold">{lures?.lures?.filter(l => l.hasPriceData).length || 0} Lures</p>
+                <p className="font-semibold">{lures?.filter(l => l.hasPriceData).length || 0} Lures</p>
               </div>
             </div>
           </Card>
@@ -313,7 +325,7 @@ export default function LuresPage() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">In Stock</p>
-                <p className="font-semibold">{lures?.lures?.filter(l => l.prices?.some(p => p.inStock)).length || 0} Available</p>
+                <p className="font-semibold">{lures?.filter(l => l.prices?.some(p => p.inStock)).length || 0} Available</p>
               </div>
             </div>
           </Card>
