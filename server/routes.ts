@@ -64,7 +64,7 @@ import { setupSocialIntegration } from "./auth/social-integration.js";
 import popularCreeksRoutes from './routes/popular-creeks';
 import bassCoinsLeaderboardRoutes from './routes/bass-coins-leaderboard';
 import tutorialsLatestRoutes from './routes/tutorials-latest';
-import { forumRouter } from "./routes/forum-routes";
+// Forum routes loaded dynamically below
 import { communityRouter } from "./routes/community-routes";
 import { tutorialRouter } from "./routes/tutorial-routes";
 import { catchSubmissionRouter } from "./routes/catch-submission-routes";
@@ -10340,11 +10340,22 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     const communityRoutes = await import("./routes/community-routes.js");
     const { testingReportsRouter } = await import("./routes/testing-reports-routes.js");
     
-    app.use("/api/forum", forumRoutes.forumRouter);
-    app.use("/api/user-tutorials", tutorialRoutes.tutorialRouter);
-    app.use("/api/catch-submissions", catchRoutes.catchSubmissionRouter);
-    app.use("/api/community", communityRoutes.communityRouter);
-    app.use("/admin/api", testingReportsRouter);
+    // Check if exports exist before using them
+    if (forumRoutes.forumRouter) {
+      app.use("/api/forum", forumRoutes.forumRouter);
+    }
+    if (tutorialRoutes.tutorialRouter) {
+      app.use("/api/user-tutorials", tutorialRoutes.tutorialRouter);
+    }
+    if (catchRoutes.catchSubmissionRouter) {
+      app.use("/api/catch-submissions", catchRoutes.catchSubmissionRouter);
+    }
+    if (communityRoutes.communityRouter) {
+      app.use("/api/community", communityRoutes.communityRouter);
+    }
+    if (testingReportsRouter) {
+      app.use("/admin/api", testingReportsRouter);
+    }
     
     // Add direct API admin route for testing reports
     app.get('/api/admin/reports', requireAdmin, async (req, res) => {
