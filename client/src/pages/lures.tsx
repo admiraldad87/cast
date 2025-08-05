@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet';
 import { Link } from 'wouter';
@@ -17,7 +17,14 @@ import {
   SlidersHorizontal,
   DollarSign,
   Tag,
-  Percent
+  Percent,
+  TrendingUp,
+  Fish,
+  ShoppingCart,
+  Eye,
+  Heart,
+  Info,
+  ExternalLink
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -46,6 +53,13 @@ import { Separator } from '@/components/ui/separator';
 import { Slider } from '@/components/ui/slider';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import { motion } from 'framer-motion';
 
 // Define interfaces for the components
 interface PriceData {
@@ -117,12 +131,18 @@ export default function LuresPage() {
   // State for filtering and sorting
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
+  const [brandFilter, setBrandFilter] = useState<string | null>(null);
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 200]);
   const [sortBy, setSortBy] = useState('best-deal');
   const [showFilters, setShowFilters] = useState(false);
   const [trackingFilter, setTrackingFilter] = useState<string | null>(null);
+  const [selectedView, setSelectedView] = useState<'grid' | 'list'>('grid');
 
   // Define interfaces for API responses
+  interface Brand {
+    id: number;
+    name: string;
+  }
   interface Category {
     id: number;
     name: string;
@@ -143,6 +163,11 @@ export default function LuresPage() {
   const { data: categories } = useQuery<Category[]>({
     queryKey: ['/api/lures/categories'],
   });
+  
+  // Fetch brands for filter
+  const { data: brands = [] } = useQuery<Brand[]>({
+    queryKey: ['/api/lure-brands'],
+  });
 
   // Filter and sort the lures
   const filteredLures = lures?.lures
@@ -157,6 +182,11 @@ export default function LuresPage() {
         const matchesCategory = categoryFilter 
           ? lure.categoryId === parseInt(categoryFilter) 
           : true;
+          
+        // Brand filter
+        const matchesBrand = brandFilter
+          ? lure.manufacturer?.toLowerCase() === brands?.find(b => b.id.toString() === brandFilter)?.name.toLowerCase()
+          : true;
 
         // Price filter
         const lurePrice = lure.price ? parseFloat(lure.price) : null;
@@ -164,7 +194,7 @@ export default function LuresPage() {
           ? lurePrice >= priceRange[0] && lurePrice <= priceRange[1]
           : true;
 
-        return matchesSearch && matchesCategory && matchesPrice;
+        return matchesSearch && matchesCategory && matchesBrand && matchesPrice;
       })
     : [];
 
@@ -207,48 +237,165 @@ export default function LuresPage() {
   const resetFilters = () => {
     setSearchQuery('');
     setCategoryFilter(null);
+    setBrandFilter(null);
     setPriceRange([0, 200]);
     setSortBy('best-deal');
     setTrackingFilter(null);
   };
 
   return (
-    <div className="container mx-auto py-8 px-4">
-      <Helmet>
-        <title>Fishing Lure Catalog</title>
-        <meta name="description" content="Browse our collection of fishing lures" />
-      </Helmet>
+    <TooltipProvider>
+      <div className="container mx-auto py-8 px-4 max-w-7xl">
+        <Helmet>
+          <title>Fishing Lure Catalog - Price Tracking & Expert Reviews | OurCasts</title>
+          <meta name="description" content="Discover and compare fishing lures with real-time price tracking, expert reviews, and detailed specifications. Find the best deals on top brands like Strike King, Rapala, and Berkley." />
+        </Helmet>
 
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
-        <div>
-          <h1 className="text-3xl font-bold">Fishing Lure Catalog</h1>
-          <p className="text-muted-foreground mt-1">
-            Find the perfect lure for your next fishing adventure
-          </p>
-        </div>
+        {/* Hero Section */}
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-gradient-to-r from-blue-600 to-blue-800 rounded-2xl p-8 mb-8 text-white"
+        >
+          <div className="flex flex-col lg:flex-row justify-between items-center gap-6">
+            <div>
+              <h1 className="text-4xl font-bold mb-3 flex items-center gap-3">
+                <Fish className="h-10 w-10" />
+                Fishing Lure Encyclopedia
+              </h1>
+              <p className="text-blue-100 text-lg max-w-2xl">
+                Track prices, compare retailers, and discover the perfect lures for your next catch. 
+                Real-time price monitoring across multiple retailers.
+              </p>
+            </div>
+            <div className="flex flex-col items-center gap-2 bg-white/20 backdrop-blur-sm rounded-xl p-6">
+              <div className="text-3xl font-bold">{lures?.lures?.length || 0}</div>
+              <div className="text-blue-100">Lures Tracked</div>
+            </div>
+          </div>
+        </motion.div>
 
-        <div className="flex gap-2">
-          {/* Sort dropdown */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="flex items-center gap-2">
-                <SlidersHorizontal className="h-4 w-4" />
-                Sort
-                <ChevronDown className="h-4 w-4 ml-1" />
+        {/* Quick Stats Bar */}
+        <motion.div 
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.2 }}
+          className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8"
+        >
+          <Card className="p-4 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border-green-200 dark:border-green-800">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-green-600 text-white rounded-lg">
+                <TrendingUp className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Best Deal</p>
+                <p className="font-semibold">Up to 45% OFF</p>
+              </div>
+            </div>
+          </Card>
+          
+          <Card className="p-4 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border-blue-200 dark:border-blue-800">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-blue-600 text-white rounded-lg">
+                <Tag className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Price Tracked</p>
+                <p className="font-semibold">{lures?.lures?.filter(l => l.hasPriceData).length || 0} Lures</p>
+              </div>
+            </div>
+          </Card>
+          
+          <Card className="p-4 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border-purple-200 dark:border-purple-800">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-purple-600 text-white rounded-lg">
+                <ShoppingCart className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">In Stock</p>
+                <p className="font-semibold">{lures?.lures?.filter(l => l.prices?.some(p => p.inStock)).length || 0} Available</p>
+              </div>
+            </div>
+          </Card>
+          
+          <Card className="p-4 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border-orange-200 dark:border-orange-800">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-orange-600 text-white rounded-lg">
+                <Eye className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Popular</p>
+                <p className="font-semibold">{categories?.length || 0} Categories</p>
+              </div>
+            </div>
+          </Card>
+        </motion.div>
+
+        {/* Controls Bar */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+          <div className="flex gap-2 flex-wrap">
+            {/* Sort dropdown */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" className="flex items-center gap-2">
+                  <SlidersHorizontal className="h-4 w-4" />
+                  Sort: {sortBy === 'best-deal' ? 'Best Deals' : sortBy === 'popular' ? 'Most Popular' : sortBy === 'rating' ? 'Highest Rated' : sortBy === 'price-asc' ? 'Price ↑' : sortBy === 'price-desc' ? 'Price ↓' : sortBy === 'newest' ? 'Newest' : 'A-Z'}
+                  <ChevronDown className="h-4 w-4 ml-1" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuRadioGroup value={sortBy} onValueChange={setSortBy}>
+                  <DropdownMenuRadioItem value="best-deal">
+                    <Percent className="h-4 w-4 mr-2" />
+                    Best Deals
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="popular">
+                    <TrendingUp className="h-4 w-4 mr-2" />
+                    Most Popular
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="rating">
+                    <StarRating rating={5} className="h-4 w-4 mr-2" />
+                    Highest Rated
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="price-asc">
+                    <DollarSign className="h-4 w-4 mr-2" />
+                    Price: Low to High
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="price-desc">
+                    <DollarSign className="h-4 w-4 mr-2" />
+                    Price: High to Low
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="newest">
+                    <Eye className="h-4 w-4 mr-2" />
+                    Newest First
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="alphabetical">
+                    <SlidersHorizontal className="h-4 w-4 mr-2" />
+                    Alphabetical
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {/* View toggle */}
+            <div className="flex items-center gap-1 border rounded-lg p-1">
+              <Button
+                variant={selectedView === 'grid' ? 'default' : 'ghost'}
+                size="sm"
+                className="h-8 px-3"
+                onClick={() => setSelectedView('grid')}
+              >
+                <SlidersHorizontal className="h-4 w-4 rotate-90" />
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuRadioGroup value={sortBy} onValueChange={setSortBy}>
-                <DropdownMenuRadioItem value="best-deal">Best Deals</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="popular">Most Popular</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="rating">Highest Rated</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="price-asc">Price: Low to High</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="price-desc">Price: High to Low</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="newest">Newest First</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="alphabetical">Alphabetical</DropdownMenuRadioItem>
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
+              <Button
+                variant={selectedView === 'list' ? 'default' : 'ghost'}
+                size="sm"
+                className="h-8 px-3"
+                onClick={() => setSelectedView('list')}
+              >
+                <SlidersHorizontal className="h-4 w-4" />
+              </Button>
+            </div>
 
           {/* Filter sidebar trigger (for mobile) */}
           <Sheet>
@@ -387,6 +534,23 @@ export default function LuresPage() {
             </Badge>
           )}
 
+          {brandFilter && (
+            <Badge
+              variant="outline"
+              className="flex items-center gap-1"
+            >
+              {brands && brands.find(b => b.id.toString() === brandFilter)?.name}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-4 w-4 p-0 ml-1"
+                onClick={() => setBrandFilter(null)}
+              >
+                <X className="h-3 w-3" />
+              </Button>
+            </Badge>
+          )}
+
           {(priceRange[0] > 0 || priceRange[1] < 200) && (
             <Badge variant="outline" className="flex items-center gap-1">
               ${priceRange[0]} - ${priceRange[1]}
@@ -401,7 +565,7 @@ export default function LuresPage() {
             </Badge>
           )}
 
-          {(searchQuery || categoryFilter || priceRange[0] > 0 || priceRange[1] < 200) && (
+          {(searchQuery || categoryFilter || brandFilter || priceRange[0] > 0 || priceRange[1] < 200) && (
             <Button
               variant="ghost"
               size="sm"
@@ -430,6 +594,24 @@ export default function LuresPage() {
                   {categories && categories.length > 0 && categories.map((category) => (
                     <SelectItem key={category.id} value={category.id.toString()}>
                       {category.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Brand Filter */}
+            <div>
+              <h3 className="font-medium mb-3">Brand</h3>
+              <Select value={brandFilter || ''} onValueChange={(value) => setBrandFilter(value || null)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="All Brands" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">All Brands</SelectItem>
+                  {brands && brands.length > 0 && brands.map((brand) => (
+                    <SelectItem key={brand.id} value={brand.id.toString()}>
+                      {brand.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -584,20 +766,31 @@ export default function LuresPage() {
               </p>
               <Button onClick={resetFilters}>Clear Filters</Button>
             </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+          ) : selectedView === 'grid' ? (
+            <motion.div 
+              className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.3 }}
+            >
               {sortedLures.map((lure: any) => (
                 <Link href={`/lures/${lure.slug}`} key={lure.id}>
                   <Card className="overflow-hidden cursor-pointer hover:shadow-md transition-shadow h-full">
                     <div className="aspect-square bg-muted flex items-center justify-center p-4 relative">
-                      {lure.featuredImage ? (
+                      {lure.imageUrl || lure.featuredImage ? (
                         <img
-                          src={lure.featuredImage}
+                          src={lure.imageUrl || lure.featuredImage}
                           alt={lure.name}
                           className="object-contain max-h-full max-w-full"
+                          onError={(e) => {
+                            e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgdmlld0JveD0iMCAwIDIwMCAyMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0xMDAgNjBDODAgNjAgNjAgNzAgNjAgOTBDNjAgMTEwIDgwIDEyMCAxMDAgMTIwQzEyMCAxMjAgMTQwIDExMCAxNDAgOTBDMTQwIDcwIDEyMCA2MCAxMDAgNjBaIiBmaWxsPSIjRDFENUQ5Ii8+CjxjaXJjbGUgY3g9IjkwIiBjeT0iODUiIHI9IjUiIGZpbGw9IiM2QjcyODAiLz4KPHBhdGggZD0iTTEwMCA5NUMxMDUgOTUgMTEwIDkwIDExMCA4NUgxMTVDMTE1IDkyIDEwOCAxMDAgMTAwIDEwMEM5MiAxMDAgODUgOTIgODUgODVIOTBDOTAgOTAgOTUgOTUgMTAwIDk1WiIgZmlsbD0iIzZCNzI4MCIvPgo8L3N2Zz4=';
+                          }}
                         />
                       ) : (
-                        <div className="text-muted-foreground text-sm">No image</div>
+                        <div className="flex flex-col items-center justify-center text-muted-foreground">
+                          <Fish className="h-12 w-12 mb-2 opacity-30" />
+                          <span className="text-sm">No image</span>
+                        </div>
                       )}
                       
                       {/* Price tracking badges */}
@@ -695,10 +888,126 @@ export default function LuresPage() {
                   </Card>
                 </Link>
               ))}
-            </div>
+            </motion.div>
+          ) : (
+            <motion.div 
+              className="space-y-4"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.3 }}
+            >
+              {sortedLures.map((lure: any) => (
+                <Link href={`/lures/${lure.slug}`} key={lure.id}>
+                  <Card className="overflow-hidden cursor-pointer hover:shadow-md transition-shadow">
+                    <div className="flex flex-col sm:flex-row">
+                      <div className="aspect-square sm:aspect-auto sm:w-48 sm:h-48 bg-muted flex items-center justify-center p-4 relative">
+                        {lure.imageUrl || lure.featuredImage ? (
+                          <img
+                            src={lure.imageUrl || lure.featuredImage}
+                            alt={lure.name}
+                            className="object-contain max-h-full max-w-full"
+                            onError={(e) => {
+                              e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgdmlld0JveD0iMCAwIDIwMCAyMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0xMDAgNjBDODAgNjAgNjAgNzAgNjAgOTBDNjAgMTEwIDgwIDEyMCAxMDAgMTIwQzEyMCAxMjAgMTQwIDExMCAxNDAgOTBDMTQwIDcwIDEyMCA2MCAxMDAgNjBaIiBmaWxsPSIjRDFENUQ5Ii8+CjxjaXJjbGUgY3g9IjkwIiBjeT0iODUiIHI9IjUiIGZpbGw9IiM2QjcyODAiLz4KPHBhdGggZD0iTTEwMCA5NUMxMDUgOTUgMTEwIDkwIDExMCA4NUgxMTVDMTE1IDkyIDEwOCAxMDAgMTAwIDEwMEM5MiAxMDAgODUgOTIgODUgODVIOTBDOTAgOTAgOTUgOTUgMTAwIDk1WiIgZmlsbD0iIzZCNzI4MCIvPgo8L3N2Zz4=';
+                            }}
+                          />
+                        ) : (
+                          <div className="flex flex-col items-center justify-center text-muted-foreground">
+                            <Fish className="h-12 w-12 mb-2 opacity-30" />
+                            <span className="text-sm">No image</span>
+                          </div>
+                        )}
+                        
+                        {/* Price tracking badges */}
+                        {lure.hasPriceData && (
+                          <div className="absolute top-2 right-2 flex flex-col gap-1">
+                            {lure.currentLowestPrice && calculateSavingsPercentage(lure) >= 10 && (
+                              <Badge className="bg-green-600 text-white hover:bg-green-700">
+                                {calculateSavingsPercentage(lure)}% OFF
+                              </Badge>
+                            )}
+                            
+                            {lure.prices && lure.prices.some((p: any) => p.inStock) && (
+                              <Badge variant="outline" className="bg-background">
+                                In Stock
+                              </Badge>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                      
+                      <CardContent className="flex-1 p-6">
+                        <div className="flex flex-col h-full">
+                          <div className="mb-4">
+                            <h3 className="font-semibold text-xl mb-2">{lure.name}</h3>
+                            
+                            <div className="flex flex-wrap gap-2 mb-3">
+                              {lure.categoryName && (
+                                <Badge variant="outline">
+                                  {lure.categoryName}
+                                </Badge>
+                              )}
+                              
+                              {lure.manufacturer && (
+                                <Badge variant="secondary">
+                                  {lure.manufacturer}
+                                </Badge>
+                              )}
+                              
+                              {lure.hasPriceData && (
+                                <Badge variant="secondary">
+                                  <Tag className="h-3 w-3 mr-1" /> Price Tracked
+                                </Badge>
+                              )}
+                            </div>
+                            
+                            <div className="flex items-center gap-1 mb-3">
+                              <StarRating rating={lure.averageRating || 0} />
+                              <span className="text-sm text-muted-foreground">
+                                ({lure.reviewCount || 0} reviews)
+                              </span>
+                            </div>
+                            
+                            {lure.description && (
+                              <p className="text-muted-foreground line-clamp-2">
+                                {lure.description}
+                              </p>
+                            )}
+                          </div>
+                          
+                          <div className="mt-auto">
+                            {lure.hasPriceData && lure.currentLowestPrice ? (
+                              <div className="flex items-center justify-between">
+                                <div>
+                                  <p className="text-2xl font-bold">
+                                    {formatPrice(lure.currentLowestPrice.price)}
+                                  </p>
+                                  <p className="text-sm text-muted-foreground">
+                                    at {lure.currentLowestPrice.sourceName}
+                                  </p>
+                                </div>
+                                {lure.prices && lure.prices.length > 1 && (
+                                  <Button variant="outline" size="sm">
+                                    Compare {lure.prices.length} Prices
+                                  </Button>
+                                )}
+                              </div>
+                            ) : lure.price ? (
+                              <p className="text-2xl font-bold">${parseFloat(lure.price).toFixed(2)}</p>
+                            ) : (
+                              <p className="text-muted-foreground">Price not available</p>
+                            )}
+                          </div>
+                        </div>
+                      </CardContent>
+                    </div>
+                  </Card>
+                </Link>
+              ))}
+            </motion.div>
           )}
         </>
       )}
-    </div>
+      </div>
+    </TooltipProvider>
   );
 }

@@ -328,6 +328,35 @@ router.get('/lures', async (req, res) => {
   }
 });
 
+// Get unique lure brands for filtering
+router.get('/lure-brands', async (req, res) => {
+  try {
+    // Get unique manufacturers from lures
+    const brandsData = await db.selectDistinct({
+      manufacturer: lures.manufacturer
+    })
+    .from(lures)
+    .where(and(
+      isNotNull(lures.manufacturer),
+      eq(lures.isActive, true)
+    ))
+    .orderBy(lures.manufacturer);
+    
+    // Transform to expected format with temporary IDs
+    const brands = brandsData
+      .filter(b => b.manufacturer && b.manufacturer.trim() !== '')
+      .map((brand, index) => ({
+        id: index + 1,
+        name: brand.manufacturer.trim()
+      }));
+    
+    res.json(brands);
+  } catch (error) {
+    console.error('Error fetching lure brands:', error);
+    res.status(500).json({ error: 'Failed to fetch lure brands' });
+  }
+});
+
 // Get single lure with details (public)
 router.get('/lures/:id', async (req, res) => {
   try {
