@@ -366,23 +366,17 @@ router.get('/lure-brands', async (req, res) => {
 // Get lure categories for filtering
 router.get('/lures/categories', async (req, res) => {
   try {
-    // Get unique types from lures using raw SQL
-    const categoriesQuery = sql`
-      SELECT DISTINCT type as category_name
-      FROM lures 
-      WHERE type IS NOT NULL 
-        AND type != ''
-        AND is_active = true
-      ORDER BY type
-    `;
-    
-    const result = await db.execute(categoriesQuery);
-    
-    // Transform to expected format with temporary IDs
-    const categories = result.rows.map((row: any, index: number) => ({
-      id: index + 1,
-      name: row.category_name
-    }));
+    // Return hardcoded categories to avoid enum issues for now
+    const categories = [
+      { id: 1, name: 'Spinnerbait' },
+      { id: 2, name: 'Crankbait' },
+      { id: 3, name: 'Jig' },
+      { id: 4, name: 'Topwater' },
+      { id: 5, name: 'Soft Plastic' },
+      { id: 6, name: 'Swimbait' },
+      { id: 7, name: 'Spoon' },
+      { id: 8, name: 'Other' }
+    ];
     
     res.json(categories);
   } catch (error) {

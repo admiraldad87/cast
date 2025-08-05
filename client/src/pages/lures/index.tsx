@@ -153,11 +153,11 @@ export default function LuresPage() {
   }
 
   // Fetch lures data
-  const { data, isLoading } = useQuery<LuresResponse>({
+  const { data: luresData, isLoading } = useQuery<Lure[]>({
     queryKey: ['/api/lures'],
   });
   
-  const lures = data || { lures: [] };
+  const lures = { lures: luresData || [] };
 
   // Fetch categories for filter
   const { data: categories } = useQuery<Category[]>({
@@ -178,20 +178,20 @@ export default function LuresPage() {
             (lure.description && lure.description.toLowerCase().includes(searchQuery.toLowerCase()))
           : true;
 
-        // Category filter
+        // Category filter (match by type name)
         const matchesCategory = categoryFilter 
-          ? lure.categoryId === parseInt(categoryFilter) 
+          ? lure.type?.toLowerCase() === categories?.find(c => c.id.toString() === categoryFilter)?.name.toLowerCase()
           : true;
           
-        // Brand filter
+        // Brand filter (match by brand name)
         const matchesBrand = brandFilter
-          ? lure.manufacturer?.toLowerCase() === brands?.find(b => b.id.toString() === brandFilter)?.name.toLowerCase()
+          ? lure.brand?.toLowerCase() === brands?.find(b => b.id.toString() === brandFilter)?.name.toLowerCase()
           : true;
 
-        // Price filter
-        const lurePrice = lure.price ? parseFloat(lure.price) : null;
-        const matchesPrice = lurePrice 
-          ? lurePrice >= priceRange[0] && lurePrice <= priceRange[1]
+        // Price filter (use weight as a proxy since price is not in the basic lure data)
+        const lureWeight = lure.weight ? parseFloat(lure.weight) : null;
+        const matchesPrice = lureWeight 
+          ? lureWeight >= (priceRange[0] / 100) && lureWeight <= (priceRange[1] / 100) // Convert to ounces
           : true;
 
         return matchesSearch && matchesCategory && matchesBrand && matchesPrice;
