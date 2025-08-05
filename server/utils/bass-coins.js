@@ -3,7 +3,7 @@
  * Handles awarding and tracking Bass Coins for user activities
  */
 
-import { db } from '../db/index.js';
+import { db } from '../../db/index.js';
 
 /**
  * Award Bass Coins to a user
