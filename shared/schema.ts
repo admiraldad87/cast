@@ -9,6 +9,9 @@ export * from './lure-schema';
 // Import redirects schema
 export * from './schema-redirects';
 
+// Import creeks from db schema
+export { creeks } from '../db/schema';
+
 // Users table definition
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),

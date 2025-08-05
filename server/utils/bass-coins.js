@@ -3,7 +3,7 @@
  * Handles awarding and tracking Bass Coins for user activities
  */
 
-const { db } = require('../db');
+import { db } from '../db/index.js';
 
 /**
  * Award Bass Coins to a user
@@ -67,6 +67,6 @@ async function awardBassCoins(userId, source, amount, description, grantedBy = n
   }
 }
 
-module.exports = {
+export {
   awardBassCoins
 };
