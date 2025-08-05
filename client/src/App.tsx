@@ -616,7 +616,6 @@ function Router() {
       {/* Lure Encyclopedia */}
       <Route path="/lure/:species/:maker/:name" component={() => <PublicRoute component={LureDetailSEOPage} />} />
       <Route path="/lure/:brand/:name/:id" component={() => <PublicRoute component={LureDetailPage} />} />
-      <Route path="/lures/:slug" component={() => <PublicRoute component={LureDetailPage} />} />
       <Route path="/lures/:id" component={() => <PublicRoute component={LureDetailPage} />} />
       <Route path="/lures" component={() => <PublicRoute component={LuresPage} />} />
       
