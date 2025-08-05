@@ -10196,6 +10196,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Register authentic lure API for Bass Pro Shops and Cabela's data  
   app.use('/api/lures-simple', simpleLureApi);
   
+  // Register main lure routes that includes brands and categories
+  app.use('/api', lureRoutes);
+  
   app.use('/', creatorTypesRoutes); // Add creator types routes
   app.use('/', creatorLevelsRoutes); // Add creator levels routes
   

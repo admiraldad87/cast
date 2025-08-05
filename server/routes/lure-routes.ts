@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "../db";
-import { eq, desc, and, or, ilike, sql } from "drizzle-orm";
+import { eq, desc, and, or, ilike, sql, isNotNull } from "drizzle-orm";
 import { 
   lureSources, 
   lures, 
@@ -298,28 +298,34 @@ router.get('/lures', async (req, res) => {
     const type = req.query.type as string;
     const search = req.query.search as string;
 
-    let query = db.select().from(lures);
-    let whereConditions = [eq(lures.isVerified, true)];
-
-    if (type) {
-      whereConditions.push(eq(lures.type, type as any));
-    }
-
-    if (search) {
-      const searchCondition = or(
-        ilike(lures.name, `%${search}%`),
-        ilike(lures.brand, `%${search}%`)
-      );
-      if (searchCondition) {
-        whereConditions.push(searchCondition);
-      }
-    }
-
-    const luresList = await db.select().from(lures)
-      .where(whereConditions.length > 0 ? and(...whereConditions) : undefined)
-      .orderBy(desc(lures.createdAt))
-      .limit(limit)
-      .offset((page - 1) * limit);
+    // Use raw SQL to get lures with proper field mapping
+    const luresQuery = sql`
+      SELECT 
+        id, name, 
+        COALESCE(brand, manufacturer) as brand,
+        model, type, description, 
+        image_url as "imageUrl",
+        weight, length, color as colors,
+        water_type as "waterType", 
+        depth_range as "depthRange",
+        best_seasons as "bestSeasons",
+        target_species as "targetSpecies",
+        retrieval_tips as "retrievalTips",
+        best_conditions as "bestConditions",
+        effectiveness_rating as "effectivenessRating",
+        is_verified as "isVerified",
+        created_at as "createdAt",
+        updated_at as "updatedAt"
+      FROM lures 
+      WHERE is_active = true 
+        ${type ? sql`AND type = ${type}` : sql``}
+        ${search ? sql`AND (name ILIKE ${`%${search}%`} OR COALESCE(brand, manufacturer) ILIKE ${`%${search}%`})` : sql``}
+      ORDER BY created_at DESC
+      LIMIT ${limit} OFFSET ${(page - 1) * limit}
+    `;
+    
+    const result = await db.execute(luresQuery);
+    const luresList = result.rows;
 
     res.json(luresList);
   } catch (error) {
@@ -331,29 +337,57 @@ router.get('/lures', async (req, res) => {
 // Get unique lure brands for filtering
 router.get('/lure-brands', async (req, res) => {
   try {
-    // Get unique manufacturers from lures
-    const brandsData = await db.selectDistinct({
-      manufacturer: lures.manufacturer
-    })
-    .from(lures)
-    .where(and(
-      isNotNull(lures.manufacturer),
-      eq(lures.isActive, true)
-    ))
-    .orderBy(lures.manufacturer);
+    // Get unique manufacturers and brands from lures using raw SQL
+    const brandsQuery = sql`
+      SELECT DISTINCT 
+        COALESCE(manufacturer, brand) as brand_name
+      FROM lures 
+      WHERE COALESCE(manufacturer, brand) IS NOT NULL 
+        AND COALESCE(manufacturer, brand) != ''
+        AND is_active = true
+      ORDER BY brand_name
+    `;
+    
+    const result = await db.execute(brandsQuery);
     
     // Transform to expected format with temporary IDs
-    const brands = brandsData
-      .filter(b => b.manufacturer && b.manufacturer.trim() !== '')
-      .map((brand, index) => ({
-        id: index + 1,
-        name: brand.manufacturer.trim()
-      }));
+    const brands = result.rows.map((row: any, index: number) => ({
+      id: index + 1,
+      name: row.brand_name
+    }));
     
     res.json(brands);
   } catch (error) {
     console.error('Error fetching lure brands:', error);
     res.status(500).json({ error: 'Failed to fetch lure brands' });
+  }
+});
+
+// Get lure categories for filtering
+router.get('/lures/categories', async (req, res) => {
+  try {
+    // Get unique types from lures using raw SQL
+    const categoriesQuery = sql`
+      SELECT DISTINCT type as category_name
+      FROM lures 
+      WHERE type IS NOT NULL 
+        AND type != ''
+        AND is_active = true
+      ORDER BY type
+    `;
+    
+    const result = await db.execute(categoriesQuery);
+    
+    // Transform to expected format with temporary IDs
+    const categories = result.rows.map((row: any, index: number) => ({
+      id: index + 1,
+      name: row.category_name
+    }));
+    
+    res.json(categories);
+  } catch (error) {
+    console.error('Error fetching lure categories:', error);
+    res.status(500).json({ error: 'Failed to fetch lure categories' });
   }
 });
 
