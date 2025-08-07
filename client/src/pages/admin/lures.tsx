@@ -7,9 +7,10 @@ import { DataTable } from '@/components/ui/data-table';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
 import { StarRating } from '@/components/ui/star-rating';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { queryClient } from '@/lib/query-client';
-import { Trash2, Edit, Eye, MoreVertical } from 'lucide-react';
+import { Trash2, Edit, Eye, MoreVertical, ChevronLeft, ChevronRight, ArrowUpDown } from 'lucide-react';
 import { logout, fetchWithAuth, getStoredToken } from '@/lib/jwt-auth';
 import { useUser } from '@/hooks/use-user';
 export function AdminLuresPage() {
@@ -26,32 +27,49 @@ export function AdminLuresPage() {
   const [search, setSearch] = useState('');
   const [deletingIds, setDeletingIds] = useState<Set<number>>(new Set());
 
-  // Fetch all lures for admin
-  const { data: lures, isLoading, error } = useQuery({
-    queryKey: ['/api/admin/lures'],
-    retry: false, // Don't retry on 403 errors
-    // TanStack Query v5 doesn't support onError at this level, we'll handle errors with an empty array fallback
+  const [currentPage, setCurrentPage] = useState(1);
+  const [sortBy, setSortBy] = useState('id');
+  const [sortOrder, setSortOrder] = useState('ASC');
+  const pageSize = 25;
+
+  // Fetch lures with pagination and sorting
+  const { data: response, isLoading, error } = useQuery({
+    queryKey: ['/admin/lures', currentPage, search, sortBy, sortOrder],
+    queryFn: async () => {
+      const params = new URLSearchParams({
+        page: currentPage.toString(),
+        limit: pageSize.toString(),
+        ...(search && { search }),
+        sortBy,
+        sortOrder
+      });
+      
+      const result = await fetch(`/admin/lures?${params}`, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('token')}`
+        }
+      });
+      
+      if (!result.ok) {
+        throw new Error('Failed to fetch lures');
+      }
+      
+      return result.json();
+    },
+    retry: false,
   });
 
-  // Handle null/undefined data safely by providing an empty array as fallback
-  const lureData = Array.isArray(lures) ? lures : [];
+  // Handle response structure
+  const lureData = response?.data || [];
+  const pagination = response?.pagination || { page: 1, pages: 1, total: 0 };
 
   // Log error if needed but keep app running
   if (error) {
     console.error('Error fetching lures:', error);
   }
 
-  const filteredLures = lureData.length > 0 
-    ? lureData.filter((lure: any) => {
-        // Hide rows that are being deleted
-        if (deletingIds.has(lure.id)) {
-          return false;
-        }
-        // Apply search filter
-        return (lure.name?.toLowerCase() || '').includes(search.toLowerCase()) ||
-               (lure.description?.toLowerCase() || '').includes(search.toLowerCase());
-      }) 
-    : [];
+  // Filter out deleted lures (search is handled server-side now)
+  const filteredLures = lureData.filter((lure: any) => !deletingIds.has(lure.id));
 
   // Generate proper lure URL based on available data
   const generateLureUrl = (lure: any) => {
@@ -63,6 +81,16 @@ export function AdminLuresPage() {
     }
     // Fallback to simple ID-based URL
     return `/lures/${lure.id}`;
+  };
+
+  const handleSort = (column: string) => {
+    if (sortBy === column) {
+      setSortOrder(sortOrder === 'ASC' ? 'DESC' : 'ASC');
+    } else {
+      setSortBy(column);
+      setSortOrder('ASC');
+    }
+    setCurrentPage(1); // Reset to first page when sorting
   };
 
   const handleDeleteLure = async (id: number) => {
@@ -112,12 +140,21 @@ export function AdminLuresPage() {
     },
     {
       accessorKey: 'name',
-      header: 'Name',
+      header: ({ column }: any) => (
+        <Button
+          variant="ghost"
+          onClick={() => handleSort('name')}
+          className="h-auto p-0 font-semibold"
+        >
+          Name
+          <ArrowUpDown className="ml-2 h-4 w-4" />
+        </Button>
+      ),
       cell: ({ row }: any) => (
         <div>
           <div className="font-medium">{row.original.name}</div>
           <div className="text-sm text-muted-foreground">
-            {row.original.categoryName || 'Uncategorized'}
+            {row.original.brand || 'No brand'}
           </div>
         </div>
       ),
@@ -231,12 +268,55 @@ export function AdminLuresPage() {
           <Input
             placeholder="Search lures..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setCurrentPage(1); // Reset to first page when searching
+            }}
             className="max-w-sm"
           />
           <Button onClick={() => window.location.href = '/admin/lures/new'}>
             Add New Lure
           </Button>
+        </div>
+      </div>
+
+      {/* Sort Controls */}
+      <div className="flex gap-4 items-center mb-4">
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-medium">Sort by:</span>
+          <Select value={sortBy} onValueChange={(value) => {
+            setSortBy(value);
+            setCurrentPage(1);
+          }}>
+            <SelectTrigger className="w-[150px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="id">ID</SelectItem>
+              <SelectItem value="name">Name</SelectItem>
+              <SelectItem value="brand">Brand</SelectItem>
+              <SelectItem value="created_at">Created Date</SelectItem>
+              <SelectItem value="view_count">Views</SelectItem>
+              <SelectItem value="average_rating">Rating</SelectItem>
+            </SelectContent>
+          </Select>
+          
+          <Select value={sortOrder} onValueChange={(value) => {
+            setSortOrder(value);
+            setCurrentPage(1);
+          }}>
+            <SelectTrigger className="w-[100px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ASC">Ascending</SelectItem>
+              <SelectItem value="DESC">Descending</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        
+        <div className="text-sm text-muted-foreground">
+          Showing {((currentPage - 1) * pageSize) + 1}-{Math.min(currentPage * pageSize, pagination.total)} of {pagination.total} lures
         </div>
       </div>
 
@@ -246,6 +326,57 @@ export function AdminLuresPage() {
         isLoading={isLoading}
         noResultsMessage={error ? "Error loading lures. Please check your permissions." : "No lures found"}
       />
+
+      {/* Pagination Controls */}
+      {pagination.pages > 1 && (
+        <div className="flex items-center justify-between mt-6">
+          <div className="text-sm text-muted-foreground">
+            Page {currentPage} of {pagination.pages}
+          </div>
+          
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+              disabled={currentPage === 1}
+            >
+              <ChevronLeft className="h-4 w-4 mr-1" />
+              Previous
+            </Button>
+            
+            {/* Page numbers */}
+            <div className="flex items-center gap-1">
+              {Array.from({ length: Math.min(5, pagination.pages) }, (_, i) => {
+                const page = i + Math.max(1, currentPage - 2);
+                if (page > pagination.pages) return null;
+                
+                return (
+                  <Button
+                    key={page}
+                    variant={page === currentPage ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setCurrentPage(page)}
+                    className="w-8 h-8 p-0"
+                  >
+                    {page}
+                  </Button>
+                );
+              })}
+            </div>
+            
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentPage(prev => Math.min(pagination.pages, prev + 1))}
+              disabled={currentPage === pagination.pages}
+            >
+              Next
+              <ChevronRight className="h-4 w-4 ml-1" />
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
