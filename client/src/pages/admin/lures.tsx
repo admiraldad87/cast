@@ -267,6 +267,23 @@ export function AdminLuresPage() {
             }}
             className="max-w-sm"
           />
+          <Button 
+            variant="outline"
+            onClick={async () => {
+              console.log('🔍 Manual API test starting...');
+              console.log('🔍 Token:', localStorage.getItem('token')?.substring(0, 50));
+              
+              try {
+                const { apiRequest } = await import('@/lib/query-client');
+                const result = await apiRequest('/api/admin/lures?page=1&limit=5');
+                console.log('🔍 Manual API test result:', result);
+              } catch (error) {
+                console.error('🚨 Manual API test error:', error);
+              }
+            }}
+          >
+            Test API
+          </Button>
           <Button onClick={() => window.location.href = '/admin/lures/new'}>
             Add New Lure
           </Button>
@@ -319,6 +336,52 @@ export function AdminLuresPage() {
         isLoading={isLoading}
         noResultsMessage={error ? "Error loading lures. Please check your permissions." : "No lures found"}
       />
+
+      {/* DEBUG: Raw JSON Data */}
+      <div className="mt-8 p-4 bg-gray-100 border rounded-lg">
+        <h3 className="text-lg font-semibold mb-4">🐛 Debug Information</h3>
+        
+        <div className="space-y-4">
+          <div>
+            <h4 className="font-medium">User Info:</h4>
+            <pre className="bg-white p-2 rounded text-xs overflow-auto">
+              {JSON.stringify(user, null, 2)}
+            </pre>
+          </div>
+          
+          <div>
+            <h4 className="font-medium">API Response:</h4>
+            <pre className="bg-white p-2 rounded text-xs overflow-auto max-h-96">
+              {JSON.stringify(response, null, 2)}
+            </pre>
+          </div>
+          
+          <div>
+            <h4 className="font-medium">Raw Lure Data:</h4>
+            <pre className="bg-white p-2 rounded text-xs overflow-auto max-h-96">
+              {JSON.stringify(lureData, null, 2)}
+            </pre>
+          </div>
+          
+          <div>
+            <h4 className="font-medium">Error Info:</h4>
+            <pre className="bg-white p-2 rounded text-xs overflow-auto">
+              {JSON.stringify(error, null, 2)}
+            </pre>
+          </div>
+
+          <div>
+            <h4 className="font-medium">Auth Token Status:</h4>
+            <pre className="bg-white p-2 rounded text-xs overflow-auto">
+              {JSON.stringify({
+                hasToken: !!localStorage.getItem('token'),
+                tokenLength: localStorage.getItem('token')?.length || 0,
+                tokenPreview: localStorage.getItem('token')?.substring(0, 50) + '...'
+              }, null, 2)}
+            </pre>
+          </div>
+        </div>
+      </div>
 
       {/* Pagination Controls */}
       {pagination.pages > 1 && (
