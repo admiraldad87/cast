@@ -20,6 +20,7 @@ import {
   Percent,
   TrendingUp,
   Fish,
+  Plus,
   ShoppingCart,
   Eye,
   Heart,
@@ -183,6 +184,10 @@ export default function LuresPage() {
   const [showFilters, setShowFilters] = useState(false);
   const [trackingFilter, setTrackingFilter] = useState<string | null>(null);
   const [selectedView, setSelectedView] = useState<'grid' | 'list'>('grid');
+  const [allLoadedLures, setAllLoadedLures] = useState<any[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [hasMoreLures, setHasMoreLures] = useState(true);
   
   // Animated counter for lure count (start animation after 500ms)
   const animatedCount = useAnimatedCounter(564, 2000);
@@ -201,10 +206,42 @@ export default function LuresPage() {
     lures: Lure[];
   }
 
-  // Fetch lures data
+  // Fetch lures data with pagination
   const { data: lures, isLoading } = useQuery<Lure[]>({
-    queryKey: ['/api/lures'],
+    queryKey: ['/api/lures', { limit: 12 }],
   });
+
+  // Initialize loaded lures when first data arrives
+  useEffect(() => {
+    if (lures && allLoadedLures.length === 0) {
+      setAllLoadedLures(lures);
+      setHasMoreLures(lures.length >= 12);
+    }
+  }, [lures, allLoadedLures.length]);
+
+  // Handle loading more lures
+  const handleLoadMore = async () => {
+    setIsLoadingMore(true);
+    
+    try {
+      const response = await fetch(`/api/lures?page=${currentPage + 1}&limit=12`);
+      const newLures = await response.json();
+      
+      if (newLures && newLures.length > 0) {
+        setAllLoadedLures(prev => [...prev, ...newLures]);
+        setCurrentPage(prev => prev + 1);
+        setHasMoreLures(newLures.length >= 12);
+      } else {
+        setHasMoreLures(false);
+      }
+    } catch (error) {
+      console.error('Error loading more lures:', error);
+      setHasMoreLures(false);
+    }
+    
+    // Small delay for smooth UX
+    setTimeout(() => setIsLoadingMore(false), 800);
+  };
 
   // Fetch categories for filter
   const { data: categories } = useQuery<Category[]>({
@@ -216,9 +253,9 @@ export default function LuresPage() {
     queryKey: ['/api/lure-brands'],
   });
 
-  // Filter and sort the lures
-  const filteredLures = lures
-    ? lures.filter((lure) => {
+  // Filter and sort the lures using accumulated loaded lures
+  const filteredLures = allLoadedLures.length > 0
+    ? allLoadedLures.filter((lure) => {
         // Search filter
         const matchesSearch = searchQuery
           ? lure.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -812,14 +849,20 @@ export default function LuresPage() {
             </div>
           ) : selectedView === 'grid' ? (
             <motion.div 
-              className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"
+              className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-6"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.3 }}
             >
-              {sortedLures.map((lure: any) => (
-                <Link href={`/lures/${lure.id}`} key={lure.id}>
-                  <Card className="overflow-hidden cursor-pointer hover:shadow-md transition-shadow h-full">
+              {sortedLures.map((lure: any, index: number) => (
+                <motion.div
+                  key={lure.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: index * 0.05, duration: 0.4 }}
+                >
+                  <Link href={`/lures/${lure.id}`}>
+                    <Card className="overflow-hidden cursor-pointer hover:shadow-lg transition-all duration-200 h-full bg-white/80 backdrop-blur-sm border-0 shadow-sm hover:scale-105">
                     <div className="aspect-square bg-muted flex items-center justify-center p-4 relative">
                       {lure.imageUrl || lure.featuredImage ? (
                         <img
@@ -931,6 +974,7 @@ export default function LuresPage() {
                     </CardContent>
                   </Card>
                 </Link>
+                </motion.div>
               ))}
             </motion.div>
           ) : (
@@ -1047,6 +1091,54 @@ export default function LuresPage() {
                   </Card>
                 </Link>
               ))}
+            </motion.div>
+          )}
+
+          {/* Load More Section - Mobile-First UX Pattern */}
+          {hasMoreLures && sortedLures.length >= 12 && (
+            <motion.div 
+              className="flex flex-col items-center py-12 space-y-6"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2, duration: 0.5 }}
+            >
+              {/* Progress indicator */}
+              <div className="text-center">
+                <p className="text-sm text-muted-foreground mb-2">
+                  You've viewed <span className="font-semibold">{sortedLures.length}</span> out of <span className="font-semibold">{animatedCount}+</span> lures
+                </p>
+                <div className="w-full max-w-md mx-auto bg-muted rounded-full h-2 mb-4">
+                  <div 
+                    className="bg-gradient-to-r from-blue-500 to-orange-500 h-2 rounded-full transition-all duration-500"
+                    style={{ width: `${Math.min((sortedLures.length / 564) * 100, 100)}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* Load More Button */}
+              <Button
+                onClick={handleLoadMore}
+                disabled={isLoadingMore}
+                className="min-h-[48px] px-8 bg-gradient-to-r from-blue-600 to-orange-500 hover:from-blue-700 hover:to-orange-600 text-white border-0 shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105"
+                size="lg"
+              >
+                {isLoadingMore ? (
+                  <>
+                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2" />
+                    Loading More Lures...
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-5 w-5 mr-2" />
+                    Load More Lures (12 more)
+                  </>
+                )}
+              </Button>
+
+              {/* Browse tip */}
+              <p className="text-xs text-muted-foreground text-center max-w-md">
+                Discover more fishing lures from top brands with real-time price tracking and community reviews
+              </p>
             </motion.div>
           )}
         </>
