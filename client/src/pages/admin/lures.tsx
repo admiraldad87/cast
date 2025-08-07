@@ -34,7 +34,7 @@ export function AdminLuresPage() {
 
   // Fetch lures with pagination and sorting
   const { data: response, isLoading, error } = useQuery({
-    queryKey: ['/admin/lures', currentPage, search, sortBy, sortOrder],
+    queryKey: ['/api/admin/lures', currentPage, search, sortBy, sortOrder],
     queryFn: async () => {
       const params = new URLSearchParams({
         page: currentPage.toString(),
@@ -44,7 +44,7 @@ export function AdminLuresPage() {
         sortOrder
       });
       
-      const result = await fetch(`/admin/lures?${params}`, {
+      const result = await fetch(`/api/admin/lures?${params}`, {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('token')}`
         }
