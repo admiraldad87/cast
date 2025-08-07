@@ -294,7 +294,7 @@ router.put('/admin/lures/:id', requireAdmin, async (req, res) => {
 router.get('/lures', async (req, res) => {
   try {
     const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 20;
+    const limit = parseInt(req.query.limit as string) || 100; // Increased from 20 to 100
     const type = req.query.type as string;
     const search = req.query.search as string;
 

@@ -259,8 +259,8 @@ export default function LuresPage() {
     <TooltipProvider>
       <div className="container mx-auto py-8 px-4 max-w-7xl">
         <Helmet>
-          <title>Fishing Lure Catalog - Price Tracking & Expert Reviews | OurCasts</title>
-          <meta name="description" content="Discover and compare fishing lures with real-time price tracking, expert reviews, and detailed specifications. Find the best deals on top brands like Strike King, Rapala, and Berkley." />
+          <title>Your Tackle Box - Lure Collection & Price Tracking | OurCasts</title>
+          <meta name="description" content="Explore your comprehensive tackle box with detailed lure specifications, real-time price tracking, and expert fishing tips. Find the perfect lure for every fishing situation." />
         </Helmet>
 
         {/* Hero Section */}
@@ -273,11 +273,11 @@ export default function LuresPage() {
             <div>
               <h1 className="text-4xl font-bold mb-3 flex items-center gap-3">
                 <Fish className="h-10 w-10" />
-                Fishing Lure Encyclopedia
+                Your Tackle Box
               </h1>
               <p className="text-blue-100 text-lg max-w-2xl">
-                Track prices, compare retailers, and discover the perfect lures for your next catch. 
-                Real-time price monitoring across multiple retailers.
+                Explore your comprehensive tackle box collection with detailed fishing specs, retrieval tips, and real-time price tracking. 
+                Find the perfect lure for every fishing situation.
               </p>
             </div>
             <div className="flex flex-col items-center gap-2 bg-white/20 backdrop-blur-sm rounded-xl p-6">
