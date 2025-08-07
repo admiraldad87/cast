@@ -62,6 +62,16 @@ import {
 } from '@/components/ui/tooltip';
 import { motion } from 'framer-motion';
 
+// Clean SVG fallback image
+const fallbackSvg = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`
+  <svg width="200" height="200" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect width="200" height="200" fill="#F3F4F6"/>
+    <path d="M100 60C80 60 60 70 60 90C60 110 80 120 100 120C120 120 140 110 140 90C140 70 120 60 100 60Z" fill="#D1D5D9"/>
+    <circle cx="90" cy="85" r="5" fill="#6B7280"/>
+    <path d="M100 95C105 95 110 90 110 85H115C115 92 108 100 100 100C92 100 85 92 85 85H90C90 90 95 95 100 95Z" fill="#6B7280"/>
+  </svg>
+`);
+
 // High-quality lure image URLs
 const spinnerbaitImage = '/attached_assets/generated_images/Fishing_spinnerbait_lure_394aa2e1.png';
 const crankbaitImage = '/attached_assets/generated_images/Red_white_crankbait_lure_46c9ec95.png';
@@ -911,8 +921,8 @@ export default function LuresPage() {
                         alt={lure.name}
                         className="object-contain max-h-full max-w-full drop-shadow-lg"
                         onError={(e) => {
-                          // Fallback to high-quality image if original fails
-                          e.currentTarget.src = getHighQualityLureImage(lure);
+                          // Use clean SVG fallback on error
+                          e.currentTarget.src = fallbackSvg;
                         }}
                       />
                       
@@ -1030,8 +1040,8 @@ export default function LuresPage() {
                           alt={lure.name}
                           className="object-contain max-h-full max-w-full drop-shadow-lg"
                           onError={(e) => {
-                            // Fallback to high-quality image if original fails
-                            e.currentTarget.src = getHighQualityLureImage(lure);
+                            // Use clean SVG fallback on error
+                            e.currentTarget.src = fallbackSvg;
                           }}
                         />
                         
