@@ -314,7 +314,7 @@ export default function LuresPage() {
             </div>
             <div className="flex flex-col items-center gap-2 bg-white/20 backdrop-blur-sm rounded-xl p-6">
               <div className="text-3xl font-bold">{animatedCount}+</div>
-              <div className="text-blue-100">Lures Tracked</div>
+              <div className="text-blue-100">Lures Counted</div>
             </div>
           </div>
         </motion.div>
