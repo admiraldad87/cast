@@ -62,6 +62,48 @@ import {
 } from '@/components/ui/tooltip';
 import { motion } from 'framer-motion';
 
+// High-quality lure image URLs
+const spinnerbaitImage = '/attached_assets/generated_images/Fishing_spinnerbait_lure_394aa2e1.png';
+const crankbaitImage = '/attached_assets/generated_images/Red_white_crankbait_lure_46c9ec95.png';
+const spoonImage = '/attached_assets/generated_images/Silver_spoon_fishing_lure_c5361d62.png';
+const softPlasticImage = '/attached_assets/generated_images/Soft_plastic_worm_bait_68e63c0a.png';
+const topwaterImage = '/attached_assets/generated_images/Topwater_frog_fishing_lure_ee90ba5c.png';
+
+// Function to get high-quality image based on lure type
+const getHighQualityLureImage = (lure: any): string => {
+  const lureType = (lure.categoryName || lure.type || '').toLowerCase();
+  const lureName = (lure.name || '').toLowerCase();
+  
+  // Match based on lure type/category
+  if (lureType.includes('spinnerbait') || lureName.includes('spinnerbait')) {
+    return spinnerbaitImage;
+  }
+  if (lureType.includes('crankbait') || lureName.includes('crankbait')) {
+    return crankbaitImage;
+  }
+  if (lureType.includes('spoon') || lureName.includes('spoon')) {
+    return spoonImage;
+  }
+  if (lureType.includes('topwater') || lureType.includes('frog') || lureName.includes('frog') || lureName.includes('topwater')) {
+    return topwaterImage;
+  }
+  if (lureType.includes('soft') || lureType.includes('plastic') || lureType.includes('worm') || 
+      lureName.includes('worm') || lureName.includes('plastic')) {
+    return softPlasticImage;
+  }
+  
+  // Default fallback based on brand or name keywords
+  if (lureName.includes('strike king') || lureName.includes('rapala')) {
+    return crankbaitImage;
+  }
+  if (lureName.includes('zoom') || lureName.includes('berkley')) {
+    return softPlasticImage;
+  }
+  
+  // Default to spinnerbait as it's the most recognizable fishing lure
+  return spinnerbaitImage;
+};
+
 // Define interfaces for the components
 interface PriceData {
   id: number;
@@ -863,22 +905,16 @@ export default function LuresPage() {
                 >
                   <Link href={`/lures/${lure.id}`}>
                     <Card className="overflow-hidden cursor-pointer hover:shadow-lg transition-all duration-200 h-full bg-white/80 backdrop-blur-sm border-0 shadow-sm hover:scale-105">
-                    <div className="aspect-square bg-muted flex items-center justify-center p-4 relative">
-                      {lure.imageUrl || lure.featuredImage ? (
-                        <img
-                          src={lure.imageUrl || lure.featuredImage}
-                          alt={lure.name}
-                          className="object-contain max-h-full max-w-full"
-                          onError={(e) => {
-                            e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgdmlld0JveD0iMCAwIDIwMCAyMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0xMDAgNjBDODAgNjAgNjAgNzAgNjAgOTBDNjAgMTEwIDgwIDEyMCAxMDAgMTIwQzEyMCAxMjAgMTQwIDExMCAxNDAgOTBDMTQwIDcwIDEyMCA2MCAxMDAgNjBaIiBmaWxsPSIjRDFENUQ5Ii8+CjxjaXJjbGUgY3g9IjkwIiBjeT0iODUiIHI9IjUiIGZpbGw9IiM2QjcyODAiLz4KPHBhdGggZD0iTTEwMCA5NUMxMDUgOTUgMTEwIDkwIDExMCA4NUgxMTVDMTE1IDkyIDEwOCAxMDAgMTAwIDEwMEM5MiAxMDAgODUgOTIgODUgODVIOTBDOTAgOTAgOTUgOTUgMTAwIDk1WiIgZmlsbD0iIzZCNzI4MCIvPgo8L3N2Zz4=';
-                          }}
-                        />
-                      ) : (
-                        <div className="flex flex-col items-center justify-center text-muted-foreground">
-                          <Fish className="h-12 w-12 mb-2 opacity-30" />
-                          <span className="text-sm">No image</span>
-                        </div>
-                      )}
+                    <div className="aspect-square bg-gradient-to-br from-blue-50/60 to-orange-50/60 flex items-center justify-center p-4 relative">
+                      <img
+                        src={lure.imageUrl || lure.featuredImage || getHighQualityLureImage(lure)}
+                        alt={lure.name}
+                        className="object-contain max-h-full max-w-full drop-shadow-lg"
+                        onError={(e) => {
+                          // Fallback to high-quality image if original fails
+                          e.currentTarget.src = getHighQualityLureImage(lure);
+                        }}
+                      />
                       
                       {/* Price tracking badges */}
                       {lure.hasPriceData && (
@@ -988,22 +1024,16 @@ export default function LuresPage() {
                 <Link href={`/lures/${lure.id}`} key={lure.id}>
                   <Card className="overflow-hidden cursor-pointer hover:shadow-md transition-shadow">
                     <div className="flex flex-col sm:flex-row">
-                      <div className="aspect-square sm:aspect-auto sm:w-48 sm:h-48 bg-muted flex items-center justify-center p-4 relative">
-                        {lure.imageUrl || lure.featuredImage ? (
-                          <img
-                            src={lure.imageUrl || lure.featuredImage}
-                            alt={lure.name}
-                            className="object-contain max-h-full max-w-full"
-                            onError={(e) => {
-                              e.currentTarget.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgdmlld0JveD0iMCAwIDIwMCAyMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIiBmaWxsPSIjRjNGNEY2Ii8+CjxwYXRoIGQ9Ik0xMDAgNjBDODAgNjAgNjAgNzAgNjAgOTBDNjAgMTEwIDgwIDEyMCAxMDAgMTIwQzEyMCAxMjAgMTQwIDExMCAxNDAgOTBDMTQwIDcwIDEyMCA2MCAxMDAgNjBaIiBmaWxsPSIjRDFENUQ5Ii8+CjxjaXJjbGUgY3g9IjkwIiBjeT0iODUiIHI9IjUiIGZpbGw9IiM2QjcyODAiLz4KPHBhdGggZD0iTTEwMCA5NUMxMDUgOTUgMTEwIDkwIDExMCA4NUgxMTVDMTE1IDkyIDEwOCAxMDAgMTAwIDEwMEM5MiAxMDAgODUgOTIgODUgODVIOTBDOTAgOTAgOTUgOTUgMTAwIDk1WiIgZmlsbD0iIzZCNzI4MCIvPgo8L3N2Zz4=';
-                            }}
-                          />
-                        ) : (
-                          <div className="flex flex-col items-center justify-center text-muted-foreground">
-                            <Fish className="h-12 w-12 mb-2 opacity-30" />
-                            <span className="text-sm">No image</span>
-                          </div>
-                        )}
+                      <div className="aspect-square sm:aspect-auto sm:w-48 sm:h-48 bg-gradient-to-br from-blue-50/60 to-orange-50/60 flex items-center justify-center p-4 relative">
+                        <img
+                          src={lure.imageUrl || lure.featuredImage || getHighQualityLureImage(lure)}
+                          alt={lure.name}
+                          className="object-contain max-h-full max-w-full drop-shadow-lg"
+                          onError={(e) => {
+                            // Fallback to high-quality image if original fails
+                            e.currentTarget.src = getHighQualityLureImage(lure);
+                          }}
+                        />
                         
                         {/* Price tracking badges */}
                         {lure.hasPriceData && (
@@ -1014,7 +1044,7 @@ export default function LuresPage() {
                               </Badge>
                             )}
                             
-                            {lure.prices && lure.prices.some((p: any) => p.inStock) && (
+                            {lure.prices && lure.prices.some((p: PriceData) => p.inStock) && (
                               <Badge variant="outline" className="bg-background">
                                 In Stock
                               </Badge>
