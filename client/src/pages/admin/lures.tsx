@@ -9,7 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { StarRating } from '@/components/ui/star-rating';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { queryClient } from '@/lib/query-client';
+import { queryClient, apiRequest } from '@/lib/query-client';
 import { Trash2, Edit, Eye, MoreVertical, ChevronLeft, ChevronRight, ArrowUpDown } from 'lucide-react';
 import { logout, fetchWithAuth, getStoredToken } from '@/lib/jwt-auth';
 import { useUser } from '@/hooks/use-user';
@@ -47,8 +47,7 @@ export function AdminLuresPage() {
       console.log('🔍 Making admin lures request to:', `/api/admin/lures?${params}`);
       
       try {
-        // Import the apiRequest function to use proper authentication
-        const { apiRequest } = await import('@/lib/query-client');
+        // Use the imported apiRequest function for proper JWT authentication
         const result = await apiRequest(`/api/admin/lures?${params}`);
         
         console.log('🔍 Admin lures response received:', result);
@@ -100,23 +99,9 @@ export function AdminLuresPage() {
     setDeletingIds(prev => new Set(prev).add(id));
 
     try {
-      const response = await fetchWithAuth(`/api/admin/lures/${id}`, {
+      await apiRequest(`/api/admin/lures/${id}`, {
         method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json',
-        },
       });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        // If delete failed, show the row again
-        setDeletingIds(prev => {
-          const newSet = new Set(prev);
-          newSet.delete(id);
-          return newSet;
-        });
-        throw new Error(`Failed to delete lure: ${response.statusText} - ${errorText}`);
-      }
 
       // Success - refresh the data to get updated list
       queryClient.invalidateQueries({ queryKey: ['/api/admin/lures'] });
@@ -126,6 +111,13 @@ export function AdminLuresPage() {
         description: 'Lure deleted successfully',
       });
     } catch (error) {
+      // If delete failed, show the row again
+      setDeletingIds(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(id);
+        return newSet;
+      });
+      
       toast({
         title: 'Error',
         description: error instanceof Error ? error.message : 'Failed to delete lure',
