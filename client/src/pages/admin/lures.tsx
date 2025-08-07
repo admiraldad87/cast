@@ -140,16 +140,7 @@ export function AdminLuresPage() {
     },
     {
       accessorKey: 'name',
-      header: ({ column }: any) => (
-        <Button
-          variant="ghost"
-          onClick={() => handleSort('name')}
-          className="h-auto p-0 font-semibold"
-        >
-          Name
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      ),
+      header: 'Name',
       cell: ({ row }: any) => (
         <div>
           <div className="font-medium">{row.original.name}</div>
