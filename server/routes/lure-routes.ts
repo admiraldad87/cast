@@ -222,6 +222,7 @@ router.get('/admin/lures/:id', verifyToken, requireAdmin, async (req, res) => {
 
 // Get all lures for admin management with pagination and sorting
 router.get('/admin/lures', verifyToken, requireAdmin, async (req, res) => {
+  console.log('🔍 Admin lures endpoint called with auth:', req.user?.username, req.user?.isAdmin);
   try {
     console.log('Admin lures endpoint reached - fetching real data from database');
     

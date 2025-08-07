@@ -44,17 +44,19 @@ export function AdminLuresPage() {
         sortOrder
       });
       
-      const result = await fetch(`/api/admin/lures?${params}`, {
-        headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        }
-      });
+      console.log('🔍 Making admin lures request to:', `/api/admin/lures?${params}`);
       
-      if (!result.ok) {
-        throw new Error('Failed to fetch lures');
+      try {
+        // Import the apiRequest function to use proper authentication
+        const { apiRequest } = await import('@/lib/query-client');
+        const result = await apiRequest(`/api/admin/lures?${params}`);
+        
+        console.log('🔍 Admin lures response received:', result);
+        return result;
+      } catch (error) {
+        console.error('🚨 Admin lures error:', error);
+        throw error;
       }
-      
-      return result.json();
     },
     retry: false,
   });
