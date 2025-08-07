@@ -144,6 +144,35 @@ const formatPrice = (price: number | string): string => {
   return `$${parseFloat(price.toString()).toFixed(2)}`;
 };
 
+// Animated counter hook
+const useAnimatedCounter = (target: number, duration: number = 2000) => {
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    const startTime = Date.now();
+    const endTime = startTime + duration;
+
+    const animate = () => {
+      const now = Date.now();
+      const progress = Math.min((now - startTime) / duration, 1);
+      
+      // Easing function for smooth animation
+      const easeOutQuart = 1 - Math.pow(1 - progress, 4);
+      const currentCount = Math.floor(easeOutQuart * target);
+      
+      setCount(currentCount);
+      
+      if (progress < 1) {
+        requestAnimationFrame(animate);
+      }
+    };
+    
+    animate();
+  }, [target, duration]);
+
+  return count;
+};
+
 export default function LuresPage() {
   // State for filtering and sorting
   const [searchQuery, setSearchQuery] = useState('');
@@ -154,6 +183,9 @@ export default function LuresPage() {
   const [showFilters, setShowFilters] = useState(false);
   const [trackingFilter, setTrackingFilter] = useState<string | null>(null);
   const [selectedView, setSelectedView] = useState<'grid' | 'list'>('grid');
+  
+  // Animated counter for lure count (start animation after 500ms)
+  const animatedCount = useAnimatedCounter(564, 2000);
 
   // Define interfaces for API responses
   interface Brand {
@@ -259,8 +291,8 @@ export default function LuresPage() {
     <TooltipProvider>
       <div className="container mx-auto py-8 px-4 max-w-7xl">
         <Helmet>
-          <title>Your Tackle Box - Lure Collection & Price Tracking | OurCasts</title>
-          <meta name="description" content="Explore your comprehensive tackle box with detailed lure specifications, real-time price tracking, and expert fishing tips. Find the perfect lure for every fishing situation." />
+          <title>Community Tackle Box - Lure Collection & Price Tracking | OurCasts</title>
+          <meta name="description" content="Explore our community's comprehensive tackle box with 500+ detailed lure specifications, real-time price tracking, and expert fishing tips. Find the perfect lure for every fishing situation." />
         </Helmet>
 
         {/* Hero Section */}
@@ -273,15 +305,15 @@ export default function LuresPage() {
             <div>
               <h1 className="text-4xl font-bold mb-3 flex items-center gap-3">
                 <Fish className="h-10 w-10" />
-                Your Tackle Box
+                Community Tackle Box
               </h1>
               <p className="text-blue-100 text-lg max-w-2xl">
-                Explore your comprehensive tackle box collection with detailed fishing specs, retrieval tips, and real-time price tracking. 
+                Explore our community's comprehensive tackle box with 500+ detailed fishing specs, retrieval tips, and real-time price tracking. 
                 Find the perfect lure for every fishing situation.
               </p>
             </div>
             <div className="flex flex-col items-center gap-2 bg-white/20 backdrop-blur-sm rounded-xl p-6">
-              <div className="text-3xl font-bold">{lures?.length || 0}</div>
+              <div className="text-3xl font-bold">{animatedCount}+</div>
               <div className="text-blue-100">Lures Tracked</div>
             </div>
           </div>
