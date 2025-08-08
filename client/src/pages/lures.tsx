@@ -134,6 +134,8 @@ export default function LuresPage() {
   const [brandFilter, setBrandFilter] = useState<string | null>(null);
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 200]);
   const [sortBy, setSortBy] = useState('best-deal');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
+  const [alphabetFilter, setAlphabetFilter] = useState<string | null>(null);
   const [showFilters, setShowFilters] = useState(false);
   const [trackingFilter, setTrackingFilter] = useState<string | null>(null);
   const [selectedView, setSelectedView] = useState<'grid' | 'list'>('grid');
@@ -194,7 +196,12 @@ export default function LuresPage() {
           ? lurePrice >= priceRange[0] && lurePrice <= priceRange[1]
           : true;
 
-        return matchesSearch && matchesCategory && matchesBrand && matchesPrice;
+        // Alphabet filter
+        const matchesAlphabet = alphabetFilter
+          ? lure.name.toLowerCase().startsWith(alphabetFilter.toLowerCase())
+          : true;
+
+        return matchesSearch && matchesCategory && matchesBrand && matchesPrice && matchesAlphabet;
       })
     : [];
 
@@ -214,23 +221,32 @@ export default function LuresPage() {
 
   // Sort the filtered lures
   const sortedLures = [...trackingFilteredLures].sort((a, b) => {
+    let result = 0;
+    
     switch (sortBy) {
-      case 'price-asc':
-        return (calculateMinPrice(a) || 0) - (calculateMinPrice(b) || 0);
-      case 'price-desc':
-        return (calculateMinPrice(b) || 0) - (calculateMinPrice(a) || 0);
+      case 'price':
+        result = (calculateMinPrice(a) || 0) - (calculateMinPrice(b) || 0);
+        break;
       case 'rating':
-        return (b.averageRating || 0) - (a.averageRating || 0);
+        result = (a.averageRating || 0) - (b.averageRating || 0);
+        break;
       case 'newest':
-        return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+        result = new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime();
+        break;
       case 'alphabetical':
-        return a.name.localeCompare(b.name);
+        result = a.name.localeCompare(b.name);
+        break;
       case 'best-deal':
-        return calculateSavingsPercentage(b) - calculateSavingsPercentage(a);
+        result = calculateSavingsPercentage(a) - calculateSavingsPercentage(b);
+        break;
       case 'popular':
       default:
-        return (b.viewCount || 0) - (a.viewCount || 0);
+        result = (a.viewCount || 0) - (b.viewCount || 0);
+        break;
     }
+    
+    // Apply sort order (asc/desc)
+    return sortOrder === 'desc' ? -result : result;
   });
 
   // Reset filters
@@ -240,7 +256,14 @@ export default function LuresPage() {
     setBrandFilter(null);
     setPriceRange([0, 200]);
     setSortBy('best-deal');
+    setSortOrder('asc');
+    setAlphabetFilter(null);
     setTrackingFilter(null);
+  };
+
+  // Helper function to toggle sort order
+  const toggleSortOrder = () => {
+    setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc');
   };
 
   return (
@@ -275,103 +298,179 @@ export default function LuresPage() {
           </div>
         </motion.div>
 
-        {/* Quick Stats Bar */}
+        {/* Enhanced Stock Tracking Stats Bar */}
         <motion.div 
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.2 }}
           className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8"
         >
-          <Card className="p-4 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border-green-200 dark:border-green-800">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-green-600 text-white rounded-lg">
-                <TrendingUp className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Best Deal</p>
-                <p className="font-semibold">Up to 45% OFF</p>
-              </div>
-            </div>
-          </Card>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Card className="p-4 bg-gradient-to-br from-green-50 to-green-100 dark:from-green-900/20 dark:to-green-800/20 border-green-200 dark:border-green-800 cursor-help">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-green-600 text-white rounded-lg">
+                      <TrendingUp className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Best Deal</p>
+                      <p className="font-semibold">Up to 45% OFF</p>
+                    </div>
+                  </div>
+                </Card>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Highest discount found across all retailers</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
           
-          <Card className="p-4 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border-blue-200 dark:border-blue-800">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-blue-600 text-white rounded-lg">
-                <Tag className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Price Tracked</p>
-                <p className="font-semibold">{lures?.lures?.filter(l => l.hasPriceData).length || 0} Lures</p>
-              </div>
-            </div>
-          </Card>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Card className="p-4 bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900/20 dark:to-blue-800/20 border-blue-200 dark:border-blue-800 cursor-help">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-blue-600 text-white rounded-lg">
+                      <Tag className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Price Tracked</p>
+                      <p className="font-semibold">{lures?.lures?.filter(l => l.hasPriceData).length || 0} Lures</p>
+                    </div>
+                  </div>
+                </Card>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Lures with real-time price monitoring from Bass Pro Shops, Cabela's, Dick's & Walmart</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
           
-          <Card className="p-4 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border-purple-200 dark:border-purple-800">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-purple-600 text-white rounded-lg">
-                <ShoppingCart className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">In Stock</p>
-                <p className="font-semibold">{lures?.lures?.filter(l => l.prices?.some(p => p.inStock)).length || 0} Available</p>
-              </div>
-            </div>
-          </Card>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Card className="p-4 bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900/20 dark:to-purple-800/20 border-purple-200 dark:border-purple-800 cursor-help">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-purple-600 text-white rounded-lg">
+                      <ShoppingCart className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">In Stock</p>
+                      <p className="font-semibold text-green-600">{lures?.lures?.filter(l => l.prices?.some(p => p.inStock)).length || 0} Available</p>
+                    </div>
+                  </div>
+                </Card>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Currently available for purchase from tracked retailers</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
           
-          <Card className="p-4 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border-orange-200 dark:border-orange-800">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-orange-600 text-white rounded-lg">
-                <Eye className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Popular</p>
-                <p className="font-semibold">{categories?.length || 0} Categories</p>
-              </div>
-            </div>
-          </Card>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Card className="p-4 bg-gradient-to-br from-orange-50 to-orange-100 dark:from-orange-900/20 dark:to-orange-800/20 border-orange-200 dark:border-orange-800 cursor-help">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-orange-600 text-white rounded-lg">
+                      <Eye className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-sm text-muted-foreground">Categories</p>
+                      <p className="font-semibold">{categories?.length || 0} Types</p>
+                    </div>
+                  </div>
+                </Card>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Different lure categories available: crankbait, spinnerbait, jigs, soft plastics, etc.</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         </motion.div>
 
-        {/* Controls Bar */}
+        {/* Enhanced Controls Bar */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
           <div className="flex gap-2 flex-wrap">
-            {/* Sort dropdown */}
+            {/* Enhanced Sort dropdown with asc/desc */}
+            <div className="flex items-center gap-1">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" className="flex items-center gap-2">
+                    <SlidersHorizontal className="h-4 w-4" />
+                    Sort: {sortBy === 'best-deal' ? 'Best Deals' : sortBy === 'popular' ? 'Most Popular' : sortBy === 'rating' ? 'Rating' : sortBy === 'price' ? 'Price' : sortBy === 'newest' ? 'Newest' : 'A-Z'}
+                    <ChevronDown className="h-4 w-4 ml-1" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48">
+                  <DropdownMenuRadioGroup value={sortBy} onValueChange={setSortBy}>
+                    <DropdownMenuRadioItem value="best-deal">
+                      <Percent className="h-4 w-4 mr-2" />
+                      Best Deals
+                    </DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="popular">
+                      <TrendingUp className="h-4 w-4 mr-2" />
+                      Most Popular
+                    </DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="rating">
+                      <StarRating rating={5} className="h-4 w-4 mr-2" />
+                      Rating
+                    </DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="price">
+                      <DollarSign className="h-4 w-4 mr-2" />
+                      Price
+                    </DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="newest">
+                      <Eye className="h-4 w-4 mr-2" />
+                      Date Added
+                    </DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="alphabetical">
+                      <SlidersHorizontal className="h-4 w-4 mr-2" />
+                      Alphabetical
+                    </DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              
+              {/* Sort order toggle */}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={toggleSortOrder}
+                className="px-2"
+                title={sortOrder === 'asc' ? 'Ascending' : 'Descending'}
+              >
+                {sortOrder === 'asc' ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+              </Button>
+            </div>
+
+            {/* Stock Tracking Filters */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="outline" className="flex items-center gap-2">
-                  <SlidersHorizontal className="h-4 w-4" />
-                  Sort: {sortBy === 'best-deal' ? 'Best Deals' : sortBy === 'popular' ? 'Most Popular' : sortBy === 'rating' ? 'Highest Rated' : sortBy === 'price-asc' ? 'Price ↑' : sortBy === 'price-desc' ? 'Price ↓' : sortBy === 'newest' ? 'Newest' : 'A-Z'}
+                  <ShoppingCart className="h-4 w-4" />
+                  Stock: {trackingFilter === 'tracked' ? 'Tracked' : trackingFilter === 'deals' ? 'Deals' : trackingFilter === 'in-stock' ? 'In Stock' : 'All'}
                   <ChevronDown className="h-4 w-4 ml-1" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuRadioGroup value={sortBy} onValueChange={setSortBy}>
-                  <DropdownMenuRadioItem value="best-deal">
-                    <Percent className="h-4 w-4 mr-2" />
-                    Best Deals
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="popular">
-                    <TrendingUp className="h-4 w-4 mr-2" />
-                    Most Popular
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="rating">
-                    <StarRating rating={5} className="h-4 w-4 mr-2" />
-                    Highest Rated
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="price-asc">
-                    <DollarSign className="h-4 w-4 mr-2" />
-                    Price: Low to High
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="price-desc">
-                    <DollarSign className="h-4 w-4 mr-2" />
-                    Price: High to Low
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="newest">
+                <DropdownMenuRadioGroup value={trackingFilter || 'all'} onValueChange={(value) => setTrackingFilter(value === 'all' ? null : value)}>
+                  <DropdownMenuRadioItem value="all">
                     <Eye className="h-4 w-4 mr-2" />
-                    Newest First
+                    All Lures
                   </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="alphabetical">
-                    <SlidersHorizontal className="h-4 w-4 mr-2" />
-                    Alphabetical
+                  <DropdownMenuRadioItem value="tracked">
+                    <Tag className="h-4 w-4 mr-2" />
+                    Price Tracked
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="in-stock">
+                    <ShoppingCart className="h-4 w-4 mr-2" />
+                    In Stock
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="deals">
+                    <Percent className="h-4 w-4 mr-2" />
+                    Best Deals (10%+ OFF)
                   </DropdownMenuRadioItem>
                 </DropdownMenuRadioGroup>
               </DropdownMenuContent>
@@ -565,7 +664,35 @@ export default function LuresPage() {
             </Badge>
           )}
 
-          {(searchQuery || categoryFilter || brandFilter || priceRange[0] > 0 || priceRange[1] < 200) && (
+          {alphabetFilter && (
+            <Badge variant="outline" className="flex items-center gap-1">
+              Letter: {alphabetFilter.toUpperCase()}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-4 w-4 p-0 ml-1"
+                onClick={() => setAlphabetFilter(null)}
+              >
+                <X className="h-3 w-3" />
+              </Button>
+            </Badge>
+          )}
+          
+          {trackingFilter && (
+            <Badge variant="outline" className="flex items-center gap-1">
+              {trackingFilter === 'tracked' ? 'Price Tracked' : trackingFilter === 'deals' ? 'Best Deals' : 'In Stock'}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-4 w-4 p-0 ml-1"
+                onClick={() => setTrackingFilter(null)}
+              >
+                <X className="h-3 w-3" />
+              </Button>
+            </Badge>
+          )}
+
+          {(searchQuery || categoryFilter || brandFilter || priceRange[0] > 0 || priceRange[1] < 200 || alphabetFilter || trackingFilter) && (
             <Button
               variant="ghost"
               size="sm"
@@ -578,7 +705,7 @@ export default function LuresPage() {
         </div>
       </div>
 
-      {/* Advanced desktop filter panel */}
+      {/* Enhanced desktop filter panel */}
       {showFilters && (
         <div className="hidden sm:block bg-muted/30 rounded-lg p-6 mb-8 border">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -614,6 +741,22 @@ export default function LuresPage() {
                       {brand.name}
                     </SelectItem>
                   ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Stock Tracking Filters */}
+            <div>
+              <h3 className="font-medium mb-3">Stock & Pricing</h3>
+              <Select value={trackingFilter || ''} onValueChange={(value) => setTrackingFilter(value || null)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="All Lures" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">All Lures</SelectItem>
+                  <SelectItem value="tracked">Price Tracked</SelectItem>
+                  <SelectItem value="in-stock">In Stock</SelectItem>
+                  <SelectItem value="deals">Best Deals (10%+ OFF)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -679,6 +822,46 @@ export default function LuresPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Alphabetical Filter Bar */}
+      {sortBy === 'alphabetical' && (
+        <motion.div 
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: 'auto' }}
+          exit={{ opacity: 0, height: 0 }}
+          className="bg-white dark:bg-gray-900 border rounded-lg p-4 mb-6"
+        >
+          <div className="flex items-center gap-2 mb-3">
+            <SlidersHorizontal className="h-4 w-4" />
+            <span className="font-medium">Filter by Letter:</span>
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {Array.from({ length: 26 }, (_, i) => {
+              const letter = String.fromCharCode(65 + i); // A-Z
+              const isActive = alphabetFilter === letter;
+              return (
+                <Button
+                  key={letter}
+                  variant={isActive ? 'default' : 'outline'}
+                  size="sm"
+                  className="h-8 w-8 p-0 text-sm"
+                  onClick={() => setAlphabetFilter(isActive ? null : letter)}
+                >
+                  {letter}
+                </Button>
+              );
+            })}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ml-2 text-muted-foreground"
+              onClick={() => setAlphabetFilter(null)}
+            >
+              Clear
+            </Button>
+          </div>
+        </motion.div>
       )}
 
       {/* Results count */}
