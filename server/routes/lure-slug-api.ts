@@ -204,7 +204,7 @@ router.get('/lure/by-slug', async (req, res) => {
   }
 });
 
-// Get lure by ID (fallback for /lures/123 URLs)
+// Get lure by ID with complete price tracking data
 router.get('/lure/:id', async (req, res) => {
   try {
     const lureId = parseInt(req.params.id);
@@ -213,15 +213,95 @@ router.get('/lure/:id', async (req, res) => {
       return res.status(400).json({ error: 'Invalid lure ID' });
     }
     
+    console.log(`🎣 Looking up lure by ID: ${lureId}`);
+    
+    // Query database with comprehensive price tracking information
     const result = await db.execute(sql`
-      SELECT * FROM lures WHERE id = ${lureId} LIMIT 1
+      SELECT 
+        l.*,
+        COALESCE(
+          (SELECT MIN(CAST(lp.price AS FLOAT)) FROM lure_prices lp WHERE lp.lure_id = l.id AND lp.in_stock = true),
+          CAST(l.price AS FLOAT)
+        ) as cheapest_price,
+        (SELECT ls.name FROM lure_prices lp 
+         JOIN lure_sources ls ON lp.source_id = ls.id 
+         WHERE lp.lure_id = l.id AND lp.in_stock = true
+         ORDER BY CAST(lp.price AS FLOAT) ASC LIMIT 1) as cheapest_source
+      FROM lures l
+      WHERE l.id = ${lureId}
+      LIMIT 1
     `);
     
     if (result.rows.length === 0) {
+      console.log(`❌ Lure not found for ID: ${lureId}`);
       return res.status(404).json({ error: 'Lure not found' });
     }
     
-    res.json(result.rows[0]);
+    const lure = result.rows[0];
+    console.log(`✅ Found lure: ${lure.name} by ${lure.brand}`);
+    
+    // Get all retailer pricing data for price comparison
+    const priceTracking = await db.execute(sql`
+      SELECT 
+        lp.id,
+        CAST(lp.price AS FLOAT) as price,
+        lp.url,
+        lp.in_stock,
+        lp.last_checked_at,
+        ls.name as source_name,
+        ls.logo_url as source_logo,
+        lp.currency_code as currency
+      FROM lure_prices lp
+      JOIN lure_sources ls ON lp.source_id = ls.id
+      WHERE lp.lure_id = ${lure.id}
+      ORDER BY CAST(lp.price AS FLOAT) ASC
+    `);
+    
+    // Format price tracking data
+    const formattedPriceTracking = priceTracking.rows.map(row => ({
+      id: row.id,
+      price: row.price,
+      source_name: row.source_name,
+      source_logo: row.source_logo,
+      url: row.url,
+      in_stock: row.in_stock,
+      last_checked_at: row.last_checked_at,
+      currency: row.currency || 'USD'
+    }));
+    
+    // Get price history for the chart
+    const priceHistory = await db.execute(sql`
+      SELECT 
+        CAST(lph.price AS FLOAT) as price,
+        lph.recorded_at,
+        ls.name as source_name
+      FROM lure_price_history lph
+      JOIN lure_sources ls ON lph.source_id = ls.id  
+      WHERE lph.lure_id = ${lure.id}
+      ORDER BY lph.recorded_at DESC
+      LIMIT 100
+    `);
+    
+    // Group price history by source for the chart
+    const historyBySource = {};
+    priceHistory.rows.forEach(row => {
+      if (!historyBySource[row.source_name]) {
+        historyBySource[row.source_name] = [];
+      }
+      historyBySource[row.source_name].push({
+        date: row.recorded_at,
+        price: row.price
+      });
+    });
+    
+    // Return lure with comprehensive pricing data
+    res.json({
+      ...lure,
+      price_tracking: formattedPriceTracking,
+      cheapest_price: lure.cheapest_price,
+      cheapest_source: lure.cheapest_source,
+      history_by_source: historyBySource
+    });
     
   } catch (error) {
     console.error('Error fetching lure by ID:', error);

@@ -68,11 +68,11 @@ export default function LureDetailPage() {
 
       let url: string;
       if (urlComponents.id) {
-        // Handle /lures/123 format - use the working lure API
-        url = `/api/lures-simple/lures/${urlComponents.id}`;
+        // Handle /lures/123 format - use the price tracking API
+        url = `/api/lures-price-tracking/lure/${urlComponents.id}`;
       } else if (urlComponents.slug) {
-        // Handle /lures/slug format - use the simple API with slug parameter
-        url = `/api/lures-simple/lures?slug=${urlComponents.slug}`;
+        // Handle /lures/slug format - use the price tracking API with slug
+        url = `/api/lures-price-tracking/${urlComponents.slug}`;
       } else if (urlComponents.species && urlComponents.maker && urlComponents.name) {
         // Handle /lure/species/maker/name format (3 segments)
         const query = buildLureSearchQuery({
@@ -80,14 +80,14 @@ export default function LureDetailPage() {
           maker: urlComponents.maker,
           name: urlComponents.name
         });
-        url = `/api/lures/lure/by-slug?${query}`;
+        url = `/api/lures-price-tracking/lure/by-slug?${query}`;
       } else if (urlComponents.maker && urlComponents.name) {
         // Handle /lure/brand/name format (2 segments)
         const query = buildLureSearchQuery({
           maker: urlComponents.maker,
           name: urlComponents.name
         });
-        url = `/api/lures/lure/by-slug?${query}`;
+        url = `/api/lures-price-tracking/lure/by-slug?${query}`;
       } else {
         throw new Error('Invalid URL format');
       }
@@ -112,6 +112,10 @@ export default function LureDetailPage() {
       const mappedData = {
         ...data,
         image_url: data.featuredImage || data.imageUrl || data.image_url,
+        // Map price tracking fields
+        cheapest_price: data.cheapest_price,
+        cheapest_source: data.cheapest_source,
+        price_tracking: data.price_tracking || [],
         // Add other field mappings as needed
       };
       

@@ -13280,7 +13280,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   });
 
   // Register lure slug API at the very end to avoid conflicts with other API routes
-  // DISABLED: This was intercepting all API routes
-  // app.use('/api/lures', lureSlugApi);
+  // Enable price tracking API at specific path to avoid conflicts
+  app.use('/api/lures-price-tracking', lureSlugApi);
 
 }
