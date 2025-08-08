@@ -1,6 +1,9 @@
 import { Router } from "express";
 import { db } from "../db";
 import { eq, desc, and, or, ilike, sql, isNotNull } from "drizzle-orm";
+import multer from 'multer';
+import path from 'path';
+import fs from 'fs';
 import { 
   lureSources, 
   lures, 
@@ -561,19 +564,69 @@ router.post('/lures/:id/reviews', requireAuth, async (req, res) => {
 
 // ===== ADMIN IMAGE UPLOAD =====
 
+// Configure multer for file uploads
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const uploadPath = path.join(process.cwd(), 'uploads');
+    // Ensure uploads directory exists
+    if (!fs.existsSync(uploadPath)) {
+      fs.mkdirSync(uploadPath, { recursive: true });
+    }
+    cb(null, uploadPath);
+  },
+  filename: (req, file, cb) => {
+    // Generate unique filename with original extension
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    const fileExtension = path.extname(file.originalname);
+    cb(null, file.fieldname + '-' + uniqueSuffix + fileExtension);
+  }
+});
+
+const upload = multer({ 
+  storage: storage,
+  limits: {
+    fileSize: 5 * 1024 * 1024 // 5MB limit
+  },
+  fileFilter: (req, file, cb) => {
+    // Only allow image files
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed'));
+    }
+  }
+});
+
 // Upload image for lures (admin only)
-router.post('/admin/media/upload-image', verifyToken, requireAdmin, async (req: any, res: any) => {
+router.post('/admin/media/upload-image', verifyToken, requireAdmin, upload.single('image'), async (req: any, res: any) => {
   try {
-    // For now, return a placeholder response since we don't have multer configured
-    // In production, this would handle actual file uploads
+    console.log('Image upload request received:', req.file);
+    
+    if (!req.file) {
+      return res.status(400).json({ 
+        success: false, 
+        message: 'No image file provided' 
+      });
+    }
+
+    // Generate the URL path for the uploaded image
+    const imageUrl = `/uploads/${req.file.filename}`;
+    
+    console.log('Image uploaded successfully:', imageUrl);
+    
     res.json({
       success: true,
-      url: '/placeholder-image.jpg',
-      message: 'Image upload placeholder - URL input should be used instead'
+      url: imageUrl,
+      message: 'Image uploaded successfully',
+      filename: req.file.filename
     });
   } catch (error) {
     console.error('Error uploading image:', error);
-    res.status(500).json({ message: 'Failed to upload image' });
+    res.status(500).json({ 
+      success: false,
+      message: 'Failed to upload image',
+      error: error.message 
+    });
   }
 });
 

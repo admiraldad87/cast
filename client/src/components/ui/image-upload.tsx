@@ -1,4 +1,3 @@
-
 import React, { useState, useRef, useCallback } from 'react';
 import { Upload, X, Image } from 'lucide-react';
 import { Button } from './button';
@@ -54,15 +53,16 @@ export function ImageUpload({ value, onChange, className = '', label = 'Image' }
       });
 
       if (!response.ok) {
-        throw new Error('Upload failed');
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Upload failed');
       }
 
       const result = await response.json();
       const imageUrl = result.url || result.path;
-      
+
       setPreviewUrl(imageUrl);
       onChange(imageUrl);
-      
+
       toast({
         title: 'Image uploaded',
         description: 'Your image has been uploaded successfully',
@@ -71,7 +71,7 @@ export function ImageUpload({ value, onChange, className = '', label = 'Image' }
       console.error('Upload error:', error);
       toast({
         title: 'Upload failed',
-        description: 'Failed to upload image. Please try again.',
+        description: error.message,
         variant: 'destructive',
       });
     } finally {
@@ -109,7 +109,7 @@ export function ImageUpload({ value, onChange, className = '', label = 'Image' }
   const handlePaste = useCallback((e: React.ClipboardEvent) => {
     const items = Array.from(e.clipboardData.items);
     const imageItem = items.find(item => item.type.startsWith('image/'));
-    
+
     if (imageItem) {
       const file = imageItem.getAsFile();
       if (file) {
@@ -134,7 +134,7 @@ export function ImageUpload({ value, onChange, className = '', label = 'Image' }
   return (
     <div className={`space-y-4 ${className}`}>
       <Label>{label}</Label>
-      
+
       {/* URL Input */}
       <div className="space-y-2">
         <Label className="text-sm text-gray-600">Or paste image URL:</Label>

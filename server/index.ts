@@ -34,6 +34,7 @@ import pushNotificationRoutes from './routes/push-notifications';
 import { redirectMiddleware } from './middleware/redirect-middleware';
 import { db } from './db-fixed';
 import { verifyToken } from './jwt-auth';
+import * as path from 'path';
 
 // Run scoring every 15 days at midnight
 new CronJob('0 0 */15 * *', calculateCreatorScores, null, true);
@@ -66,7 +67,7 @@ if (isProduction) {
   // Add security headers with improved cache control
   app.use((req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
-    
+
     // Only apply strict no-cache to API routes, allow normal caching for pages
     if (req.path.startsWith('/api/')) {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
@@ -144,7 +145,7 @@ if (isProduction) {
   app.get('/api/comments/recent', verifyToken, async (req, res) => {
     try {
       const limit = parseInt(req.query.limit as string) || 10;
-      
+
       const result = await db.execute(`
         SELECT 
           c.id,
@@ -285,6 +286,10 @@ if (isProduction) {
     // Serve static files from public directory BEFORE Vite middleware
     app.use(express.static('public'));
 
+    // Add static file serving for uploads directory
+    app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
+
+
     // Register API routes FIRST - this is critical
     // This must happen before any Vite setup
     await registerRoutes(app, server); // Pass the server instance to routes
@@ -345,11 +350,11 @@ if (isProduction) {
         '/api/comments/recent',
         '/api/collection-follows'
       ];
-      
+
       if (skipRoutes.includes(req.path)) {
         return next(); // Let the registered route handle it
       }
-      
+
       // If we reach here, it means no registered route handled this API request
       // This is a proper 404 for an API endpoint that doesn't exist
       res.status(404).json({
@@ -380,12 +385,12 @@ if (isProduction) {
     // Route validation middleware - validate paths before serving React app
     app.use(async (req, res, next) => {
       const path = req.path;
-      
+
       // Skip validation for API routes (already handled above)
       if (path.startsWith('/api/')) {
         return next();
       }
-      
+
       // Skip validation for static assets and Vite dev files
       if (path.startsWith('/public/') || 
           path.startsWith('/assets/') || 
@@ -397,9 +402,9 @@ if (isProduction) {
           path.includes('.') && (path.endsWith('.js') || path.endsWith('.css') || path.endsWith('.png') || path.endsWith('.jpg') || path.endsWith('.svg') || path.endsWith('.ico') || path.endsWith('.json') || path.endsWith('.txt') || path.endsWith('.xml') || path.endsWith('.tsx') || path.endsWith('.ts') || path.endsWith('.map') || path.endsWith('.woff') || path.endsWith('.woff2') || path.endsWith('.ttf') || path.endsWith('.eot'))) {
         return next();
       }
-      
+
       // console.log(`🔍 Route validation: Testing path "${path}"`);
-      
+
       // Define valid route patterns based on React Router configuration
       const validRoutePatterns = [
         // Static routes
@@ -433,10 +438,10 @@ if (isProduction) {
         { pattern: /^\/tiktok-integration$/,  exact: true },            // TikTok integration
         { pattern: /^\/striketime$/,  exact: true },                   // StrikeTime fishing horoscope
         { pattern: /^\/forgot-password$/,  exact: true },              // Root-level forgot password
-        
+
         // CMS Pages
         { pattern: /^\/p\/[^\/]+$/,  exact: false },                   // CMS page /p/:slug
-        
+
         // Dynamic routes with parameters
         { pattern: /^\/creator\/\d+$/,  exact: false },                // Creator detail /creator/:id
         { pattern: /^\/creek\/[A-Za-z]{2}\/[^\/]+$/,  exact: false },   // Creek detail /creek/:state/:name
@@ -451,7 +456,7 @@ if (isProduction) {
         { pattern: /^\/collection\/\d+$/,  exact: false },            // Collection detail
         { pattern: /^\/cast\/\d+$/,  exact: false },                  // Cast detail
         { pattern: /^\/user\/\d+$/,  exact: false },                  // User profile
-        
+
         // Admin routes
         { pattern: /^\/admin$/,  exact: true },                        // Admin dashboard
         { pattern: /^\/admin\/dashboard$/,  exact: true },             // Admin dashboard alternate route
@@ -496,18 +501,18 @@ if (isProduction) {
         { pattern: /^\/admin\/testing-reports$/,  exact: true },       // Testing reports
         { pattern: /^\/admin\/redirects$/,  exact: true },            // Redirect management
       ];
-      
+
       // Check if the path matches any valid route pattern
       let isValidRoute = false;
       let needsDatabaseValidation = false;
       let validationParams = null;
-      
+
       for (const { pattern } of validRoutePatterns) {
         const match = pattern.test(path);
         if (match) {
           // console.log(`✅ Route validation: "${path}" matched pattern ${pattern}`);
           isValidRoute = true;
-          
+
           // Check if this route needs database validation for dynamic parameters
           if (path.match(/^\/creator\/\d+$/)) {
             needsDatabaseValidation = true;
@@ -533,7 +538,7 @@ if (isProduction) {
           break;
         }
       }
-      
+
       if (!isValidRoute) {
         // console.log(`❌ Route validation: "${path}" did not match any pattern - returning 404`);
         return res.status(404).json({
@@ -543,49 +548,49 @@ if (isProduction) {
           timestamp: new Date().toISOString()
         });
       }
-      
+
       // If route needs database validation, check if the resource exists
       if (needsDatabaseValidation && validationParams) {
         try {
           let exists = false;
-          
+
           switch (validationParams.type) {
             case 'creator':
               const creator = await db.execute(`SELECT id FROM creators WHERE id = ${validationParams.id} LIMIT 1`);
               exists = creator.rows.length > 0;
               break;
-              
 
-              
+
+
             case 'lure':
               const lure = await db.execute(`SELECT id FROM lures WHERE id = ${validationParams.id} LIMIT 1`);
               exists = lure.rows.length > 0;
               break;
-              
+
             case 'tournament':
               const tournament = await db.execute(`SELECT id FROM tournaments WHERE id = ${validationParams.id} LIMIT 1`);
               exists = tournament.rows.length > 0;
               break;
-              
+
             case 'collection':
               const collection = await db.execute(`SELECT id FROM collections WHERE id = ${validationParams.id} LIMIT 1`);
               exists = collection.rows.length > 0;
               break;
-              
+
             case 'cast':
               const cast = await db.execute(`SELECT id FROM casts WHERE id = ${validationParams.id} LIMIT 1`);
               exists = cast.rows.length > 0;
               break;
-              
+
             case 'user':
               const user = await db.execute(`SELECT id FROM users WHERE id = ${validationParams.id} LIMIT 1`);
               exists = user.rows.length > 0;
               break;
           }
-          
+
           if (!exists) {
             // console.log(`❌ Route validation: "${path}" - ${validationParams.type} ${validationParams.id || validationParams.name} not found in database - returning 404`);
-            
+
             // Custom error messages for different resource types
             const errorMessages = {
               creator: `Creator with ID ${validationParams.id} does not exist. Browse available creators or check if the creator ID is correct.`,
@@ -595,7 +600,7 @@ if (isProduction) {
               cast: `Cast with ID ${validationParams.id} does not exist. This fishing report may have been removed or the ID is incorrect.`,
               user: `User with ID ${validationParams.id} does not exist. This user profile may be private or the ID is incorrect.`
             };
-            
+
             return res.status(404).json({
               error: 'Page not found',
               message: errorMessages[validationParams.type] || `The requested ${validationParams.type.replace('_', ' ')} does not exist`,
@@ -606,7 +611,7 @@ if (isProduction) {
               suggestions: getSuggestions(validationParams.type)
             });
           }
-          
+
           // console.log(`✅ Route validation: "${path}" - ${validationParams.type} exists in database`);
         } catch (error) {
           // console.error(`⚠️ Route validation: Database check failed for "${path}":`, error);
@@ -614,12 +619,12 @@ if (isProduction) {
           // The React app will handle the 404 client-side
         }
       }
-      
+
       // console.log(`✅ Route validation: "${path}" is valid - serving React app`);
       // Valid route, continue to Vite to serve React app
       next();
     });
-    
+
     // Helper function to provide suggestions for different resource types
     function getSuggestions(resourceType: string) {
       const suggestions = {
@@ -654,7 +659,7 @@ if (isProduction) {
           "This profile may be set to private"
         ]
       };
-      
+
       return suggestions[resourceType] || ["Return to the home page", "Use the navigation menu to find what you're looking for"];
     }
 
