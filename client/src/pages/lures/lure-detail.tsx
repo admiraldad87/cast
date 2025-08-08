@@ -74,9 +74,16 @@ export default function LureDetailPage() {
         // Handle /lures/slug format - use the simple API with slug parameter
         url = `/api/lures-simple/lures?slug=${urlComponents.slug}`;
       } else if (urlComponents.species && urlComponents.maker && urlComponents.name) {
-        // Handle /lure/species/maker/name format
+        // Handle /lure/species/maker/name format (3 segments)
         const query = buildLureSearchQuery({
           species: urlComponents.species,
+          maker: urlComponents.maker,
+          name: urlComponents.name
+        });
+        url = `/api/lures/lure/by-slug?${query}`;
+      } else if (urlComponents.maker && urlComponents.name) {
+        // Handle /lure/brand/name format (2 segments)
+        const query = buildLureSearchQuery({
           maker: urlComponents.maker,
           name: urlComponents.name
         });

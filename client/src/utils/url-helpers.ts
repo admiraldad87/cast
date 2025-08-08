@@ -62,13 +62,22 @@ export function extractLureIdFromUrl(url: string): string | null {
 
 // Parse lure URL components
 export function parseLureUrl(pathname: string): { species?: string; maker?: string; name?: string; id?: string; slug?: string } | null {
-  // Match /lure/species/maker/name pattern
-  const seoMatch = pathname.match(/^\/lure\/([^\/]+)\/([^\/]+)\/([^\/]+)\/?$/);
-  if (seoMatch) {
+  // Match /lure/species/maker/name pattern (3 segments)
+  const seoMatch3 = pathname.match(/^\/lure\/([^\/]+)\/([^\/]+)\/([^\/]+)\/?$/);
+  if (seoMatch3) {
     return {
-      species: seoMatch[1],
-      maker: seoMatch[2], 
-      name: seoMatch[3]
+      species: seoMatch3[1],
+      maker: seoMatch3[2], 
+      name: seoMatch3[3]
+    };
+  }
+  
+  // Match /lure/brand/name pattern (2 segments)
+  const seoMatch2 = pathname.match(/^\/lure\/([^\/]+)\/([^\/]+)\/?$/);
+  if (seoMatch2) {
+    return {
+      maker: seoMatch2[1],  // brand is the maker
+      name: seoMatch2[2]
     };
   }
   
