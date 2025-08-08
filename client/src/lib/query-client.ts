@@ -10,7 +10,7 @@ export const queryClient = new QueryClient({
 });
 
 export async function apiRequest(url: string, options: RequestInit = {}) {
-  const token = localStorage.getItem('token');
+  const token = localStorage.getItem('auth_token');
   
   // Setup the Authorization header if token is present
   const headers = {

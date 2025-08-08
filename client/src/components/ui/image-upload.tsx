@@ -48,7 +48,7 @@ export function ImageUpload({ value, onChange, className = '', label = 'Image' }
       const response = await fetch('/api/admin/media/upload-image', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Authorization': `Bearer ${localStorage.getItem('auth_token')}`
         },
         body: formData,
       });

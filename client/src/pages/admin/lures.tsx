@@ -263,7 +263,7 @@ export function AdminLuresPage() {
             variant="outline"
             onClick={async () => {
               console.log('🔍 Manual API test starting...');
-              console.log('🔍 Token:', localStorage.getItem('token')?.substring(0, 50));
+              console.log('🔍 Token:', localStorage.getItem('auth_token')?.substring(0, 50));
               
               try {
                 const { apiRequest } = await import('@/lib/query-client');
@@ -366,9 +366,9 @@ export function AdminLuresPage() {
             <h4 className="font-medium">Auth Token Status:</h4>
             <pre className="bg-white p-2 rounded text-xs overflow-auto">
               {JSON.stringify({
-                hasToken: !!localStorage.getItem('token'),
-                tokenLength: localStorage.getItem('token')?.length || 0,
-                tokenPreview: localStorage.getItem('token')?.substring(0, 50) + '...'
+                hasToken: !!localStorage.getItem('auth_token'),
+                tokenLength: localStorage.getItem('auth_token')?.length || 0,
+                tokenPreview: localStorage.getItem('auth_token')?.substring(0, 50) + '...'
               }, null, 2)}
             </pre>
           </div>
