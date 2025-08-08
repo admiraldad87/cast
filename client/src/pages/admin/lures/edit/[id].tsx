@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { useParams, useLocation } from 'wouter';
 import { useQuery, useMutation } from '@tanstack/react-query';
@@ -12,6 +11,17 @@ import { Switch } from '@/components/ui/switch';
 import { ImageUpload } from '@/components/ui/image-upload';
 import { useToast } from '@/hooks/use-toast';
 import { queryClient } from '@/lib/query-client';
+import {
+  Form,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormControl,
+  FormMessage,
+} from "@/components/ui/form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 
 interface LureFormData {
   name: string;
@@ -35,6 +45,30 @@ interface LureFormData {
   featured: boolean;
   isActive: boolean;
 }
+
+const lureFormSchema = z.object({
+  name: z.string().min(1, "Name is required"),
+  brand: z.string(),
+  model: z.string(),
+  description: z.string(),
+  imageUrl: z.string(),
+  price: z.string(),
+  size: z.string(),
+  weight: z.string(),
+  length: z.string(),
+  color: z.string(),
+  colorDescription: z.string(),
+  pattern: z.string(),
+  hookSize: z.string(),
+  material: z.string(),
+  manufacturer: z.string(),
+  buyUrl: z.string().url("Please enter a valid URL").or(z.literal("")),
+  articleUrl: z.string().url("Please enter a valid URL").or(z.literal("")),
+  availabilityStatus: z.enum(["available", "discontinued", "limited"]),
+  featured: z.boolean(),
+  isActive: z.boolean(),
+});
+
 
 export function AdminLureEditPage() {
   const { id } = useParams();
@@ -71,10 +105,15 @@ export function AdminLureEditPage() {
     enabled: !!id,
   });
 
+  const form = useForm<z.infer<typeof lureFormSchema>>({
+    resolver: zodResolver(lureFormSchema),
+    defaultValues: formData,
+  });
+
   // Update form data when lure data is loaded
   useEffect(() => {
     if (lure) {
-      setFormData({
+      const updatedFormData = {
         name: lure.name || '',
         brand: lure.brand || '',
         model: lure.model || '',
@@ -95,9 +134,11 @@ export function AdminLureEditPage() {
         availabilityStatus: lure.availabilityStatus || 'available',
         featured: lure.featured || false,
         isActive: lure.isActive !== false,
-      });
+      };
+      setFormData(updatedFormData);
+      form.reset(updatedFormData);
     }
-  }, [lure]);
+  }, [lure, form]);
 
   // Update mutation
   const updateMutation = useMutation({
@@ -140,7 +181,12 @@ export function AdminLureEditPage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    updateMutation.mutate(formData);
+    form.handleSubmit((values) => {
+      updateMutation.mutate({
+        ...values,
+        price: values.price || '', // Ensure price is a string for formData
+      });
+    })(e);
   };
 
   const handleInputChange = (field: keyof LureFormData) => (
@@ -150,6 +196,7 @@ export function AdminLureEditPage() {
       ...prev,
       [field]: e.target.value,
     }));
+    form.setValue(field, e.target.value);
   };
 
   const handleSwitchChange = (field: 'featured' | 'isActive') => (checked: boolean) => {
@@ -157,6 +204,7 @@ export function AdminLureEditPage() {
       ...prev,
       [field]: checked,
     }));
+    form.setValue(field, checked);
   };
 
   if (isLoading) {
@@ -200,245 +248,376 @@ export function AdminLureEditPage() {
         </Button>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Basic Information */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Basic Information</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <Label htmlFor="name">Name</Label>
-                <Input
-                  id="name"
-                  value={formData.name}
-                  onChange={handleInputChange('name')}
-                  required
+      <Form {...form}>
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Basic Information */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Basic Information</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Name</FormLabel>
+                      <FormControl>
+                        <Input {...field} required />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
-              </div>
-              
-              <div>
-                <Label htmlFor="brand">Brand</Label>
-                <Input
-                  id="brand"
-                  value={formData.brand}
-                  onChange={handleInputChange('brand')}
-                />
-              </div>
-              
-              <div>
-                <Label htmlFor="model">Model</Label>
-                <Input
-                  id="model"
-                  value={formData.model}
-                  onChange={handleInputChange('model')}
-                />
-              </div>
-              
-              <div>
-                <Label htmlFor="manufacturer">Manufacturer</Label>
-                <Input
-                  id="manufacturer"
-                  value={formData.manufacturer}
-                  onChange={handleInputChange('manufacturer')}
-                />
-              </div>
-            </CardContent>
-          </Card>
 
-          {/* Physical Properties */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Physical Properties</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <Label htmlFor="price">Price</Label>
-                <Input
-                  id="price"
-                  type="number"
-                  step="0.01"
-                  value={formData.price}
-                  onChange={handleInputChange('price')}
+                <FormField
+                  control={form.control}
+                  name="brand"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Brand</FormLabel>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
-              </div>
-              
-              <div>
-                <Label htmlFor="size">Size</Label>
-                <Input
-                  id="size"
-                  value={formData.size}
-                  onChange={handleInputChange('size')}
-                />
-              </div>
-              
-              <div>
-                <Label htmlFor="weight">Weight</Label>
-                <Input
-                  id="weight"
-                  value={formData.weight}
-                  onChange={handleInputChange('weight')}
-                />
-              </div>
-              
-              <div>
-                <Label htmlFor="length">Length</Label>
-                <Input
-                  id="length"
-                  value={formData.length}
-                  onChange={handleInputChange('length')}
-                />
-              </div>
-            </CardContent>
-          </Card>
 
-          {/* Appearance */}
+                <FormField
+                  control={form.control}
+                  name="model"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Model</FormLabel>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="manufacturer"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Manufacturer</FormLabel>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </CardContent>
+            </Card>
+
+            {/* Physical Properties */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Physical Properties</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="price"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Price</FormLabel>
+                      <FormControl>
+                        <Input type="number" step="0.01" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="size"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Size</FormLabel>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="weight"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Weight</FormLabel>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="length"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Length</FormLabel>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </CardContent>
+            </Card>
+
+            {/* Appearance */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Appearance</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="color"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Color</FormLabel>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="colorDescription"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Color Description</FormLabel>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="pattern"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Pattern</FormLabel>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="imageUrl"
+                  rules={{
+                    validate: (value) => {
+                      // Image is optional - either URL or uploaded file is fine
+                      if (!value || value.trim() === '') {
+                        return true; // Allow empty values
+                      }
+                      // If there's a value, validate it
+                      if (value.startsWith('/uploads/')) {
+                        return true; // Uploaded files are always valid
+                      }
+                      // For URLs, basic validation
+                      try {
+                        new URL(value);
+                        return true;
+                      } catch {
+                        return "Please enter a valid URL or upload an image";
+                      }
+                    }
+                  }}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Image</FormLabel>
+                      <FormControl>
+                        <ImageUpload
+                          value={field.value || ''}
+                          onChange={field.onChange}
+                          label="Lure Image"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </CardContent>
+            </Card>
+
+            {/* Technical Details */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Technical Details</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="hookSize"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Hook Size</FormLabel>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="material"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Material</FormLabel>
+                      <FormControl>
+                        <Input {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="buyUrl"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Buy URL</FormLabel>
+                      <FormControl>
+                        <Input type="url" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="articleUrl"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Article URL</FormLabel>
+                      <FormControl>
+                        <Input type="url" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Description */}
           <Card>
             <CardHeader>
-              <CardTitle>Appearance</CardTitle>
+              <CardTitle>Description</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <Label htmlFor="color">Color</Label>
-                <Input
-                  id="color"
-                  value={formData.color}
-                  onChange={handleInputChange('color')}
-                />
-              </div>
-              
-              <div>
-                <Label htmlFor="colorDescription">Color Description</Label>
-                <Input
-                  id="colorDescription"
-                  value={formData.colorDescription}
-                  onChange={handleInputChange('colorDescription')}
-                />
-              </div>
-              
-              <div>
-                <Label htmlFor="pattern">Pattern</Label>
-                <Input
-                  id="pattern"
-                  value={formData.pattern}
-                  onChange={handleInputChange('pattern')}
-                />
-              </div>
-              
-              <ImageUpload
-                label="Lure Image"
-                value={formData.imageUrl}
-                onChange={(url) => setFormData(prev => ({ ...prev, imageUrl: url }))}
+            <CardContent>
+              <FormField
+                control={form.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormControl>
+                      <Textarea
+                        {...field}
+                        rows={4}
+                        placeholder="Enter lure description..."
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
               />
             </CardContent>
           </Card>
 
-          {/* Technical Details */}
+          {/* Settings */}
           <Card>
             <CardHeader>
-              <CardTitle>Technical Details</CardTitle>
+              <CardTitle>Settings</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div>
-                <Label htmlFor="hookSize">Hook Size</Label>
-                <Input
-                  id="hookSize"
-                  value={formData.hookSize}
-                  onChange={handleInputChange('hookSize')}
-                />
-              </div>
-              
-              <div>
-                <Label htmlFor="material">Material</Label>
-                <Input
-                  id="material"
-                  value={formData.material}
-                  onChange={handleInputChange('material')}
-                />
-              </div>
-              
-              <div>
-                <Label htmlFor="buyUrl">Buy URL</Label>
-                <Input
-                  id="buyUrl"
-                  type="url"
-                  value={formData.buyUrl}
-                  onChange={handleInputChange('buyUrl')}
-                />
-              </div>
-              
-              <div>
-                <Label htmlFor="articleUrl">Article URL</Label>
-                <Input
-                  id="articleUrl"
-                  type="url"
-                  value={formData.articleUrl}
-                  onChange={handleInputChange('articleUrl')}
-                />
-              </div>
+              <FormField
+                control={form.control}
+                name="featured"
+                render={({ field }) => (
+                  <FormItem className="flex items-center space-x-2">
+                    <FormControl>
+                      <Switch
+                        id="featured"
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormLabel htmlFor="featured">Featured</FormLabel>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="isActive"
+                render={({ field }) => (
+                  <FormItem className="flex items-center space-x-2">
+                    <FormControl>
+                      <Switch
+                        id="isActive"
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormLabel htmlFor="isActive">Active</FormLabel>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
             </CardContent>
           </Card>
-        </div>
 
-        {/* Description */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Description</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Textarea
-              value={formData.description}
-              onChange={handleInputChange('description')}
-              rows={4}
-              placeholder="Enter lure description..."
-            />
-          </CardContent>
-        </Card>
-
-        {/* Settings */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Settings</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center space-x-2">
-              <Switch
-                id="featured"
-                checked={formData.featured}
-                onCheckedChange={handleSwitchChange('featured')}
-              />
-              <Label htmlFor="featured">Featured</Label>
-            </div>
-            
-            <div className="flex items-center space-x-2">
-              <Switch
-                id="isActive"
-                checked={formData.isActive}
-                onCheckedChange={handleSwitchChange('isActive')}
-              />
-              <Label htmlFor="isActive">Active</Label>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Submit Button */}
-        <div className="flex justify-end space-x-4">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => navigate('/admin/lures')}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            disabled={updateMutation.isPending}
-          >
-            {updateMutation.isPending ? 'Saving...' : 'Save Changes'}
-          </Button>
-        </div>
-      </form>
+          {/* Submit Button */}
+          <div className="flex justify-end space-x-4">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => navigate('/admin/lures')}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={updateMutation.isPending}
+            >
+              {updateMutation.isPending ? 'Saving...' : 'Save Changes'}
+            </Button>
+          </div>
+        </form>
+      </Form>
     </div>
   );
 }

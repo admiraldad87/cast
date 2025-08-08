@@ -137,13 +137,16 @@ export function ImageUpload({ value, onChange, className = '', label = 'Image' }
 
       {/* URL Input */}
       <div className="space-y-2">
-        <Label className="text-sm text-gray-600">Or paste image URL:</Label>
+        <Label className="text-sm text-gray-600">
+          {previewUrl && previewUrl.startsWith('/uploads/') ? 'Image uploaded successfully' : 'Or paste image URL:'}
+        </Label>
         <Input
           type="url"
           placeholder="https://example.com/image.jpg"
           value={previewUrl}
           onChange={(e) => handleUrlChange(e.target.value)}
           onPaste={handlePaste}
+          disabled={previewUrl && previewUrl.startsWith('/uploads/')}
         />
       </div>
 
