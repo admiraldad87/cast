@@ -6766,7 +6766,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         rawTimeSeries: timeSeries,
       };
 
-      console.log("USGS Debug Data:", JSON.stringify(debugInfo, null, 2));
+      // console.log("USGS Debug Data:", JSON.stringify(debugInfo, null, 2));
 
       const [creek] = await db
         .insert(creeks)
