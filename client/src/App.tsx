@@ -614,6 +614,7 @@ function Router() {
       <Route path="/creek/:id" component={() => <PublicRoute component={CreekDetailsPage} />} />
       
       {/* Lure Encyclopedia */}
+      <Route path="/lure/:brand/:name" component={() => <PublicRoute component={LureDetailSEOPage} />} />
       <Route path="/lure/:species/:maker/:name" component={() => <PublicRoute component={LureDetailSEOPage} />} />
       <Route path="/lure/:brand/:name/:id" component={() => <PublicRoute component={LureDetailPage} />} />
       <Route path="/lures/:id" component={() => <PublicRoute component={LureDetailPage} />} />
