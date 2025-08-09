@@ -104,6 +104,7 @@ import TestNotifications from "@/pages/test-notifications";
 import LuresPage from "@/pages/lures/index";
 import LureDetailPage from "@/pages/lures/[id]";
 import LureDetailSEOPage from "@/pages/lures/lure-detail";
+import LureIdRedirect from "@/components/LureIdRedirect";
 
 // Standard protected route component
 function ProtectedRoute({
@@ -617,7 +618,7 @@ function Router() {
       <Route path="/lure/:brand/:name" component={() => <PublicRoute component={LureDetailSEOPage} />} />
       <Route path="/lure/:species/:maker/:name" component={() => <PublicRoute component={LureDetailSEOPage} />} />
       <Route path="/lure/:brand/:name/:id" component={() => <PublicRoute component={LureDetailPage} />} />
-      <Route path="/lures/:id" component={() => <PublicRoute component={LureDetailPage} />} />
+      <Route path="/lures/:id" component={() => <PublicRoute component={LureIdRedirect} />} />
       <Route path="/lures" component={() => <PublicRoute component={LuresPage} />} />
       
       {/* Tournament routes */}
