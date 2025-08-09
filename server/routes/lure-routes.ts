@@ -364,8 +364,57 @@ router.get('/lures', async (req, res) => {
     const limit = parseInt(req.query.limit as string) || 12; // Optimized for mobile-first loading
     const type = req.query.type as string;
     const search = req.query.search as string;
+    const brand = req.query.brand as string;
+    const sort = req.query.sort as string;
 
-    // Use raw SQL to get lures with proper field mapping
+    // Build WHERE conditions
+    let whereConditions = sql`WHERE is_active = true`;
+    
+    if (type) {
+      whereConditions = sql`${whereConditions} AND type ILIKE ${`%${type}%`}`;
+    }
+    
+    if (search) {
+      whereConditions = sql`${whereConditions} AND (name ILIKE ${`%${search}%`} OR COALESCE(brand, manufacturer) ILIKE ${`%${search}%`})`;
+    }
+    
+    if (brand) {
+      whereConditions = sql`${whereConditions} AND COALESCE(brand, manufacturer) ILIKE ${`%${brand}%`}`;
+    }
+
+    // Build ORDER BY clause
+    let orderByClause = sql`ORDER BY created_at DESC`;
+    if (sort) {
+      switch (sort) {
+        case 'name-asc':
+          orderByClause = sql`ORDER BY name ASC`;
+          break;
+        case 'name-desc':
+          orderByClause = sql`ORDER BY name DESC`;
+          break;
+        case 'newest':
+          orderByClause = sql`ORDER BY created_at DESC`;
+          break;
+        case 'oldest':
+          orderByClause = sql`ORDER BY created_at ASC`;
+          break;
+        default:
+          orderByClause = sql`ORDER BY created_at DESC`;
+      }
+    }
+
+    // Get total count for pagination
+    const countQuery = sql`
+      SELECT COUNT(*) as total
+      FROM lures 
+      ${whereConditions}
+    `;
+    
+    const countResult = await db.execute(countQuery);
+    const total = parseInt(countResult.rows[0].total);
+    const totalPages = Math.ceil(total / limit);
+
+    // Get lures with proper field mapping
     const luresQuery = sql`
       SELECT 
         id, name, 
@@ -384,17 +433,26 @@ router.get('/lures', async (req, res) => {
         created_at as "createdAt",
         updated_at as "updatedAt"
       FROM lures 
-      WHERE is_active = true 
-        ${type ? sql`AND type = ${type}` : sql``}
-        ${search ? sql`AND (name ILIKE ${`%${search}%`} OR COALESCE(brand, manufacturer) ILIKE ${`%${search}%`})` : sql``}
-      ORDER BY created_at DESC
+      ${whereConditions}
+      ${orderByClause}
       LIMIT ${limit} OFFSET ${(page - 1) * limit}
     `;
     
     const result = await db.execute(luresQuery);
     const luresList = result.rows;
 
-    res.json(luresList);
+    // Return paginated response
+    res.json({
+      lures: luresList,
+      pagination: {
+        currentPage: page,
+        totalPages,
+        total,
+        limit,
+        hasNext: page < totalPages,
+        hasPrev: page > 1
+      }
+    });
   } catch (error) {
     console.error('Error fetching lures:', error);
     res.status(500).json({ message: 'Failed to fetch lures' });

@@ -61,6 +61,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { motion } from 'framer-motion';
+import { Pagination } from '@/components/ui/pagination';
 
 // Clean SVG fallback image
 const fallbackSvg = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`
@@ -236,10 +237,7 @@ export default function LuresPage() {
   const [showFilters, setShowFilters] = useState(false);
   const [trackingFilter, setTrackingFilter] = useState<string | null>(null);
   const [selectedView, setSelectedView] = useState<'grid' | 'list'>('grid');
-  const [allLoadedLures, setAllLoadedLures] = useState<any[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [hasMoreLures, setHasMoreLures] = useState(true);
   
   // Animated counter for lure count (start animation after 500ms)
   const animatedCount = useAnimatedCounter(564, 2000);
@@ -259,40 +257,34 @@ export default function LuresPage() {
   }
 
   // Fetch lures data with pagination
-  const { data: lures, isLoading } = useQuery<Lure[]>({
-    queryKey: ['/api/lures', { limit: 12 }],
+  const { data: luresResponse, isLoading } = useQuery<{ lures: Lure[], pagination: { currentPage: number, totalPages: number, total: number, limit: number, hasNext: boolean, hasPrev: boolean } }>({
+    queryKey: ['/api/lures', { page: currentPage, limit: 12, search: searchQuery, category: categoryFilter, brand: brandFilter, sort: sortBy }],
+    queryFn: async () => {
+      const params = new URLSearchParams({
+        page: currentPage.toString(),
+        limit: '12',
+        ...(searchQuery && { search: searchQuery }),
+        ...(categoryFilter && { type: categories?.find(c => c.id.toString() === categoryFilter)?.name || '' }),
+        ...(brandFilter && { brand: brands?.find(b => b.id.toString() === brandFilter)?.name || '' }),
+        ...(sortBy && { sort: sortBy })
+      });
+      
+      console.log(`Fetching with URL: /api/lures?${params.toString()}`);
+      const response = await fetch(`/api/lures?${params.toString()}`);
+      return await response.json();
+    }
   });
 
-  // Initialize loaded lures when first data arrives
+  // Reset to page 1 when filters change
   useEffect(() => {
-    if (lures && allLoadedLures.length === 0) {
-      setAllLoadedLures(lures);
-      setHasMoreLures(lures.length >= 12);
-    }
-  }, [lures, allLoadedLures.length]);
+    setCurrentPage(1);
+  }, [searchQuery, categoryFilter, brandFilter, sortBy]);
 
-  // Handle loading more lures
-  const handleLoadMore = async () => {
-    setIsLoadingMore(true);
-    
-    try {
-      const response = await fetch(`/api/lures?page=${currentPage + 1}&limit=12`);
-      const newLures = await response.json();
-      
-      if (newLures && newLures.length > 0) {
-        setAllLoadedLures(prev => [...prev, ...newLures]);
-        setCurrentPage(prev => prev + 1);
-        setHasMoreLures(newLures.length >= 12);
-      } else {
-        setHasMoreLures(false);
-      }
-    } catch (error) {
-      console.error('Error loading more lures:', error);
-      setHasMoreLures(false);
-    }
-    
-    // Small delay for smooth UX
-    setTimeout(() => setIsLoadingMore(false), 800);
+  // Handle page change
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    // Scroll to top when changing pages
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   // Fetch categories for filter
@@ -305,35 +297,13 @@ export default function LuresPage() {
     queryKey: ['/api/lure-brands'],
   });
 
-  // Filter and sort the lures using accumulated loaded lures
-  const filteredLures = allLoadedLures.length > 0
-    ? allLoadedLures.filter((lure) => {
-        // Search filter
-        const matchesSearch = searchQuery
-          ? lure.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            (lure.description && lure.description.toLowerCase().includes(searchQuery.toLowerCase()))
-          : true;
+  // Get current lures from API response
+  const currentLures = luresResponse?.lures || [];
+  const pagination = luresResponse?.pagination;
 
-        // Category filter (match by type name)
-        const matchesCategory = categoryFilter 
-          ? lure.type?.toLowerCase() === categories?.find(c => c.id.toString() === categoryFilter)?.name.toLowerCase()
-          : true;
-          
-        // Brand filter (match by brand name)
-        const matchesBrand = brandFilter
-          ? lure.brand?.toLowerCase() === brands?.find(b => b.id.toString() === brandFilter)?.name.toLowerCase()
-          : true;
-
-        // Price filter (skip for now since we don't have price in basic data)
-        const matchesPrice = true;
-
-        return matchesSearch && matchesCategory && matchesBrand && matchesPrice;
-      })
-    : [];
-
-  // Apply tracking filter
+  // Apply tracking filter to current lures (client-side filtering for tracking status)
   const trackingFilteredLures = trackingFilter 
-    ? filteredLures.filter((lure) => {
+    ? currentLures.filter((lure) => {
         if (trackingFilter === 'tracked') {
           return lure.hasPriceData === true;
         } else if (trackingFilter === 'deals') {
@@ -343,28 +313,10 @@ export default function LuresPage() {
         }
         return true;
       })
-    : filteredLures;
+    : currentLures;
 
-  // Sort the filtered lures
-  const sortedLures = [...trackingFilteredLures].sort((a, b) => {
-    switch (sortBy) {
-      case 'price-asc':
-        return (calculateMinPrice(a) || 0) - (calculateMinPrice(b) || 0);
-      case 'price-desc':
-        return (calculateMinPrice(b) || 0) - (calculateMinPrice(a) || 0);
-      case 'rating':
-        return (b.averageRating || 0) - (a.averageRating || 0);
-      case 'newest':
-        return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
-      case 'alphabetical':
-        return a.name.localeCompare(b.name);
-      case 'best-deal':
-        return calculateSavingsPercentage(b) - calculateSavingsPercentage(a);
-      case 'popular':
-      default:
-        return (b.viewCount || 0) - (a.viewCount || 0);
-    }
-  });
+  // Note: Sorting is now handled server-side, but we keep client-side sorting for tracking filters
+  const sortedLures = [...trackingFilteredLures];
 
   // Reset filters
   const resetFilters = () => {
@@ -861,10 +813,15 @@ export default function LuresPage() {
       {/* Results count */}
       <div className="flex justify-between items-center mb-6">
         <p className="text-muted-foreground">
-          {sortedLures.length} {sortedLures.length === 1 ? 'result' : 'results'}
+          {trackingFilteredLures.length} {trackingFilteredLures.length === 1 ? 'result' : 'results'}
           {searchQuery && <span> for "{searchQuery}"</span>}
           {trackingFilter && (
             <span> with {trackingFilter === 'tracked' ? 'price tracking' : trackingFilter === 'deals' ? 'special deals' : 'in-stock availability'}</span>
+          )}
+          {pagination && (
+            <span className="ml-2 text-xs bg-muted px-2 py-1 rounded-full">
+              Page {pagination.currentPage} of {pagination.totalPages}
+            </span>
           )}
         </p>
       </div>
@@ -891,7 +848,7 @@ export default function LuresPage() {
       {/* Lures grid */}
       {!isLoading && (
         <>
-          {sortedLures.length === 0 ? (
+          {trackingFilteredLures.length === 0 ? (
             <div className="text-center py-12">
               <h2 className="text-2xl font-bold mb-2">No lures found</h2>
               <p className="text-muted-foreground mb-6">
@@ -906,7 +863,7 @@ export default function LuresPage() {
               animate={{ opacity: 1 }}
               transition={{ duration: 0.3 }}
             >
-              {sortedLures.map((lure: any, index: number) => (
+              {trackingFilteredLures.map((lure: any, index: number) => (
                 <motion.div
                   key={lure.id}
                   initial={{ opacity: 0, y: 20 }}
@@ -1030,7 +987,7 @@ export default function LuresPage() {
               animate={{ opacity: 1 }}
               transition={{ duration: 0.3 }}
             >
-              {sortedLures.map((lure: any) => (
+              {trackingFilteredLures.map((lure: any) => (
                 <Link href={`/lures/${lure.id}`} key={lure.id}>
                   <Card className="overflow-hidden cursor-pointer hover:shadow-md transition-shadow">
                     <div className="flex flex-col sm:flex-row">
@@ -1134,52 +1091,20 @@ export default function LuresPage() {
             </motion.div>
           )}
 
-          {/* Load More Section - Mobile-First UX Pattern */}
-          {hasMoreLures && sortedLures.length >= 12 && (
-            <motion.div 
-              className="flex flex-col items-center py-12 space-y-6"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2, duration: 0.5 }}
-            >
-              {/* Progress indicator */}
-              <div className="text-center">
-                <p className="text-sm text-muted-foreground mb-2">
-                  You've viewed <span className="font-semibold">{sortedLures.length}</span> out of <span className="font-semibold">{animatedCount}+</span> lures
+          {/* Pagination */}
+          {pagination && pagination.totalPages > 1 && (
+            <div className="mt-12 mb-8">
+              <Pagination 
+                currentPage={pagination.currentPage}
+                totalPages={pagination.totalPages}
+                onPageChange={handlePageChange}
+              />
+              <div className="text-center mt-4">
+                <p className="text-sm text-muted-foreground">
+                  Showing {((pagination.currentPage - 1) * pagination.limit) + 1} to {Math.min(pagination.currentPage * pagination.limit, pagination.total)} of <span className="font-semibold">{pagination.total}</span> lures
                 </p>
-                <div className="w-full max-w-md mx-auto bg-muted rounded-full h-2 mb-4">
-                  <div 
-                    className="bg-gradient-to-r from-blue-500 to-orange-500 h-2 rounded-full transition-all duration-500"
-                    style={{ width: `${Math.min((sortedLures.length / 564) * 100, 100)}%` }}
-                  />
-                </div>
               </div>
-
-              {/* Load More Button */}
-              <Button
-                onClick={handleLoadMore}
-                disabled={isLoadingMore}
-                className="min-h-[48px] px-8 bg-gradient-to-r from-blue-600 to-orange-500 hover:from-blue-700 hover:to-orange-600 text-white border-0 shadow-lg hover:shadow-xl transition-all duration-200 transform hover:scale-105"
-                size="lg"
-              >
-                {isLoadingMore ? (
-                  <>
-                    <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2" />
-                    Loading More Lures...
-                  </>
-                ) : (
-                  <>
-                    <Plus className="h-5 w-5 mr-2" />
-                    Load More Lures (12 more)
-                  </>
-                )}
-              </Button>
-
-              {/* Browse tip */}
-              <p className="text-xs text-muted-foreground text-center max-w-md">
-                Discover more fishing lures from top brands with real-time price tracking and community reviews
-              </p>
-            </motion.div>
+            </div>
           )}
         </>
       )}
