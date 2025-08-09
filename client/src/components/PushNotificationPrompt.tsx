@@ -19,6 +19,28 @@ export default function PushNotificationPrompt({ isOpen, onClose, userId }: Push
     setIsLoading(true);
     try {
       console.log('🔔 User chose to enable notifications');
+      
+      // Check current permission status first
+      if ('Notification' in window) {
+        const currentPermission = Notification.permission;
+        console.log('📋 Current notification permission:', currentPermission);
+        
+        if (currentPermission === 'denied') {
+          // Permission was previously denied, inform user they need to reset in browser
+          localStorage.setItem('notification-prompt-shown', 'true');
+          localStorage.setItem('notifications-enabled', 'false');
+          
+          toast({
+            title: 'Notifications Blocked',
+            description: 'Please reset notification permissions in your browser settings and refresh the page.',
+            variant: 'destructive',
+          });
+          onClose();
+          setIsLoading(false);
+          return;
+        }
+      }
+      
       const subscription = await pushNotificationService.subscribe();
       
       if (subscription) {
@@ -33,6 +55,8 @@ export default function PushNotificationPrompt({ isOpen, onClose, userId }: Push
         
         console.log('✅ Notifications enabled successfully');
         onClose();
+      } else {
+        throw new Error('Failed to create subscription');
       }
     } catch (error) {
       console.error('❌ Failed to enable notifications:', error);
@@ -41,9 +65,17 @@ export default function PushNotificationPrompt({ isOpen, onClose, userId }: Push
       localStorage.setItem('notification-prompt-shown', 'true');
       localStorage.setItem('notifications-enabled', 'false');
       
+      // Provide more specific error messages
+      let errorMessage = 'You can enable notifications later in settings.';
+      if (error.message.includes('denied')) {
+        errorMessage = 'Please allow notifications in your browser and try again.';
+      } else if (error.message.includes('not supported')) {
+        errorMessage = 'Your browser does not support push notifications.';
+      }
+      
       toast({
-        title: 'Permission Denied',
-        description: 'You can enable notifications later in settings.',
+        title: 'Could Not Enable Notifications',
+        description: errorMessage,
         variant: 'destructive',
       });
       onClose();
