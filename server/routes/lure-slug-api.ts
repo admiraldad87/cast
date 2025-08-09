@@ -96,19 +96,22 @@ router.get('/lure/by-slug', async (req, res) => {
   try {
     const { species, maker, name } = req.query;
     
-    if (!species || !maker || !name) {
-      return res.status(400).json({ error: 'Missing required slug components' });
+    if (!maker || !name) {
+      return res.status(400).json({ error: 'Missing required slug components (maker and name)' });
     }
     
     // Convert slugs back to searchable text
-    const speciesSearch = String(species).replace(/-/g, ' ');
     const makerSearch = String(maker).replace(/-/g, ' ');
     const nameSearch = String(name).replace(/-/g, ' ');
     
-    console.log(`🎣 Looking up lure by slug: ${makerSearch}/${speciesSearch}/${nameSearch}`);
+    console.log(`🎣 Looking up lure by components: maker="${makerSearch}", name="${nameSearch}"`);
     
-    // Query database with price tracking information
-    const result = await db.execute(sql`
+    // First, try to construct the expected slug format
+    const possibleSlug = `${maker}-${name}`;
+    console.log(`🎯 Trying slug lookup: ${possibleSlug}`);
+    
+    // Try slug-based lookup first (most reliable)
+    const slugResult = await db.execute(sql`
       SELECT 
         l.*,
         COALESCE(
@@ -120,11 +123,44 @@ router.get('/lure/by-slug', async (req, res) => {
          WHERE lp.lure_id = l.id 
          ORDER BY CAST(lp.price AS FLOAT) ASC LIMIT 1) as cheapest_source
       FROM lures l
-      WHERE 
-        LOWER(l.brand) = LOWER(${makerSearch}) AND
-        LOWER(l.name) LIKE LOWER(${'%' + nameSearch + '%'})
+      WHERE l.slug = ${possibleSlug}
       LIMIT 1
     `);
+    
+    let result = slugResult;
+    
+    // If slug lookup fails, try text-based search
+    if (result.rows.length === 0) {
+      console.log(`🔍 Slug lookup failed, trying text search...`);
+      result = await db.execute(sql`
+        SELECT 
+          l.*,
+          COALESCE(
+            (SELECT MIN(CAST(lp.price AS FLOAT)) FROM lure_prices lp WHERE lp.lure_id = l.id),
+            CAST(l.price AS FLOAT)
+          ) as cheapest_price,
+          (SELECT ls.name FROM lure_prices lp 
+           JOIN lure_sources ls ON lp.source_id = ls.id 
+           WHERE lp.lure_id = l.id 
+           ORDER BY CAST(lp.price AS FLOAT) ASC LIMIT 1) as cheapest_source
+        FROM lures l
+        WHERE 
+          (
+            (LOWER(l.brand) = LOWER(${makerSearch}) AND LOWER(l.name) LIKE LOWER(${'%' + nameSearch + '%'}))
+            OR
+            (COALESCE(l.brand, '') = '' AND LOWER(l.name) LIKE LOWER(${'%' + makerSearch + '%' + nameSearch + '%'}))
+            OR 
+            (LOWER(l.name) LIKE LOWER(${'%' + makerSearch + '%'}) AND LOWER(l.name) LIKE LOWER(${'%' + nameSearch + '%'}))
+          )
+        ORDER BY 
+          CASE 
+            WHEN LOWER(l.brand) = LOWER(${makerSearch}) THEN 1
+            WHEN COALESCE(l.brand, '') = '' THEN 2
+            ELSE 3
+          END
+        LIMIT 1
+      `);
+    }
     
     if (result.rows.length === 0) {
       console.log(`❌ Lure not found for: ${makerSearch}/${nameSearch}`);
