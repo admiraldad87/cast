@@ -106,8 +106,12 @@ router.get('/lure/by-slug', async (req, res) => {
     
     console.log(`🎣 Looking up lure by components: maker="${makerSearch}", name="${nameSearch}"`);
     
-    // First, try to construct the expected slug format
-    const possibleSlug = `${maker}-${name}`;
+    // Check if the 'name' parameter is already the full slug
+    // If name contains the maker, use it as-is, otherwise construct
+    let possibleSlug = String(name);
+    if (!possibleSlug.includes(String(maker))) {
+      possibleSlug = `${maker}-${name}`;
+    }
     console.log(`🎯 Trying slug lookup: ${possibleSlug}`);
     
     // Try slug-based lookup first (most reliable)

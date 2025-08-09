@@ -33,6 +33,7 @@ export default function LureIdRedirect() {
         const species = lure.target_species || 'bass'; // Default to bass
         
         // Build SEO URL: /lure/species/maker/name
+        // Use the actual slug as the name component
         const seoUrl = `/lure/${species.toLowerCase()}/${brand.toLowerCase().replace(/\s+/g, '-')}/${slug}`;
         
         console.log(`🔀 Redirecting /lures/${id} to ${seoUrl}`);
