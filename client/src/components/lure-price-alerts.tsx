@@ -65,7 +65,11 @@ export function LurePriceAlerts({ lureId, lureName, currentPrice }: LurePriceAle
     mutationFn: async (alertData: { lureId: number; targetPrice: number; alertType: 'above' | 'below' }) => {
       return apiRequest('/api/lure-price-alerts', {
         method: 'POST',
-        body: JSON.stringify(alertData)
+        body: JSON.stringify({
+          lure_id: alertData.lureId,
+          target_price: alertData.targetPrice,
+          alert_type: alertData.alertType
+        })
       });
     },
     onSuccess: () => {

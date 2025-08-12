@@ -4,6 +4,8 @@ import { eq, desc, and, or, ilike, sql, isNotNull } from "drizzle-orm";
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
+import pkg from 'pg';
+const { Pool } = pkg;
 import { 
   lureSources, 
   lures, 
@@ -38,6 +40,11 @@ const requireAdmin = (req: any, res: any, next: any) => {
 };
 
 const router = Router();
+
+// Create PostgreSQL pool for raw queries
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL
+});
 
 // ===== ADMIN LURE SOURCE MANAGEMENT =====
 
@@ -553,25 +560,59 @@ router.get('/lures/:id/price-history', async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const days = parseInt(req.query.days as string) || 30;
+    
+    console.log(`Fetching price history for lure ${id}, days: ${days}`);
+    
+    // Use PostgreSQL pool for raw queries
+    const query = `
+      SELECT 
+        lph.price,
+        lph.in_stock,
+        lph.recorded_at,
+        lph.currency_code as currency,
+        ls.name as source_name
+      FROM lure_price_history lph
+      JOIN lure_sources ls ON lph.source_id = ls.id
+      WHERE lph.lure_id = $1 
+        AND lph.recorded_at >= NOW() - INTERVAL '${days} days'
+      ORDER BY lph.recorded_at ASC
+    `;
+    
+    const result = await pool.query(query, [id]);
+    console.log(`Query returned ${result.rows.length} rows`);
+    
+    // Group by date for daily averages
+    const dailyPrices = result.rows.reduce((acc: any[], row: any) => {
+      const date = new Date(row.recorded_at).toISOString().split('T')[0];
+      const existing = acc.find(item => item.date === date);
+      
+      if (existing) {
+        existing.prices.push(parseFloat(row.price));
+        existing.sources.add(row.source_name);
+      } else {
+        acc.push({
+          date,
+          prices: [parseFloat(row.price)],
+          sources: new Set([row.source_name]),
+          inStock: row.in_stock,
+          currency: row.currency || 'USD'
+        });
+      }
+      return acc;
+    }, []);
 
-    const history = await db
-      .select({
-        price: lurePriceHistory.price,
-        currency: lurePriceHistory.currency,
-        priceChange: lurePriceHistory.priceChange,
-        percentageChange: lurePriceHistory.percentageChange,
-        recordedAt: lurePriceHistory.recordedAt,
-        sourceName: lureSources.name
-      })
-      .from(lurePriceHistory)
-      .leftJoin(lureSources, eq(lurePriceHistory.sourceId, lureSources.id))
-      .where(and(
-        eq(lurePriceHistory.lureId, id),
-        sql`${lurePriceHistory.recordedAt} > NOW() - INTERVAL '${days} days'`
-      ))
-      .orderBy(desc(lurePriceHistory.recordedAt));
+    // Calculate daily averages and min/max
+    const processedData = dailyPrices.map(day => ({
+      date: day.date,
+      avgPrice: day.prices.reduce((a: number, b: number) => a + b, 0) / day.prices.length,
+      minPrice: Math.min(...day.prices),
+      maxPrice: Math.max(...day.prices),
+      sources: Array.from(day.sources),
+      inStock: day.inStock,
+      currency: day.currency
+    }));
 
-    res.json(history);
+    res.json({ priceHistory: processedData });
   } catch (error) {
     console.error('Error fetching price history:', error);
     res.status(500).json({ message: 'Failed to fetch price history' });
@@ -579,18 +620,29 @@ router.get('/lures/:id/price-history', async (req, res) => {
 });
 
 // Create price alert (authenticated users)
-router.post('/lures/:id/price-alerts', requireAuth, async (req, res) => {
+router.post('/lures/:id/price-alerts', verifyToken, requireAuth, async (req, res) => {
   try {
     const lureId = parseInt(req.params.id);
     const { targetPrice } = req.body;
-    const userId = req.user!.id;
+    const userId = req.user?.id;
+    
+    console.log(`Creating price alert: lureId=${lureId}, targetPrice=${targetPrice}, userId=${userId}`);
+
+    if (!userId || userId === -1) {
+      return res.status(401).json({ error: 'User not authenticated' });
+    }
+
+    if (!lureId || !targetPrice) {
+      return res.status(400).json({ error: 'Lure ID and target price are required' });
+    }
 
     const [alert] = await db.insert(lurePriceAlerts).values({
       userId,
       lureId,
-      targetPrice
+      targetPrice: parseFloat(targetPrice)
     }).returning();
 
+    console.log('Price alert created successfully:', alert);
     res.status(201).json(alert);
   } catch (error) {
     console.error('Error creating price alert:', error);

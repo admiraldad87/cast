@@ -2,8 +2,15 @@ import { Router } from "express";
 import { db } from "../db";
 import { verifyToken } from '../jwt-auth';
 import { eq, and, sql } from "drizzle-orm";
+import pg from 'pg';
+const { Pool } = pg;
 
 const router = Router();
+
+// Create a dedicated PostgreSQL client for raw queries
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+});
 
 // Get user's price alerts
 router.get('/api/lure-price-alerts', verifyToken, async (req, res) => {
@@ -28,7 +35,7 @@ router.get('/api/lure-price-alerts', verifyToken, async (req, res) => {
       ORDER BY lpa.created_at DESC
     `;
 
-    const result = await db.execute(sql.raw(query, [userId]));
+    const result = await pool.query(query, [userId]);
     res.json({ alerts: result.rows });
   } catch (error) {
     console.error('Error fetching price alerts:', error);
@@ -44,17 +51,17 @@ router.post('/api/lure-price-alerts', verifyToken, async (req, res) => {
       return res.status(401).json({ error: 'User not authenticated' });
     }
 
-    const { lureId, targetPrice, alertType = 'below' } = req.body;
+    const { lure_id, target_price, alert_type = 'below' } = req.body;
 
-    if (!lureId || !targetPrice) {
+    if (!lure_id || !target_price) {
       return res.status(400).json({ error: 'Lure ID and target price are required' });
     }
 
     // Check if alert already exists for this user and lure
-    const existingAlert = await db.execute(sql.raw(`
+    const existingAlert = await pool.query(`
       SELECT id FROM lure_price_alerts 
       WHERE user_id = $1 AND lure_id = $2 AND is_active = true
-    `, [userId, lureId]));
+    `, [userId, lure_id]);
 
     if (existingAlert.rows.length > 0) {
       return res.status(400).json({ error: 'Price alert already exists for this lure' });
@@ -66,7 +73,7 @@ router.post('/api/lure-price-alerts', verifyToken, async (req, res) => {
       RETURNING *
     `;
 
-    const result = await db.execute(sql.raw(insertQuery, [userId, lureId, targetPrice, alertType]));
+    const result = await pool.query(insertQuery, [userId, lure_id, target_price, alert_type]);
     
     res.status(201).json({ 
       message: 'Price alert created successfully',
@@ -99,7 +106,7 @@ router.put('/api/lure-price-alerts/:alertId', verifyToken, async (req, res) => {
       RETURNING *
     `;
 
-    const result = await db.execute(sql.raw(updateQuery, [targetPrice, alertType, isActive, alertId, userId]));
+    const result = await pool.query(updateQuery, [targetPrice, alertType, isActive, alertId, userId]);
     
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Price alert not found' });
@@ -131,7 +138,7 @@ router.delete('/api/lure-price-alerts/:alertId', verifyToken, async (req, res) =
       RETURNING *
     `;
 
-    const result = await db.execute(sql.raw(deleteQuery, [alertId, userId]));
+    const result = await pool.query(deleteQuery, [alertId, userId]);
     
     if (result.rows.length === 0) {
       return res.status(404).json({ error: 'Price alert not found' });
@@ -144,64 +151,7 @@ router.delete('/api/lure-price-alerts/:alertId', verifyToken, async (req, res) =
   }
 });
 
-// Get price history for a specific lure
-router.get('/api/lures/:lureId/price-history', async (req, res) => {
-  try {
-    const { lureId } = req.params;
-    const { days = 30 } = req.query;
 
-    const query = `
-      SELECT 
-        lph.price,
-        lph.price_change,
-        lph.percentage_change,
-        lph.is_in_stock,
-        lph.recorded_at,
-        ls.name as source_name
-      FROM lure_price_history lph
-      JOIN lure_sources ls ON lph.source_id = ls.id
-      WHERE lph.lure_id = $1 
-        AND lph.recorded_at >= NOW() - INTERVAL '${parseInt(days.toString())} days'
-      ORDER BY lph.recorded_at ASC
-    `;
-
-    const result = await db.execute(sql.raw(query, [lureId]));
-    
-    // Group by date for daily averages
-    const dailyPrices = result.rows.reduce((acc: any[], row: any) => {
-      const date = new Date(row.recorded_at).toISOString().split('T')[0];
-      const existing = acc.find(item => item.date === date);
-      
-      if (existing) {
-        existing.prices.push(parseFloat(row.price));
-        existing.sources.add(row.source_name);
-      } else {
-        acc.push({
-          date,
-          prices: [parseFloat(row.price)],
-          sources: new Set([row.source_name]),
-          inStock: row.is_in_stock
-        });
-      }
-      return acc;
-    }, []);
-
-    // Calculate daily averages and min/max
-    const processedData = dailyPrices.map(day => ({
-      date: day.date,
-      avgPrice: day.prices.reduce((a: number, b: number) => a + b, 0) / day.prices.length,
-      minPrice: Math.min(...day.prices),
-      maxPrice: Math.max(...day.prices),
-      sources: Array.from(day.sources),
-      inStock: day.inStock
-    }));
-
-    res.json({ priceHistory: processedData });
-  } catch (error) {
-    console.error('Error fetching price history:', error);
-    res.status(500).json({ error: 'Failed to fetch price history' });
-  }
-});
 
 // Check and trigger price alerts (internal endpoint for cron jobs)
 router.post('/api/lure-price-alerts/check', async (req, res) => {
@@ -228,18 +178,18 @@ router.post('/api/lure-price-alerts/check', async (req, res) => {
       )
     `;
 
-    const result = await db.execute(sql.raw(alertsQuery));
+    const result = await pool.query(alertsQuery);
     const triggeredAlerts = result.rows;
 
     console.log(`Found ${triggeredAlerts.length} triggered alerts`);
 
     // Update triggered alerts
     for (const alert of triggeredAlerts) {
-      await db.execute(sql.raw(`
+      await pool.query(`
         UPDATE lure_price_alerts 
         SET notification_sent = true, triggered_at = NOW()
         WHERE id = $1
-      `, [alert.id]));
+      `, [alert.id]);
 
       console.log(`📧 Price alert triggered for ${alert.username}: ${alert.lure_name} is now $${alert.current_min_price} (target: ${alert.alert_type} $${alert.target_price})`);
     }
