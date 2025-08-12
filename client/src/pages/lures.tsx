@@ -208,12 +208,13 @@ export default function LuresPage() {
   // Apply tracking filter
   const trackingFilteredLures = trackingFilter 
     ? filteredLures.filter((lure) => {
+        const hasPriceData = lure.prices && lure.prices.length > 0;
         if (trackingFilter === 'tracked') {
-          return lure.hasPriceData === true;
+          return hasPriceData;
         } else if (trackingFilter === 'deals') {
-          return lure.hasPriceData && calculateSavingsPercentage(lure) >= 10;
+          return hasPriceData && calculateSavingsPercentage(lure) >= 10;
         } else if (trackingFilter === 'in-stock') {
-          return lure.hasPriceData && lure.prices && lure.prices.some((p) => p.inStock);
+          return hasPriceData && lure.prices && lure.prices.some((p) => p.inStock);
         }
         return true;
       })
@@ -336,7 +337,7 @@ export default function LuresPage() {
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">Price Tracked</p>
-                      <p className="font-semibold">{lures?.lures?.filter(l => l.hasPriceData).length || 0} Lures</p>
+                      <p className="font-semibold">{lures?.lures?.filter(l => l.prices && l.prices.length > 0).length || 0} Lures</p>
                     </div>
                   </div>
                 </Card>

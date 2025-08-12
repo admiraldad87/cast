@@ -6,6 +6,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ExternalLink, DollarSign, Star, Package } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { LurePriceHistory } from '@/components/lure-price-history';
+import { LurePriceAlerts } from '@/components/lure-price-alerts';
 
 interface Lure {
   id: number;
@@ -535,6 +537,27 @@ export default function LureDetailPage() {
           </Card>
         </div>
       </div>
+
+      {/* Price History and Alerts Section */}
+      {lure && (
+        <div className="mt-8 space-y-6">
+          {/* Price History Chart */}
+          <LurePriceHistory 
+            lureId={lure.id} 
+            lureName={lure.name}
+          />
+          
+          {/* Price Alerts */}
+          <LurePriceAlerts 
+            lureId={lure.id}
+            lureName={lure.name}
+            currentPrice={lure.price_tracking && lure.price_tracking.length > 0 
+              ? Math.min(...lure.price_tracking.filter(p => p.in_stock).map(p => p.price))
+              : undefined
+            }
+          />
+        </div>
+      )}
     </div>
   );
 }

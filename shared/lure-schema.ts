@@ -144,8 +144,10 @@ export const lurePriceAlerts = pgTable('lure_price_alerts', {
   userId: integer('user_id').notNull(),
   lureId: integer('lure_id').references(() => lures.id).notNull(),
   targetPrice: decimal('target_price', { precision: 10, scale: 2 }).notNull(),
+  alertType: text('alert_type', { enum: ['above', 'below'] }).default('below').notNull(), // Alert when price goes above or below
   isActive: boolean('is_active').default(true).notNull(),
   notificationSent: boolean('notification_sent').default(false).notNull(),
+  lastChecked: timestamp('last_checked').defaultNow().notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   triggeredAt: timestamp('triggered_at')
 });

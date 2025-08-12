@@ -64,6 +64,7 @@ import BlogCategories from "@/pages/admin/blog-categories";
 import VerificationRequests from "@/pages/admin/verification-requests";
 import TestingReports from "@/pages/admin/testing-reports";
 import RedirectManagement from "@/pages/admin/redirect-management";
+import { PriceAlertsPage } from "@/pages/price-alerts";
 
 import MaintenancePage from "./pages/maintenance";
 import { useUser } from "@/hooks/use-user";
@@ -620,6 +621,7 @@ function Router() {
       <Route path="/lure/:brand/:name/:id" component={() => <PublicRoute component={LureDetailPage} />} />
       <Route path="/lures/:id" component={() => <PublicRoute component={LureIdRedirect} />} />
       <Route path="/lures" component={() => <PublicRoute component={LuresPage} />} />
+      <Route path="/price-alerts" component={() => <ProtectedRoute component={PriceAlertsPage} />} />
       
       {/* Tournament routes */}
       <Route path="/tournaments" component={() => <PublicRoute component={TournamentsPage} />} />

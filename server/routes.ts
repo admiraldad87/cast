@@ -37,6 +37,7 @@ import { createTosPage } from "../create-tos-page";
 import { lureRoutes } from "./routes/lure-routes";
 import { simpleLureApi } from "./routes/simple-lure-api";
 import priceMonitoringRoutes from "./routes/price-monitoring-routes";
+import lurePriceAlertsRoutes from "./routes/lure-price-alerts";
 import { registerSimpleApiEndpoints } from './routes/simple-api-endpoints';
 import lureSlugApi from "./routes/lure-slug-api";
 
@@ -10198,6 +10199,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   
   // Register main lure routes that includes brands and categories
   app.use('/api', lureRoutes);
+  
+  // Register lure price alerts routes
+  app.use('/', lurePriceAlertsRoutes);
   
   app.use('/', creatorTypesRoutes); // Add creator types routes
   app.use('/', creatorLevelsRoutes); // Add creator levels routes
