@@ -517,6 +517,37 @@ router.get('/lures/categories', async (req, res) => {
   }
 });
 
+// Get lure statistics for the frontend counter (must come before /:id route)
+router.get('/lures/stats', async (req, res) => {
+  try {
+    console.log('Fetching lure statistics...');
+    
+    const statsQuery = `
+      SELECT 
+        (SELECT COUNT(*) FROM lures) as total_lures,
+        (SELECT COUNT(DISTINCT lure_id) FROM lure_price_history) as lures_with_price_history,
+        (SELECT COUNT(DISTINCT lure_id) FROM lure_prices) as lures_with_current_prices,
+        (SELECT COUNT(DISTINCT lp.lure_id) FROM lure_prices lp WHERE lp.in_stock = true) as lures_in_stock
+    `;
+    
+    const result = await pool.query(statsQuery);
+    const stats = result.rows[0];
+    
+    const response = {
+      total: parseInt(stats.total_lures),
+      withPriceHistory: parseInt(stats.lures_with_price_history),
+      withCurrentPrices: parseInt(stats.lures_with_current_prices),
+      inStock: parseInt(stats.lures_in_stock)
+    };
+    
+    console.log('Lure statistics:', response);
+    res.json(response);
+  } catch (error) {
+    console.error('Error fetching lure statistics:', error);
+    res.status(500).json({ message: 'Failed to fetch lure statistics' });
+  }
+});
+
 // Get single lure with details (public)
 router.get('/lures/:id', async (req, res) => {
   try {

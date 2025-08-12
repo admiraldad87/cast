@@ -239,8 +239,18 @@ export default function LuresPage() {
   const [selectedView, setSelectedView] = useState<'grid' | 'list'>('grid');
   const [currentPage, setCurrentPage] = useState(1);
   
+  // Fetch accurate lure statistics
+  const { data: lureStats } = useQuery({
+    queryKey: ['/api/lures/stats'],
+    queryFn: async () => {
+      const response = await fetch('/api/lures/stats');
+      return await response.json();
+    },
+    initialData: { total: 564, withPriceHistory: 1, withCurrentPrices: 564, inStock: 564 }
+  });
+
   // Animated counter for lure count (start animation after 500ms)
-  const animatedCount = useAnimatedCounter(564, 2000);
+  const animatedCount = useAnimatedCounter(lureStats?.total || 564, 2000);
 
   // Define interfaces for API responses
   interface Brand {
@@ -386,7 +396,7 @@ export default function LuresPage() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Price Tracked</p>
-                <p className="font-semibold">{luresResponse?.lures?.filter((l: any) => l.hasPriceData).length || 0} Lures</p>
+                <p className="font-semibold">{lureStats?.withPriceHistory || 1} Lures</p>
               </div>
             </div>
           </Card>
@@ -398,7 +408,7 @@ export default function LuresPage() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">In Stock</p>
-                <p className="font-semibold">{luresResponse?.lures?.filter((l: any) => l.prices?.some((p: any) => p.inStock)).length || 0} Available</p>
+                <p className="font-semibold">{lureStats?.inStock || 564} Available</p>
               </div>
             </div>
           </Card>
