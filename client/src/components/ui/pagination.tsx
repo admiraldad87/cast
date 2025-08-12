@@ -181,3 +181,37 @@ export function PaginationEllipsis({ className }: PaginationEllipsisProps) {
     </div>
   );
 }
+
+interface SimplePaginationProps {
+  currentPage: number;
+  totalPages: number;
+  onPageChange: (page: number) => void;
+}
+
+export function SimplePagination({ 
+  currentPage, 
+  totalPages, 
+  onPageChange 
+}: SimplePaginationProps) {
+  return (
+    <div className="flex items-center justify-between">
+      <Button
+        variant="outline"
+        onClick={() => onPageChange(Math.max(1, currentPage - 1))}
+        disabled={currentPage === 1}
+      >
+        Previous
+      </Button>
+      <div className="text-sm text-muted-foreground">
+        Page {currentPage} of {totalPages}
+      </div>
+      <Button
+        variant="outline"
+        onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
+        disabled={currentPage === totalPages}
+      >
+        Next
+      </Button>
+    </div>
+  );
+}
