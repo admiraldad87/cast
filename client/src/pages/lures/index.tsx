@@ -386,7 +386,7 @@ export default function LuresPage() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Price Tracked</p>
-                <p className="font-semibold">{lures?.filter(l => l.hasPriceData).length || 0} Lures</p>
+                <p className="font-semibold">{luresResponse?.lures?.filter((l: any) => l.hasPriceData).length || 0} Lures</p>
               </div>
             </div>
           </Card>
@@ -398,7 +398,7 @@ export default function LuresPage() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">In Stock</p>
-                <p className="font-semibold">{lures?.filter(l => l.prices?.some(p => p.inStock)).length || 0} Available</p>
+                <p className="font-semibold">{luresResponse?.lures?.filter((l: any) => l.prices?.some((p: any) => p.inStock)).length || 0} Available</p>
               </div>
             </div>
           </Card>
