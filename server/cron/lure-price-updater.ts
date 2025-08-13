@@ -85,18 +85,36 @@ async function updateLurePrices() {
         // Update existing lure price
         const lureId = existingLure[0].id;
         
-        await db.update(lurePrices)
-          .set({ 
-            price: catalogLure.price.toString(), 
-            lastCheckedAt: new Date() 
-          })
-          .where(and(
-            eq(lurePrices.lureId, lureId),
-            eq(lurePrices.sourceId, sourceId)
-          ));
-
-        // Note: The lures table from lure-schema doesn't have a price field
-        // Price tracking is handled through lurePrices table only
+        // Get current price before updating
+        const currentPriceResult = await db.execute(`
+          SELECT price FROM lure_prices 
+          WHERE lure_id = $1 AND source_id = $2
+        `, [lureId, sourceId]);
+        
+        const currentPrice = currentPriceResult.rows[0]?.price;
+        const newPrice = catalogLure.price.toString();
+        
+        // Only update if price has changed
+        if (currentPrice !== newPrice) {
+          // Archive current price to history before updating
+          await db.execute(`
+            INSERT INTO lure_price_history (lure_id, source_id, price, currency_code, in_stock, recorded_at)
+            SELECT lure_id, source_id, price::numeric, currency_code, in_stock, NOW()
+            FROM lure_prices 
+            WHERE lure_id = $1 AND source_id = $2
+          `, [lureId, sourceId]);
+          
+          // Update current price
+          await db.update(lurePrices)
+            .set({ 
+              price: newPrice, 
+              lastCheckedAt: new Date() 
+            })
+            .where(and(
+              eq(lurePrices.lureId, lureId),
+              eq(lurePrices.sourceId, sourceId)
+            ));
+        }
 
         updatedPrices++;
         
@@ -151,6 +169,16 @@ async function updateLurePrices() {
             sourceId,
             catalogLure.price.toString(),
             `https://www.${retailer}.com/search?q=${encodeURIComponent(catalogLure.name)}`
+          ]);
+          
+          // Create initial price history record for new lures
+          await db.execute(`
+            INSERT INTO lure_price_history (lure_id, source_id, price, currency_code, in_stock, recorded_at)
+            VALUES ($1, $2, $3, 'USD', true, NOW())
+          `, [
+            lureId,
+            sourceId,
+            catalogLure.price.toString()
           ]);
 
           newLures++;
