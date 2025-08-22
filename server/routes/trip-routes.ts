@@ -14,21 +14,12 @@ import {
 import { verifyToken } from "../jwt-auth";
 
 export function registerTripRoutes(app: Express) {
-  // Middleware to verify authentication
-  const requireAuth = async (req: any, res: any, next: any) => {
-    try {
-      const token = req.headers.authorization?.replace('Bearer ', '') || req.cookies.auth_token;
-      if (!token) {
-        return res.status(401).json({ error: "Authentication required" });
-      }
-      
-      const decoded = verifyToken(token);
-      req.user = decoded;
-      next();
-    } catch (error) {
-      console.error("Auth error:", error);
-      return res.status(401).json({ error: "Invalid token" });
+  // Use the same authentication system as the rest of the app
+  const requireAuth = (req: any, res: any, next: any) => {
+    if (!req.user) {
+      return res.status(401).json({ error: 'Authentication required' });
     }
+    next();
   };
 
   // Get all public trips with pagination
@@ -115,7 +106,7 @@ export function registerTripRoutes(app: Express) {
   });
 
   // Get my trips (authenticated user)
-  app.get("/api/trips/my", requireAuth, async (req: any, res) => {
+  app.get("/api/trips/my", verifyToken, requireAuth, async (req: any, res) => {
     try {
       const page = parseInt(req.query.page as string) || 1;
       const limit = parseInt(req.query.limit as string) || 10;
@@ -207,11 +198,13 @@ export function registerTripRoutes(app: Express) {
   });
 
   // Create new trip
-  app.post("/api/trips", requireAuth, async (req: any, res) => {
+  app.post("/api/trips", verifyToken, requireAuth, async (req: any, res) => {
     try {
       const tripData = insertTripSchema.parse({
         ...req.body,
-        userId: req.user.userId
+        userId: req.user.id,
+        startDateTime: new Date(req.body.startDateTime),
+        endDateTime: req.body.endDateTime ? new Date(req.body.endDateTime) : undefined,
       });
       
       const trip = await storage.createTrip(tripData);
@@ -227,7 +220,7 @@ export function registerTripRoutes(app: Express) {
   });
 
   // Update trip
-  app.put("/api/trips/:id", requireAuth, async (req: any, res) => {
+  app.put("/api/trips/:id", verifyToken, requireAuth, async (req: any, res) => {
     try {
       const tripId = parseInt(req.params.id);
       
@@ -256,10 +249,10 @@ export function registerTripRoutes(app: Express) {
   });
 
   // Delete trip
-  app.delete("/api/trips/:id", requireAuth, async (req: any, res) => {
+  app.delete("/api/trips/:id", verifyToken, requireAuth, async (req: any, res) => {
     try {
       const tripId = parseInt(req.params.id);
-      const success = await storage.deleteTrip(tripId, req.user.userId);
+      const success = await storage.deleteTrip(tripId, req.user.id);
       
       if (!success) {
         return res.status(404).json({ error: "Trip not found or access denied" });
@@ -284,7 +277,7 @@ export function registerTripRoutes(app: Express) {
     }
   });
 
-  app.post("/api/trips/:tripId/waypoints", requireAuth, async (req: any, res) => {
+  app.post("/api/trips/:tripId/waypoints", verifyToken, requireAuth, async (req: any, res) => {
     try {
       const tripId = parseInt(req.params.tripId);
       
@@ -307,7 +300,7 @@ export function registerTripRoutes(app: Express) {
     }
   });
 
-  app.put("/api/trips/:tripId/waypoints/:waypointId", requireAuth, async (req: any, res) => {
+  app.put("/api/trips/:tripId/waypoints/:waypointId", verifyToken, requireAuth, async (req: any, res) => {
     try {
       const tripId = parseInt(req.params.tripId);
       const waypointId = parseInt(req.params.waypointId);
@@ -332,7 +325,7 @@ export function registerTripRoutes(app: Express) {
     }
   });
 
-  app.delete("/api/trips/:tripId/waypoints/:waypointId", requireAuth, async (req: any, res) => {
+  app.delete("/api/trips/:tripId/waypoints/:waypointId", verifyToken, requireAuth, async (req: any, res) => {
     try {
       const tripId = parseInt(req.params.tripId);
       const waypointId = parseInt(req.params.waypointId);
@@ -368,7 +361,7 @@ export function registerTripRoutes(app: Express) {
     }
   });
 
-  app.post("/api/trips/:tripId/catches", requireAuth, async (req: any, res) => {
+  app.post("/api/trips/:tripId/catches", verifyToken, requireAuth, async (req: any, res) => {
     try {
       const tripId = parseInt(req.params.tripId);
       
@@ -391,7 +384,7 @@ export function registerTripRoutes(app: Express) {
     }
   });
 
-  app.put("/api/trips/:tripId/catches/:catchId", requireAuth, async (req: any, res) => {
+  app.put("/api/trips/:tripId/catches/:catchId", verifyToken, requireAuth, async (req: any, res) => {
     try {
       const tripId = parseInt(req.params.tripId);
       const catchId = parseInt(req.params.catchId);
@@ -416,7 +409,7 @@ export function registerTripRoutes(app: Express) {
     }
   });
 
-  app.delete("/api/trips/:tripId/catches/:catchId", requireAuth, async (req: any, res) => {
+  app.delete("/api/trips/:tripId/catches/:catchId", verifyToken, requireAuth, async (req: any, res) => {
     try {
       const tripId = parseInt(req.params.tripId);
       const catchId = parseInt(req.params.catchId);
@@ -441,10 +434,10 @@ export function registerTripRoutes(app: Express) {
   });
 
   // Like/Unlike trip
-  app.post("/api/trips/:id/like", requireAuth, async (req: any, res) => {
+  app.post("/api/trips/:id/like", verifyToken, requireAuth, async (req: any, res) => {
     try {
       const tripId = parseInt(req.params.id);
-      const result = await storage.toggleTripLike(tripId, req.user.userId);
+      const result = await storage.toggleTripLike(tripId, req.user.id);
       res.json(result);
     } catch (error) {
       console.error("Error toggling trip like:", error);
@@ -464,7 +457,7 @@ export function registerTripRoutes(app: Express) {
     }
   });
 
-  app.post("/api/trips/:id/comments", requireAuth, async (req: any, res) => {
+  app.post("/api/trips/:id/comments", verifyToken, requireAuth, async (req: any, res) => {
     try {
       const tripId = parseInt(req.params.id);
       
