@@ -94,10 +94,10 @@ export default function CreateTripPage() {
     onSuccess: (trip) => {
       toast({
         title: 'Trip created successfully!',
-        description: 'Your fishing trip has been created and is ready for planning.',
+        description: 'Now let\'s add your route and waypoints to complete the planning.',
       });
       queryClient.invalidateQueries({ queryKey: ['trips'] });
-      setLocation(`/trips/${trip.id}`);
+      setLocation(`/trips/${trip.id}?tab=route&edit=true`);
     },
     onError: (error) => {
       console.error('Error creating trip:', error);

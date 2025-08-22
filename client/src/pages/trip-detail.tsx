@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useParams } from 'wouter';
+import React, { useState, useEffect } from 'react';
+import { useParams, useLocation } from 'wouter';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useUser } from '@/hooks/use-user';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -134,10 +134,31 @@ const difficultyColors = {
 
 export default function TripDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const [location] = useLocation();
   const { user, isLoggedIn } = useUser();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState('overview');
+  const [isEditingRoute, setIsEditingRoute] = useState(false);
+
+  // Handle URL parameters for direct tab navigation and editing
+  useEffect(() => {
+    const urlParams = new URLSearchParams(location.split('?')[1] || '');
+    const tabParam = urlParams.get('tab');
+    const editParam = urlParams.get('edit');
+    
+    if (tabParam) {
+      setActiveTab(tabParam);
+    }
+    
+    if (editParam === 'true' && tabParam === 'route') {
+      setIsEditingRoute(true);
+      toast({
+        title: 'Ready to plan your route!',
+        description: 'Click on the map to add waypoints and plan your fishing adventure.',
+      });
+    }
+  }, [location, toast]);
 
   const { data: tripData, isLoading, error } = useQuery({
     queryKey: ['trip', id],
@@ -289,7 +310,18 @@ export default function TripDetailPage() {
             )}
             
             {isOwner && (
-              <Button variant="outline" size="sm">
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => {
+                  setActiveTab('route');
+                  setIsEditingRoute(true);
+                  toast({
+                    title: 'Edit mode enabled',
+                    description: 'You can now add, edit, or remove waypoints on your route.',
+                  });
+                }}
+              >
                 <Edit className="w-4 h-4" />
               </Button>
             )}
@@ -427,13 +459,50 @@ export default function TripDetailPage() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {waypoints.length > 0 ? (
+                  {waypoints.length > 0 || isEditingRoute ? (
                     <div className="space-y-4">
                       <div className="text-center bg-gray-100 rounded-lg p-8 text-muted-foreground">
-                        Interactive map will be displayed here
-                        <div className="mt-2 text-sm">
-                          {waypoints.length} waypoints plotted
-                        </div>
+                        {isEditingRoute ? (
+                          <div className="space-y-4">
+                            <div className="text-lg font-medium text-foreground">Route Planning Mode</div>
+                            <div className="text-sm">Click on the map to add waypoints for your fishing trip</div>
+                            <div className="flex gap-2 justify-center">
+                              <Button 
+                                size="sm" 
+                                onClick={() => {
+                                  // Add waypoint functionality here
+                                  toast({
+                                    title: 'Add Waypoint',
+                                    description: 'Click on the map to add a new waypoint.',
+                                  });
+                                }}
+                              >
+                                <MapPin className="w-4 h-4 mr-2" />
+                                Add Waypoint
+                              </Button>
+                              <Button 
+                                variant="outline" 
+                                size="sm"
+                                onClick={() => {
+                                  setIsEditingRoute(false);
+                                  toast({
+                                    title: 'Edit mode disabled',
+                                    description: 'Route editing has been turned off.',
+                                  });
+                                }}
+                              >
+                                Done Editing
+                              </Button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div>
+                            Interactive map will be displayed here
+                            <div className="mt-2 text-sm">
+                              {waypoints.length} waypoints plotted
+                            </div>
+                          </div>
+                        )}
                       </div>
                       
                       <div className="space-y-2">
@@ -458,8 +527,22 @@ export default function TripDetailPage() {
                       </div>
                     </div>
                   ) : (
-                    <div className="text-center py-8 text-muted-foreground">
-                      No route data available
+                    <div className="text-center py-8 text-muted-foreground space-y-4">
+                      <div>No route data available</div>
+                      {isOwner && (
+                        <Button 
+                          onClick={() => {
+                            setIsEditingRoute(true);
+                            toast({
+                              title: 'Start planning your route!',
+                              description: 'Add waypoints to plan your fishing adventure.',
+                            });
+                          }}
+                        >
+                          <MapPin className="w-4 h-4 mr-2" />
+                          Plan Your Route
+                        </Button>
+                      )}
                     </div>
                   )}
                 </CardContent>
