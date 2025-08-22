@@ -1,9 +1,9 @@
 import React, { useState, useCallback } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, useMapEvents } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Popup, useMapEvents, LayersControl } from 'react-leaflet';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, X, Save } from 'lucide-react';
+import { MapPin, X, Save, Layers } from 'lucide-react';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 
@@ -179,17 +179,59 @@ export default function TripMap({
   };
 
   return (
-    <div className="relative w-full h-[400px] rounded-lg overflow-hidden border">
+    <div className="relative w-full h-[500px] rounded-lg overflow-hidden border">
       <MapContainer
         center={mapCenter}
-        zoom={waypoints.length > 0 ? 12 : 6}
+        zoom={waypoints.length > 0 ? 14 : 8}
         className="w-full h-full"
         scrollWheelZoom={true}
       >
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
+        <LayersControl position="topright">
+          {/* Topographic Map - Shows elevation, waterways, and terrain details */}
+          <LayersControl.BaseLayer checked name="🗺️ Topographic (Best for Creeks)">
+            <TileLayer
+              attribution='Map data: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, <a href="http://viewfinderpanoramas.org">SRTM</a> | Map style: &copy; <a href="https://opentopomap.org">OpenTopoMap</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC-BY-SA</a>)'
+              url="https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png"
+              maxZoom={17}
+            />
+          </LayersControl.BaseLayer>
+
+          {/* Satellite View */}
+          <LayersControl.BaseLayer name="🛰️ Satellite View">
+            <TileLayer
+              attribution='Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
+              url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+              maxZoom={18}
+            />
+          </LayersControl.BaseLayer>
+
+          {/* USGS Topo Maps - Excellent for waterways */}
+          <LayersControl.BaseLayer name="🇺🇸 USGS Topo Maps">
+            <TileLayer
+              attribution='Tiles courtesy of the <a href="https://usgs.gov/">U.S. Geological Survey</a>'
+              url="https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}"
+              maxZoom={16}
+            />
+          </LayersControl.BaseLayer>
+
+          {/* OpenStreetMap with Waterways Emphasis */}
+          <LayersControl.BaseLayer name="🌊 Waterways Focus">
+            <TileLayer
+              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              maxZoom={19}
+            />
+          </LayersControl.BaseLayer>
+
+          {/* Stamen Terrain - Great for outdoor activities */}
+          <LayersControl.BaseLayer name="🏔️ Terrain View">
+            <TileLayer
+              attribution='Map tiles by <a href="http://stamen.com">Stamen Design</a>, <a href="http://creativecommons.org/licenses/by/3.0">CC BY 3.0</a> &mdash; Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+              url="https://stamen-tiles-{s}.a.ssl.fastly.net/terrain/{z}/{x}/{y}{r}.png"
+              maxZoom={18}
+            />
+          </LayersControl.BaseLayer>
+        </LayersControl>
         
         <MapClickHandler isEditMode={isEditMode} onMapClick={handleMapClick} />
         
@@ -248,13 +290,27 @@ export default function TripMap({
       )}
       
       {isEditMode && (
-        <div className="absolute top-4 right-4 bg-white rounded-lg shadow-lg p-3 z-[1000]">
-          <div className="flex items-center gap-2 text-sm">
-            <MapPin className="w-4 h-4 text-blue-500" />
-            <span>Click map to add waypoints</span>
+        <div className="absolute bottom-4 left-4 bg-white rounded-lg shadow-lg p-3 z-[1000]">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 text-sm font-medium">
+              <MapPin className="w-4 h-4 text-blue-500" />
+              <span>Route Planning Mode</span>
+            </div>
+            <div className="text-xs text-gray-600">
+              • Click map to add waypoints<br/>
+              • Use layer control (top-right) for detailed creek views<br/>
+              • Topographic map shows best waterway detail
+            </div>
           </div>
         </div>
       )}
+      
+      <div className="absolute bottom-4 right-4 bg-white rounded-lg shadow-lg p-2 z-[1000]">
+        <div className="flex items-center gap-1 text-xs text-gray-600">
+          <Layers className="w-3 h-3" />
+          <span>Use layers ↗</span>
+        </div>
+      </div>
     </div>
   );
 }
