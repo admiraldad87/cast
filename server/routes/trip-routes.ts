@@ -203,8 +203,6 @@ export function registerTripRoutes(app: Express) {
       const tripData = insertTripSchema.parse({
         ...req.body,
         userId: req.user.id,
-        startDateTime: new Date(req.body.startDateTime),
-        endDateTime: req.body.endDateTime ? new Date(req.body.endDateTime) : undefined,
       });
       
       const trip = await storage.createTrip(tripData);

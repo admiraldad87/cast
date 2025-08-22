@@ -1963,8 +1963,8 @@ export type TripComment = typeof tripComments.$inferSelect;
 // Insert schemas
 export const insertTripSchema = createInsertSchema(trips, {
   title: z.string().min(1, "Title is required"),
-  startDateTime: z.date(),
-  endDateTime: z.date().optional(),
+  startDateTime: z.string().transform((val) => new Date(val)),
+  endDateTime: z.string().optional().transform((val) => val ? new Date(val) : undefined),
   isPublic: z.boolean().default(true),
   status: z.enum(["planned", "active", "completed", "cancelled"]).default("planned"),
   difficulty: z.enum(["easy", "moderate", "hard", "expert"]).optional(),
