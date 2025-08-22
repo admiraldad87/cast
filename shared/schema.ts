@@ -1780,25 +1780,16 @@ export const trips = pgTable("trips", {
   description: text("description"),
   startDateTime: timestamp("start_date_time").notNull(),
   endDateTime: timestamp("end_date_time"),
-  status: text("status", { enum: ["planned", "active", "completed", "cancelled"] }).default("planned").notNull(),
+  status: text("status").default("planned").notNull(),
   isPublic: boolean("is_public").default(true).notNull(),
-  weatherData: jsonb("weather_data"), // Weather conditions during trip
-  startLocation: jsonb("start_location"), // {lat, lng, name}
-  endLocation: jsonb("end_location"), // {lat, lng, name}
-  trailData: jsonb("trail_data"), // Full trail/route coordinates
-  difficulty: text("difficulty", { enum: ["easy", "moderate", "hard", "expert"] }),
-  tags: text("tags").array(), // ["bass", "creek", "tournament", etc.]
-  equipment: text("equipment").array(), // Gear/tackle used
+  difficulty: text("difficulty"),
+  tags: text("tags").array(),
+  equipment: text("equipment").array(),
   notes: text("notes"),
   photoUrls: text("photo_urls").array(),
-  shareableUrl: text("shareable_url"),
-  totalDistance: numeric("total_distance", { precision: 10, scale: 2 }), // in miles
-  totalDuration: integer("total_duration"), // in minutes
-  maxDepth: numeric("max_depth", { precision: 6, scale: 2 }), // max water depth encountered
-  avgTemperature: numeric("avg_temperature", { precision: 5, scale: 2 }), // average air temp
-  creekId: integer("creek_id").references(() => creeks.id), // Optional creek association
   viewCount: integer("view_count").default(0),
   likeCount: integer("like_count").default(0),
+  creekId: integer("creek_id").references(() => creeks.id),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -1811,7 +1802,7 @@ export const tripWaypoints = pgTable("trip_waypoints", {
   longitude: numeric("longitude", { precision: 11, scale: 8 }).notNull(),
   elevation: numeric("elevation", { precision: 8, scale: 2 }), // in feet
   timestamp: timestamp("timestamp").notNull(),
-  waypointType: text("waypoint_type", { enum: ["start", "waypoint", "catch", "rest", "end"] }).default("waypoint").notNull(),
+  type: text("type").notNull(),
   name: text("name"), // Optional waypoint name
   notes: text("notes"), // Notes for this waypoint
   photoUrl: text("photo_url"), // Photo at this location
@@ -1824,10 +1815,9 @@ export const tripWaypoints = pgTable("trip_waypoints", {
 export const tripCatches = pgTable("trip_catches", {
   id: serial("id").primaryKey(),
   tripId: integer("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
-  waypointId: integer("waypoint_id").references(() => tripWaypoints.id), // Location where caught
   species: text("species").notNull(),
-  lengthInches: numeric("length_inches", { precision: 4, scale: 2 }),
-  weightPounds: numeric("weight_pounds", { precision: 5, scale: 2 }),
+  length: numeric("length", { precision: 5, scale: 2 }),
+  weight: numeric("weight", { precision: 6, scale: 2 }),
   lureUsed: text("lure_used"),
   lureId: integer("lure_id").references(() => lures.id), // Optional lure reference
   techniqueUsed: text("technique_used"),
@@ -1835,12 +1825,12 @@ export const tripCatches = pgTable("trip_catches", {
   waterTemperature: numeric("water_temperature", { precision: 5, size: 2 }),
   weatherConditions: text("weather_conditions"),
   photoUrls: text("photo_urls").array(),
-  released: boolean("released").default(true).notNull(),
+  isReleased: boolean("is_released").default(true),
   keepReason: text("keep_reason"), // If not released, why kept
   notes: text("notes"),
   caughtAt: timestamp("caught_at").defaultNow(),
-  gpsLatitude: numeric("gps_latitude", { precision: 10, scale: 8 }),
-  gpsLongitude: numeric("gps_longitude", { precision: 11, scale: 8 }),
+  latitude: numeric("latitude", { precision: 10, scale: 8 }),
+  longitude: numeric("longitude", { precision: 11, scale: 8 }),
   verified: boolean("verified").default(false), // AI or manual verification
   verificationScore: numeric("verification_score", { precision: 3, scale: 2 }), // AI confidence
 });
