@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuth } from '@/hooks/use-auth';
-import { User, LogOut, Settings, UserCircle } from 'lucide-react';
+import { User, LogOut, Settings, UserCircle, Map } from 'lucide-react';
 
 export function UserMenu() {
   const { user, isAuthenticated, logout, isLoggingOut } = useAuth();
@@ -57,6 +57,12 @@ export function UserMenu() {
           <Link href="/profile" className="w-full">
             <UserCircle className="mr-2 h-4 w-4" />
             Profile
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/trips" className="w-full">
+            <Map className="mr-2 h-4 w-4" />
+            My Trips
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
