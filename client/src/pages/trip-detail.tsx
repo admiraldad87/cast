@@ -28,6 +28,7 @@ import {
   MoreHorizontal
 } from 'lucide-react';
 import { format } from 'date-fns';
+import TripMap from '@/components/TripMap';
 
 interface Trip {
   id: number;
@@ -461,49 +462,46 @@ export default function TripDetailPage() {
                 <CardContent>
                   {waypoints.length > 0 || isEditingRoute ? (
                     <div className="space-y-4">
-                      <div className="text-center bg-gray-100 rounded-lg p-8 text-muted-foreground">
-                        {isEditingRoute ? (
-                          <div className="space-y-4">
-                            <div className="text-lg font-medium text-foreground">Route Planning Mode</div>
-                            <div className="text-sm">Click on the map to add waypoints for your fishing trip</div>
-                            <div className="flex gap-2 justify-center">
-                              <Button 
-                                size="sm" 
-                                onClick={() => {
-                                  // Add waypoint functionality here
-                                  toast({
-                                    title: 'Add Waypoint',
-                                    description: 'Click on the map to add a new waypoint.',
-                                  });
-                                }}
-                              >
-                                <MapPin className="w-4 h-4 mr-2" />
-                                Add Waypoint
-                              </Button>
-                              <Button 
-                                variant="outline" 
-                                size="sm"
-                                onClick={() => {
-                                  setIsEditingRoute(false);
-                                  toast({
-                                    title: 'Edit mode disabled',
-                                    description: 'Route editing has been turned off.',
-                                  });
-                                }}
-                              >
-                                Done Editing
-                              </Button>
-                            </div>
-                          </div>
-                        ) : (
+                      {isEditingRoute && (
+                        <div className="flex justify-between items-center p-3 bg-blue-50 rounded-lg">
                           <div>
-                            Interactive map will be displayed here
-                            <div className="mt-2 text-sm">
-                              {waypoints.length} waypoints plotted
-                            </div>
+                            <div className="font-medium text-blue-900">Route Planning Mode</div>
+                            <div className="text-sm text-blue-700">Click on the map to add waypoints</div>
                           </div>
-                        )}
-                      </div>
+                          <Button 
+                            variant="outline" 
+                            size="sm"
+                            onClick={() => {
+                              setIsEditingRoute(false);
+                              toast({
+                                title: 'Edit mode disabled',
+                                description: 'Route editing has been turned off.',
+                              });
+                            }}
+                          >
+                            Done Editing
+                          </Button>
+                        </div>
+                      )}
+                      
+                      <TripMap
+                        waypoints={waypoints}
+                        isEditMode={isEditingRoute}
+                        onAddWaypoint={(lat, lng) => {
+                          // For now, just show a toast - you'll implement the API call
+                          toast({
+                            title: 'Waypoint added!',
+                            description: `Added waypoint at ${lat.toFixed(4)}, ${lng.toFixed(4)}`,
+                          });
+                        }}
+                        onDeleteWaypoint={(waypointId) => {
+                          // For now, just show a toast - you'll implement the API call
+                          toast({
+                            title: 'Waypoint deleted!',
+                            description: 'The waypoint has been removed from your route.',
+                          });
+                        }}
+                      />
                       
                       <div className="space-y-2">
                         <h4 className="font-semibold">Waypoints</h4>
