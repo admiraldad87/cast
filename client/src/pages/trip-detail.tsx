@@ -1,0 +1,656 @@
+import React, { useState } from 'react';
+import { useParams } from 'wouter';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useUser } from '@/hooks/use-user';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Separator } from '@/components/ui/separator';
+import { useToast } from '@/hooks/use-toast';
+import { 
+  MapPin, 
+  Calendar, 
+  Fish, 
+  Heart, 
+  MessageCircle, 
+  Timer,
+  Route,
+  TrendingUp,
+  Eye,
+  Clock,
+  Ruler,
+  Target,
+  Camera,
+  Edit,
+  Share,
+  MoreHorizontal
+} from 'lucide-react';
+import { format } from 'date-fns';
+
+interface Trip {
+  id: number;
+  title: string;
+  description: string;
+  startDateTime: string;
+  endDateTime?: string;
+  status: 'planned' | 'active' | 'completed' | 'cancelled';
+  isPublic: boolean;
+  difficulty?: 'easy' | 'moderate' | 'hard' | 'expert';
+  tags: string[];
+  equipment: string[];
+  photoUrls: string[];
+  notes?: string;
+  viewCount: number;
+  likeCount: number;
+  createdAt: string;
+  userId: number;
+  user?: {
+    username: string;
+    avatarUrl?: string;
+  };
+}
+
+interface TripWaypoint {
+  id: number;
+  tripId: number;
+  latitude: number;
+  longitude: number;
+  order: number;
+  name?: string;
+  description?: string;
+  type: 'start' | 'waypoint' | 'fishing_spot' | 'end';
+  timestamp?: string;
+  elevation?: number;
+}
+
+interface TripCatch {
+  id: number;
+  tripId: number;
+  species: string;
+  weight?: number;
+  length?: number;
+  description?: string;
+  caughtAt: string;
+  latitude?: number;
+  longitude?: number;
+  photoUrls: string[];
+  lureUsed?: string;
+  baitUsed?: string;
+  weatherConditions?: string;
+  waterConditions?: string;
+  isReleased?: boolean;
+}
+
+interface TripStatistics {
+  tripId: number;
+  totalDistance?: number;
+  totalDuration?: number;
+  averageSpeed?: number;
+  elevationGain?: number;
+  elevationLoss?: number;
+  uniqueSpeciesCaught: number;
+  totalCatches: number;
+  averageCatchWeight?: number;
+  maxCatchWeight?: number;
+  averageTemperature?: number;
+  weather?: string;
+}
+
+interface TripComment {
+  id: number;
+  tripId: number;
+  userId: number;
+  content: string;
+  createdAt: string;
+  user: {
+    username: string;
+    avatarUrl?: string;
+  };
+}
+
+interface TripDetails {
+  trip: Trip;
+  waypoints: TripWaypoint[];
+  catches: TripCatch[];
+  statistics?: TripStatistics;
+  comments: TripComment[];
+}
+
+const statusColors = {
+  planned: 'bg-blue-100 text-blue-800',
+  active: 'bg-green-100 text-green-800',
+  completed: 'bg-gray-100 text-gray-800',
+  cancelled: 'bg-red-100 text-red-800'
+};
+
+const difficultyColors = {
+  easy: 'bg-green-100 text-green-800',
+  moderate: 'bg-yellow-100 text-yellow-800',
+  hard: 'bg-orange-100 text-orange-800',
+  expert: 'bg-red-100 text-red-800'
+};
+
+export default function TripDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const { user, isLoggedIn } = useUser();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState('overview');
+
+  const { data: tripData, isLoading, error } = useQuery({
+    queryKey: ['trip', id],
+    queryFn: async (): Promise<TripDetails> => {
+      const response = await fetch(`/api/trips/${id}`);
+      if (!response.ok) {
+        if (response.status === 404) {
+          throw new Error('Trip not found');
+        }
+        if (response.status === 403) {
+          throw new Error('Access denied');
+        }
+        throw new Error('Failed to fetch trip');
+      }
+      return response.json();
+    },
+  });
+
+  const likeMutation = useMutation({
+    mutationFn: async () => {
+      const token = localStorage.getItem('auth_token');
+      const response = await fetch(`/api/trips/${id}/like`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      if (!response.ok) throw new Error('Failed to toggle like');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['trip', id] });
+    },
+    onError: () => {
+      toast({
+        title: 'Error',
+        description: 'Failed to like trip. Please try again.',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const formatDuration = (minutes?: number) => {
+    if (!minutes) return 'N/A';
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
+  };
+
+  const formatDistance = (miles?: number) => {
+    if (!miles) return 'N/A';
+    return `${miles.toFixed(1)} miles`;
+  };
+
+  const formatWeight = (weight?: number) => {
+    if (!weight) return 'N/A';
+    return `${weight} lbs`;
+  };
+
+  const formatLength = (length?: number) => {
+    if (!length) return 'N/A';
+    return `${length}"`;
+  };
+
+  if (isLoading) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="animate-pulse space-y-6">
+          <div className="h-8 bg-gray-200 rounded w-1/2"></div>
+          <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 space-y-4">
+              <div className="h-64 bg-gray-200 rounded"></div>
+            </div>
+            <div className="space-y-4">
+              <div className="h-32 bg-gray-200 rounded"></div>
+              <div className="h-32 bg-gray-200 rounded"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <Card>
+          <CardContent className="pt-6 text-center">
+            <h2 className="text-xl font-semibold mb-4">Trip Not Found</h2>
+            <p className="text-muted-foreground mb-4">
+              {error.message || 'The trip you\'re looking for doesn\'t exist or you don\'t have access to it.'}
+            </p>
+            <Button onClick={() => window.history.back()}>
+              Go Back
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (!tripData) return null;
+
+  const { trip, waypoints, catches, statistics, comments } = tripData;
+  const isOwner = user?.id === trip.userId;
+
+  return (
+    <div className="container mx-auto px-4 py-8">
+      {/* Header */}
+      <div className="mb-8">
+        <div className="flex justify-between items-start mb-4">
+          <div className="flex-1">
+            <h1 className="text-3xl font-bold mb-2">{trip.title}</h1>
+            <div className="flex items-center gap-2 mb-3">
+              <Badge className={statusColors[trip.status]}>
+                {trip.status}
+              </Badge>
+              {trip.difficulty && (
+                <Badge className={difficultyColors[trip.difficulty]}>
+                  {trip.difficulty}
+                </Badge>
+              )}
+            </div>
+            <div className="flex items-center gap-4 text-sm text-muted-foreground">
+              <div className="flex items-center gap-1">
+                <Calendar className="w-4 h-4" />
+                <span>{format(new Date(trip.startDateTime), 'PPP p')}</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <Eye className="w-4 h-4" />
+                <span>{trip.viewCount} views</span>
+              </div>
+            </div>
+          </div>
+          
+          <div className="flex items-center gap-2">
+            {isLoggedIn && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => likeMutation.mutate()}
+                disabled={likeMutation.isPending}
+                className="flex items-center gap-2"
+              >
+                <Heart className={`w-4 h-4 ${trip.likeCount > 0 ? 'fill-current' : ''}`} />
+                <span>{trip.likeCount}</span>
+              </Button>
+            )}
+            
+            {isOwner && (
+              <Button variant="outline" size="sm">
+                <Edit className="w-4 h-4" />
+              </Button>
+            )}
+            
+            <Button variant="outline" size="sm">
+              <Share className="w-4 h-4" />
+            </Button>
+          </div>
+        </div>
+
+        {trip.description && (
+          <p className="text-muted-foreground mb-4">{trip.description}</p>
+        )}
+
+        {trip.tags.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {trip.tags.map((tag, index) => (
+              <Badge key={index} variant="outline">
+                {tag}
+              </Badge>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Main Content */}
+        <div className="lg:col-span-2">
+          <Tabs value={activeTab} onValueChange={setActiveTab}>
+            <TabsList className="grid w-full grid-cols-4">
+              <TabsTrigger value="overview">Overview</TabsTrigger>
+              <TabsTrigger value="route">Route</TabsTrigger>
+              <TabsTrigger value="catches">Catches</TabsTrigger>
+              <TabsTrigger value="comments">Comments</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="overview" className="mt-6">
+              <div className="space-y-6">
+                {/* Photos */}
+                {trip.photoUrls.length > 0 && (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Camera className="w-5 h-5" />
+                        Photos
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                        {trip.photoUrls.slice(0, 6).map((url, index) => (
+                          <img
+                            key={index}
+                            src={url}
+                            alt={`Trip photo ${index + 1}`}
+                            className="w-full h-32 object-cover rounded-lg"
+                          />
+                        ))}
+                        {trip.photoUrls.length > 6 && (
+                          <div className="w-full h-32 bg-gray-100 rounded-lg flex items-center justify-center text-muted-foreground">
+                            +{trip.photoUrls.length - 6} more
+                          </div>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Statistics Grid */}
+                {statistics && (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Trip Statistics</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div className="text-center">
+                          <div className="text-2xl font-bold">{formatDistance(statistics.totalDistance)}</div>
+                          <div className="text-sm text-muted-foreground">Distance</div>
+                        </div>
+                        <div className="text-center">
+                          <div className="text-2xl font-bold">{formatDuration(statistics.totalDuration)}</div>
+                          <div className="text-sm text-muted-foreground">Duration</div>
+                        </div>
+                        <div className="text-center">
+                          <div className="text-2xl font-bold">{statistics.totalCatches}</div>
+                          <div className="text-sm text-muted-foreground">Total Catches</div>
+                        </div>
+                        <div className="text-center">
+                          <div className="text-2xl font-bold">{statistics.uniqueSpeciesCaught}</div>
+                          <div className="text-sm text-muted-foreground">Species</div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Equipment */}
+                {trip.equipment.length > 0 && (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Equipment & Gear</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="flex flex-wrap gap-2">
+                        {trip.equipment.map((item, index) => (
+                          <Badge key={index} variant="secondary">
+                            {item}
+                          </Badge>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Notes */}
+                {trip.notes && (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle>Notes</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="whitespace-pre-wrap">{trip.notes}</p>
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="route" className="mt-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Route className="w-5 h-5" />
+                    Route & Waypoints
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {waypoints.length > 0 ? (
+                    <div className="space-y-4">
+                      <div className="text-center bg-gray-100 rounded-lg p-8 text-muted-foreground">
+                        Interactive map will be displayed here
+                        <div className="mt-2 text-sm">
+                          {waypoints.length} waypoints plotted
+                        </div>
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <h4 className="font-semibold">Waypoints</h4>
+                        {waypoints.map((waypoint, index) => (
+                          <div key={waypoint.id} className="flex items-center gap-3 p-3 border rounded-lg">
+                            <div className="w-8 h-8 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-sm font-semibold">
+                              {index + 1}
+                            </div>
+                            <div className="flex-1">
+                              <div className="font-medium">{waypoint.name || `Waypoint ${index + 1}`}</div>
+                              {waypoint.description && (
+                                <div className="text-sm text-muted-foreground">{waypoint.description}</div>
+                              )}
+                              <div className="text-xs text-muted-foreground">
+                                {waypoint.latitude.toFixed(6)}, {waypoint.longitude.toFixed(6)}
+                              </div>
+                            </div>
+                            <Badge variant="outline">{waypoint.type}</Badge>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="text-center py-8 text-muted-foreground">
+                      No route data available
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="catches" className="mt-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Fish className="w-5 h-5" />
+                    Catches ({catches.length})
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {catches.length > 0 ? (
+                    <div className="space-y-4">
+                      {catches.map((catch_, index) => (
+                        <div key={catch_.id} className="border rounded-lg p-4">
+                          <div className="flex justify-between items-start mb-2">
+                            <div>
+                              <h4 className="font-semibold">{catch_.species}</h4>
+                              <div className="text-sm text-muted-foreground">
+                                {format(new Date(catch_.caughtAt), 'PPp')}
+                              </div>
+                            </div>
+                            <div className="text-right text-sm">
+                              {catch_.weight && <div>Weight: {formatWeight(catch_.weight)}</div>}
+                              {catch_.length && <div>Length: {formatLength(catch_.length)}</div>}
+                            </div>
+                          </div>
+                          
+                          {catch_.description && (
+                            <p className="text-sm mb-2">{catch_.description}</p>
+                          )}
+                          
+                          <div className="flex flex-wrap gap-2 text-xs">
+                            {catch_.lureUsed && (
+                              <Badge variant="outline">Lure: {catch_.lureUsed}</Badge>
+                            )}
+                            {catch_.baitUsed && (
+                              <Badge variant="outline">Bait: {catch_.baitUsed}</Badge>
+                            )}
+                            {catch_.isReleased && (
+                              <Badge variant="secondary">Released</Badge>
+                            )}
+                          </div>
+                          
+                          {catch_.photoUrls.length > 0 && (
+                            <div className="flex gap-2 mt-3">
+                              {catch_.photoUrls.slice(0, 3).map((url, idx) => (
+                                <img
+                                  key={idx}
+                                  src={url}
+                                  alt="Catch photo"
+                                  className="w-16 h-16 object-cover rounded"
+                                />
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8 text-muted-foreground">
+                      No catches recorded for this trip
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="comments" className="mt-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <MessageCircle className="w-5 h-5" />
+                    Comments ({comments.length})
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {comments.length > 0 ? (
+                    <div className="space-y-4">
+                      {comments.map((comment) => (
+                        <div key={comment.id} className="flex gap-3">
+                          <Avatar className="w-8 h-8">
+                            <AvatarImage src={comment.user.avatarUrl} />
+                            <AvatarFallback>
+                              {comment.user.username.charAt(0).toUpperCase()}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="font-semibold text-sm">{comment.user.username}</span>
+                              <span className="text-xs text-muted-foreground">
+                                {format(new Date(comment.createdAt), 'PPp')}
+                              </span>
+                            </div>
+                            <p className="text-sm">{comment.content}</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8 text-muted-foreground">
+                      No comments yet
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
+        </div>
+
+        {/* Sidebar */}
+        <div className="space-y-6">
+          {/* Trip Info */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Trip Information</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="flex items-center gap-2 text-sm">
+                <Calendar className="w-4 h-4 text-muted-foreground" />
+                <div>
+                  <div className="font-medium">Start</div>
+                  <div className="text-muted-foreground">
+                    {format(new Date(trip.startDateTime), 'PPp')}
+                  </div>
+                </div>
+              </div>
+              
+              {trip.endDateTime && (
+                <div className="flex items-center gap-2 text-sm">
+                  <Clock className="w-4 h-4 text-muted-foreground" />
+                  <div>
+                    <div className="font-medium">End</div>
+                    <div className="text-muted-foreground">
+                      {format(new Date(trip.endDateTime), 'PPp')}
+                    </div>
+                  </div>
+                </div>
+              )}
+              
+              <Separator />
+              
+              <div className="grid grid-cols-2 gap-2 text-sm">
+                <div>
+                  <div className="text-muted-foreground">Waypoints</div>
+                  <div className="font-medium">{waypoints.length}</div>
+                </div>
+                <div>
+                  <div className="text-muted-foreground">Catches</div>
+                  <div className="font-medium">{catches.length}</div>
+                </div>
+                <div>
+                  <div className="text-muted-foreground">Views</div>
+                  <div className="font-medium">{trip.viewCount}</div>
+                </div>
+                <div>
+                  <div className="text-muted-foreground">Likes</div>
+                  <div className="font-medium">{trip.likeCount}</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Creator Info */}
+          {trip.user && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Trip Creator</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center gap-3">
+                  <Avatar>
+                    <AvatarImage src={trip.user.avatarUrl} />
+                    <AvatarFallback>
+                      {trip.user.username.charAt(0).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <div className="font-medium">{trip.user.username}</div>
+                    <div className="text-sm text-muted-foreground">Trip Creator</div>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

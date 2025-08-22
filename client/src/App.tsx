@@ -107,6 +107,11 @@ import LureDetailPage from "@/pages/lures/[id]";
 import LureDetailSEOPage from "@/pages/lures/lure-detail";
 import LureIdRedirect from "@/components/LureIdRedirect";
 
+// Trip Tracking Pages
+import TripsPage from "@/pages/trips";
+import CreateTripPage from "@/pages/trip-create";
+import TripDetailPage from "@/pages/trip-detail";
+
 // Standard protected route component
 function ProtectedRoute({
   component: Component,
@@ -622,6 +627,11 @@ function Router() {
       <Route path="/lures/:id" component={() => <PublicRoute component={LureIdRedirect} />} />
       <Route path="/lures" component={() => <PublicRoute component={LuresPage} />} />
       <Route path="/price-alerts" component={() => <ProtectedRoute component={PriceAlertsPage} />} />
+      
+      {/* Trip Tracking */}
+      <Route path="/trips" component={() => <PublicRoute component={TripsPage} />} />
+      <Route path="/trips/create" component={() => <ProtectedRoute component={CreateTripPage} />} />
+      <Route path="/trips/:id" component={() => <PublicRoute component={TripDetailPage} />} />
       
       {/* Tournament routes */}
       <Route path="/tournaments" component={() => <PublicRoute component={TournamentsPage} />} />

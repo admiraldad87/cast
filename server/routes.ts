@@ -56,6 +56,7 @@ import mediaRoutes from "./routes/media-routes";
 import mediaLibraryRoutes from "./routes/media-library-routes";
 import adminDashboardRoutes from "./routes/admin-dashboard-comprehensive";
 import strikeTimeRoutes from "./routes/striketime";
+import { registerTripRoutes } from "./routes/trip-routes";
 // Removed problematic import - will load dynamically
 import { faqs, insertFaqSchema } from '@shared/schema';
 import { verifyToken } from './jwt-auth';
@@ -13286,5 +13287,8 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Register lure slug API at the very end to avoid conflicts with other API routes
   // Enable price tracking API at specific path to avoid conflicts
   app.use('/api/lures-price-tracking', lureSlugApi);
+
+  // Register trip tracking routes
+  registerTripRoutes(app);
 
 }
