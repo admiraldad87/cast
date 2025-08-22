@@ -427,6 +427,8 @@ export default function CreateTripPage() {
                             type="button"
                             onClick={() => removeEquipment(equipment)}
                             className="ml-1 hover:text-destructive"
+                          >
+                            ×
                           </button>
                         </Badge>
                       ))}

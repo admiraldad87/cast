@@ -1916,14 +1916,6 @@ export const tripCatchesRelations = relations(tripCatches, ({ one }) => ({
     fields: [tripCatches.tripId],
     references: [trips.id],
   }),
-  waypoint: one(tripWaypoints, {
-    fields: [tripCatches.waypointId],
-    references: [tripWaypoints.id],
-  }),
-  lure: one(lures, {
-    fields: [tripCatches.lureId],
-    references: [lures.id],
-  }),
 }));
 
 export const tripStatisticsRelations = relations(tripStatistics, ({ one }) => ({
