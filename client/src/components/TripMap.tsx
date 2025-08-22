@@ -31,7 +31,7 @@ interface TripWaypoint {
 interface TripMapProps {
   waypoints: TripWaypoint[];
   isEditMode: boolean;
-  onAddWaypoint?: (lat: number, lng: number) => void;
+  onAddWaypoint?: (lat: number, lng: number, name?: string, description?: string, type?: TripWaypoint['type']) => void;
   onUpdateWaypoint?: (waypoint: TripWaypoint) => void;
   onDeleteWaypoint?: (waypointId: number) => void;
 }
@@ -160,7 +160,13 @@ export default function TripMap({
 
   const handleSaveWaypoint = useCallback((waypointData: Omit<TripWaypoint, 'id' | 'tripId' | 'order'>) => {
     if (onAddWaypoint && pendingWaypoint) {
-      onAddWaypoint(pendingWaypoint.lat, pendingWaypoint.lng);
+      onAddWaypoint(
+        pendingWaypoint.lat, 
+        pendingWaypoint.lng, 
+        waypointData.name, 
+        waypointData.description, 
+        waypointData.type
+      );
       setPendingWaypoint(null);
     }
   }, [onAddWaypoint, pendingWaypoint]);

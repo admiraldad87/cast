@@ -142,6 +142,89 @@ export default function TripDetailPage() {
   const [activeTab, setActiveTab] = useState('overview');
   const [isEditingRoute, setIsEditingRoute] = useState(false);
 
+  // Waypoint management mutations
+  const createWaypointMutation = useMutation({
+    mutationFn: async ({ lat, lng, name, description, type }: { 
+      lat: number; 
+      lng: number; 
+      name?: string; 
+      description?: string; 
+      type: 'start' | 'waypoint' | 'fishing_spot' | 'end';
+    }) => {
+      const token = localStorage.getItem('auth_token');
+      const waypointCount = tripData?.waypoints.length || 0;
+      
+      const response = await fetch(`/api/trips/${id}/waypoints`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          latitude: lat,
+          longitude: lng,
+          order: waypointCount + 1,
+          name,
+          description,
+          type,
+        }),
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to create waypoint');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['trip', id] });
+      toast({
+        title: 'Waypoint added!',
+        description: 'Your waypoint has been saved to your route.',
+      });
+    },
+    onError: () => {
+      toast({
+        title: 'Error adding waypoint',
+        description: 'Please try again.',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const deleteWaypointMutation = useMutation({
+    mutationFn: async (waypointId: number) => {
+      const token = localStorage.getItem('auth_token');
+      
+      const response = await fetch(`/api/trips/${id}/waypoints/${waypointId}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to delete waypoint');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['trip', id] });
+      toast({
+        title: 'Waypoint deleted!',
+        description: 'The waypoint has been removed from your route.',
+      });
+    },
+    onError: () => {
+      toast({
+        title: 'Error deleting waypoint',
+        description: 'Please try again.',
+        variant: 'destructive',
+      });
+    },
+  });
+
   // Handle URL parameters for direct tab navigation and editing
   useEffect(() => {
     const urlParams = new URLSearchParams(location.split('?')[1] || '');
@@ -487,19 +570,17 @@ export default function TripDetailPage() {
                       <TripMap
                         waypoints={waypoints}
                         isEditMode={isEditingRoute}
-                        onAddWaypoint={(lat, lng) => {
-                          // For now, just show a toast - you'll implement the API call
-                          toast({
-                            title: 'Waypoint added!',
-                            description: `Added waypoint at ${lat.toFixed(4)}, ${lng.toFixed(4)}`,
+                        onAddWaypoint={(lat, lng, name, description, type) => {
+                          createWaypointMutation.mutate({ 
+                            lat, 
+                            lng, 
+                            name, 
+                            description, 
+                            type: type || 'waypoint' 
                           });
                         }}
                         onDeleteWaypoint={(waypointId) => {
-                          // For now, just show a toast - you'll implement the API call
-                          toast({
-                            title: 'Waypoint deleted!',
-                            description: 'The waypoint has been removed from your route.',
-                          });
+                          deleteWaypointMutation.mutate(waypointId);
                         }}
                       />
                       
