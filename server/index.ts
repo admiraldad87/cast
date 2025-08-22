@@ -457,6 +457,11 @@ if (isProduction) {
         { pattern: /^\/cast\/\d+$/,  exact: false },                  // Cast detail
         { pattern: /^\/user\/\d+$/,  exact: false },                  // User profile
 
+        // Trip Tracking routes
+        { pattern: /^\/trips$/,  exact: true },                       // Trips listing page
+        { pattern: /^\/trips\/create$/,  exact: true },               // Trip creation page
+        { pattern: /^\/trips\/\d+$/,  exact: false },                 // Trip detail pages
+
         // Admin routes
         { pattern: /^\/admin$/,  exact: true },                        // Admin dashboard
         { pattern: /^\/admin\/dashboard$/,  exact: true },             // Admin dashboard alternate route
