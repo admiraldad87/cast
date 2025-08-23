@@ -149,7 +149,7 @@ export default function TripDetailPage() {
       lng: number; 
       name?: string; 
       description?: string; 
-      type: 'start' | 'waypoint' | 'fishing_spot' | 'end';
+      type: 'start' | 'waypoint' | 'catch' | 'rest' | 'end';
     }) => {
       const token = localStorage.getItem('auth_token');
       const waypointCount = tripData?.waypoints.length || 0;
@@ -165,8 +165,9 @@ export default function TripDetailPage() {
           longitude: lng,
           order: waypointCount + 1,
           name,
-          description,
-          type,
+          notes: description,
+          type: type === 'fishing_spot' ? 'catch' : type,
+          timestamp: new Date().toISOString(),
         }),
       });
       

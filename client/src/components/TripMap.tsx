@@ -31,7 +31,7 @@ interface TripWaypoint {
 interface TripMapProps {
   waypoints: TripWaypoint[];
   isEditMode: boolean;
-  onAddWaypoint?: (lat: number, lng: number, name?: string, description?: string, type?: TripWaypoint['type']) => void;
+  onAddWaypoint?: (lat: number, lng: number, name?: string, description?: string, type?: 'start' | 'waypoint' | 'catch' | 'rest' | 'end') => void;
   onUpdateWaypoint?: (waypoint: TripWaypoint) => void;
   onDeleteWaypoint?: (waypointId: number) => void;
 }
