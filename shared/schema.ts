@@ -1805,9 +1805,6 @@ export const tripWaypoints = pgTable("trip_waypoints", {
   type: text("type").notNull(),
   name: text("name"), // Optional waypoint name
   notes: text("notes"), // Notes for this waypoint
-  photoUrl: text("photo_url"), // Photo at this location
-  waterDepth: numeric("water_depth", { precision: 6, scale: 2 }), // Water depth at this point
-  weatherSnapshot: jsonb("weather_snapshot"), // Weather at this point in time
   order: integer("order").notNull(), // Order of waypoint in trail
 });
 
@@ -1819,45 +1816,31 @@ export const tripCatches = pgTable("trip_catches", {
   length: numeric("length", { precision: 5, scale: 2 }),
   weight: numeric("weight", { precision: 6, scale: 2 }),
   lureUsed: text("lure_used"),
-  lureId: integer("lure_id").references(() => lures.id), // Optional lure reference
-  techniqueUsed: text("technique_used"),
-  waterDepth: numeric("water_depth", { precision: 6, scale: 2 }),
-  waterTemperature: numeric("water_temperature", { precision: 5, size: 2 }),
+  baitUsed: text("bait_used"),
+  description: text("description"),
   weatherConditions: text("weather_conditions"),
+  waterConditions: text("water_conditions"),
   photoUrls: text("photo_urls").array(),
   isReleased: boolean("is_released").default(true),
-  keepReason: text("keep_reason"), // If not released, why kept
-  notes: text("notes"),
   caughtAt: timestamp("caught_at").defaultNow(),
   latitude: numeric("latitude", { precision: 10, scale: 8 }),
   longitude: numeric("longitude", { precision: 11, scale: 8 }),
-  verified: boolean("verified").default(false), // AI or manual verification
-  verificationScore: numeric("verification_score", { precision: 3, scale: 2 }), // AI confidence
 });
 
 // Trip statistics and analytics
 export const tripStatistics = pgTable("trip_statistics", {
-  id: serial("id").primaryKey(),
   tripId: integer("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
   totalCatches: integer("total_catches").default(0),
   totalDistance: numeric("total_distance", { precision: 10, scale: 2 }), // in miles
   totalDuration: integer("total_duration"), // in minutes
   averageSpeed: numeric("average_speed", { precision: 6, scale: 2 }), // mph
-  maxSpeed: numeric("max_speed", { precision: 6, scale: 2 }),
   elevationGain: numeric("elevation_gain", { precision: 8, scale: 2 }), // feet
   elevationLoss: numeric("elevation_loss", { precision: 8, scale: 2 }),
-  waypointsCount: integer("waypoints_count").default(0),
   uniqueSpeciesCaught: integer("unique_species_caught").default(0),
-  biggestCatchLength: numeric("biggest_catch_length", { precision: 4, scale: 2 }),
-  biggestCatchWeight: numeric("biggest_catch_weight", { precision: 5, scale: 2 }),
-  releasedCount: integer("released_count").default(0),
-  keptCount: integer("kept_count").default(0),
-  avgWaterDepth: numeric("avg_water_depth", { precision: 6, scale: 2 }),
-  maxWaterDepth: numeric("max_water_depth", { precision: 6, scale: 2 }),
-  avgWaterTemp: numeric("avg_water_temp", { precision: 5, scale: 2 }),
-  weatherSummary: jsonb("weather_summary"), // Aggregated weather data
-  topLures: jsonb("top_lures"), // Most successful lures
-  topTechniques: jsonb("top_techniques"), // Most successful techniques
+  averageCatchWeight: numeric("average_catch_weight", { precision: 5, scale: 2 }),
+  maxCatchWeight: numeric("max_catch_weight", { precision: 5, scale: 2 }),
+  averageTemperature: numeric("average_temperature", { precision: 5, scale: 2 }),
+  weather: text("weather"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -1878,9 +1861,7 @@ export const tripComments = pgTable("trip_comments", {
   tripId: integer("trip_id").notNull().references(() => trips.id, { onDelete: "cascade" }),
   userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   content: text("content").notNull(),
-  parentCommentId: integer("parent_comment_id").references(() => tripComments.id), // For replies
   createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 // Relations
@@ -1945,11 +1926,6 @@ export const tripCommentsRelations = relations(tripComments, ({ one, many }) => 
     fields: [tripComments.userId],
     references: [users.id],
   }),
-  parentComment: one(tripComments, {
-    fields: [tripComments.parentCommentId],
-    references: [tripComments.id],
-  }),
-  replies: many(tripComments),
 }));
 
 // Types
@@ -1973,8 +1949,9 @@ export const insertTripSchema = createInsertSchema(trips, {
 export const insertTripWaypointSchema = createInsertSchema(tripWaypoints, {
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
-  waypointType: z.enum(["start", "waypoint", "catch", "rest", "end"]).default("waypoint"),
+  type: z.enum(["start", "waypoint", "catch", "rest", "end"]).default("waypoint"),
   order: z.number().int().min(0),
+  timestamp: z.string().transform((val) => new Date(val)),
 }).omit({ id: true });
 
 export const insertTripCatchSchema = createInsertSchema(tripCatches, {
@@ -1986,7 +1963,7 @@ export const insertTripCatchSchema = createInsertSchema(tripCatches, {
 
 export const insertTripCommentSchema = createInsertSchema(tripComments, {
   content: z.string().min(1, "Comment cannot be empty"),
-}).omit({ id: true, createdAt: true, updatedAt: true });
+}).omit({ id: true, createdAt: true });
 
 // Insert types
 export type InsertTrip = z.infer<typeof insertTripSchema>;

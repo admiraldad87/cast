@@ -281,7 +281,10 @@ export function registerTripRoutes(app: Express) {
       
       // Verify trip ownership
       const trip = await storage.getTrip(tripId);
-      if (!trip || trip.userId !== req.user.userId) {
+      if (!trip) {
+        return res.status(404).json({ error: "Trip not found" });
+      }
+      if (trip.userId !== req.user.id) {
         return res.status(403).json({ error: "Access denied" });
       }
       
@@ -305,7 +308,7 @@ export function registerTripRoutes(app: Express) {
       
       // Verify trip ownership
       const trip = await storage.getTrip(tripId);
-      if (!trip || trip.userId !== req.user.userId) {
+      if (!trip || trip.userId !== req.user.id) {
         return res.status(403).json({ error: "Access denied" });
       }
       
@@ -330,7 +333,7 @@ export function registerTripRoutes(app: Express) {
       
       // Verify trip ownership
       const trip = await storage.getTrip(tripId);
-      if (!trip || trip.userId !== req.user.userId) {
+      if (!trip || trip.userId !== req.user.id) {
         return res.status(403).json({ error: "Access denied" });
       }
       
@@ -365,7 +368,7 @@ export function registerTripRoutes(app: Express) {
       
       // Verify trip ownership
       const trip = await storage.getTrip(tripId);
-      if (!trip || trip.userId !== req.user.userId) {
+      if (!trip || trip.userId !== req.user.id) {
         return res.status(403).json({ error: "Access denied" });
       }
       
@@ -389,7 +392,7 @@ export function registerTripRoutes(app: Express) {
       
       // Verify trip ownership
       const trip = await storage.getTrip(tripId);
-      if (!trip || trip.userId !== req.user.userId) {
+      if (!trip || trip.userId !== req.user.id) {
         return res.status(403).json({ error: "Access denied" });
       }
       
@@ -414,7 +417,7 @@ export function registerTripRoutes(app: Express) {
       
       // Verify trip ownership
       const trip = await storage.getTrip(tripId);
-      if (!trip || trip.userId !== req.user.userId) {
+      if (!trip || trip.userId !== req.user.id) {
         return res.status(403).json({ error: "Access denied" });
       }
       
