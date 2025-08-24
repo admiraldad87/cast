@@ -166,7 +166,7 @@ export default function TripDetailPage() {
           order: waypointCount + 1,
           name,
           notes: description,
-          type: type === 'fishing_spot' ? 'catch' : type,
+          type: type === 'waypoint' ? 'waypoint' : (type === 'catch' ? 'catch' : type),
           timestamp: new Date().toISOString(),
         }),
       });

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { User } from "@db/schema";
 import { useLocation } from 'wouter';
-import api from '../lib/api';
+// import api from '../lib/api'; // Removed unused import
 import axios, { AxiosError } from 'axios';
 
 type LoginResponse = {

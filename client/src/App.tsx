@@ -111,6 +111,7 @@ import LureIdRedirect from "@/components/LureIdRedirect";
 import TripsPage from "@/pages/trips";
 import CreateTripPage from "@/pages/trip-create";
 import TripDetailPage from "@/pages/trip-detail";
+import TestLoginPage from "@/pages/test-login";
 
 // Standard protected route component
 function ProtectedRoute({
@@ -173,6 +174,7 @@ function Router() {
     <Switch>
       <Route path="/login" component={LoginPage} />
       <Route path="/auth-test" component={() => <PublicRoute component={AuthTestPage} />} />
+      <Route path="/test-login" component={() => <PublicRoute component={TestLoginPage} />} />
       <Route path="/maintenance" component={MaintenancePage} />
       
       {/* Admin routes */}
