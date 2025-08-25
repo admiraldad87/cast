@@ -147,8 +147,8 @@ export default function TripMap({
   // Calculate map center from waypoints
   const mapCenter: [number, number] = waypoints.length > 0 
     ? [
-        waypoints.reduce((sum, wp) => sum + wp.latitude, 0) / waypoints.length,
-        waypoints.reduce((sum, wp) => sum + wp.longitude, 0) / waypoints.length
+        waypoints.reduce((sum, wp) => sum + parseFloat(wp.latitude), 0) / waypoints.length,
+        waypoints.reduce((sum, wp) => sum + parseFloat(wp.longitude), 0) / waypoints.length
       ]
     : defaultCenter;
 
@@ -244,7 +244,7 @@ export default function TripMap({
         {waypoints.map((waypoint, index) => (
           <Marker
             key={waypoint.id}
-            position={[waypoint.latitude, waypoint.longitude]}
+            position={[parseFloat(waypoint.latitude), parseFloat(waypoint.longitude)]}
           >
             <Popup>
               <div className="space-y-2">
@@ -269,7 +269,7 @@ export default function TripMap({
                   )}
                 </div>
                 <div className="text-xs text-gray-500">
-                  {waypoint.latitude.toFixed(6)}, {waypoint.longitude.toFixed(6)}
+                  {parseFloat(waypoint.latitude).toFixed(6)}, {parseFloat(waypoint.longitude).toFixed(6)}
                 </div>
               </div>
             </Popup>

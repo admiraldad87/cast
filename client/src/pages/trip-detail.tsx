@@ -598,7 +598,7 @@ export default function TripDetailPage() {
                                 <div className="text-sm text-muted-foreground">{waypoint.description}</div>
                               )}
                               <div className="text-xs text-muted-foreground">
-                                {waypoint.latitude.toFixed(6)}, {waypoint.longitude.toFixed(6)}
+                                {parseFloat(waypoint.latitude).toFixed(6)}, {parseFloat(waypoint.longitude).toFixed(6)}
                               </div>
                             </div>
                             <Badge variant="outline">{waypoint.type}</Badge>
