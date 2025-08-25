@@ -1,10 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useLocation } from 'wouter';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { useUser } from '@/hooks/use-user';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
@@ -25,7 +33,8 @@ import {
   Camera,
   Edit,
   Share,
-  MoreHorizontal
+  MoreHorizontal,
+  Plus
 } from 'lucide-react';
 import { format } from 'date-fns';
 import TripMap from '@/components/TripMap';
@@ -119,6 +128,16 @@ interface TripDetails {
   comments: TripComment[];
 }
 
+const catchFormSchema = z.object({
+  species: z.string().min(1, "Species is required"),
+  weight: z.string().optional(),
+  length: z.string().optional(),
+  description: z.string().optional(),
+  lureUsed: z.string().optional(),
+  baitUsed: z.string().optional(),
+  isReleased: z.boolean().default(true),
+});
+
 const statusColors = {
   planned: 'bg-blue-100 text-blue-800',
   active: 'bg-green-100 text-green-800',
@@ -141,6 +160,63 @@ export default function TripDetailPage() {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState('overview');
   const [isEditingRoute, setIsEditingRoute] = useState(false);
+  const [isAddCatchOpen, setIsAddCatchOpen] = useState(false);
+
+  // Add catch form
+  const catchForm = useForm<z.infer<typeof catchFormSchema>>({
+    resolver: zodResolver(catchFormSchema),
+    defaultValues: {
+      species: '',
+      weight: '',
+      length: '',
+      description: '',
+      lureUsed: '',
+      baitUsed: '',
+      isReleased: true,
+    },
+  });
+
+  // Create catch mutation
+  const createCatchMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof catchFormSchema>) => {
+      const token = localStorage.getItem('auth_token');
+      const response = await fetch(`/api/trips/${id}/catches`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify(data),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to create catch');
+      }
+
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [`/api/trips/${id}`] });
+      queryClient.invalidateQueries({ queryKey: [`/api/trips/${id}/catches`] });
+      setIsAddCatchOpen(false);
+      catchForm.reset();
+      toast({
+        title: 'Success!',
+        description: 'Catch added successfully.',
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to add catch.',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const handleAddCatch = (data: z.infer<typeof catchFormSchema>) => {
+    createCatchMutation.mutate(data);
+  };
 
   // Waypoint management mutations
   const createWaypointMutation = useMutation({
@@ -638,14 +714,143 @@ export default function TripDetailPage() {
                       Catches ({catches.length})
                     </CardTitle>
                     {isOwner && (
-                      <Button 
-                        size="sm" 
-                        onClick={() => {/* TODO: Add catch modal */}}
-                        className="flex items-center gap-2"
-                      >
-                        <Plus className="w-4 h-4" />
-                        Add Catch
-                      </Button>
+                      <Dialog open={isAddCatchOpen} onOpenChange={setIsAddCatchOpen}>
+                        <DialogTrigger asChild>
+                          <Button 
+                            size="sm" 
+                            className="flex items-center gap-2"
+                          >
+                            <Plus className="w-4 h-4" />
+                            Add Catch
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent className="sm:max-w-[425px]">
+                          <DialogHeader>
+                            <DialogTitle>Add New Catch</DialogTitle>
+                          </DialogHeader>
+                          <Form {...catchForm}>
+                            <form onSubmit={catchForm.handleSubmit(handleAddCatch)} className="space-y-4">
+                              <FormField
+                                control={catchForm.control}
+                                name="species"
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormLabel>Species *</FormLabel>
+                                    <FormControl>
+                                      <Input placeholder="e.g., Largemouth Bass" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                              <div className="grid grid-cols-2 gap-4">
+                                <FormField
+                                  control={catchForm.control}
+                                  name="weight"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Weight (lbs)</FormLabel>
+                                      <FormControl>
+                                        <Input placeholder="2.5" {...field} />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                                <FormField
+                                  control={catchForm.control}
+                                  name="length"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Length (inches)</FormLabel>
+                                      <FormControl>
+                                        <Input placeholder="14" {...field} />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                              </div>
+                              <div className="grid grid-cols-2 gap-4">
+                                <FormField
+                                  control={catchForm.control}
+                                  name="lureUsed"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Lure Used</FormLabel>
+                                      <FormControl>
+                                        <Input placeholder="Crankbait" {...field} />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                                <FormField
+                                  control={catchForm.control}
+                                  name="baitUsed"
+                                  render={({ field }) => (
+                                    <FormItem>
+                                      <FormLabel>Bait Used</FormLabel>
+                                      <FormControl>
+                                        <Input placeholder="Worms" {...field} />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                              </div>
+                              <FormField
+                                control={catchForm.control}
+                                name="description"
+                                render={({ field }) => (
+                                  <FormItem>
+                                    <FormLabel>Description</FormLabel>
+                                    <FormControl>
+                                      <Textarea placeholder="Tell us about this catch..." {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                              <FormField
+                                control={catchForm.control}
+                                name="isReleased"
+                                render={({ field }) => (
+                                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3">
+                                    <div className="space-y-0.5">
+                                      <FormLabel>Released</FormLabel>
+                                      <div className="text-sm text-muted-foreground">
+                                        Was this fish released back into the water?
+                                      </div>
+                                    </div>
+                                    <FormControl>
+                                      <Switch
+                                        checked={field.value}
+                                        onCheckedChange={field.onChange}
+                                      />
+                                    </FormControl>
+                                  </FormItem>
+                                )}
+                              />
+                              <div className="flex justify-end gap-3">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  onClick={() => setIsAddCatchOpen(false)}
+                                >
+                                  Cancel
+                                </Button>
+                                <Button 
+                                  type="submit" 
+                                  disabled={createCatchMutation.isPending}
+                                >
+                                  {createCatchMutation.isPending ? 'Adding...' : 'Add Catch'}
+                                </Button>
+                              </div>
+                            </form>
+                          </Form>
+                        </DialogContent>
+                      </Dialog>
                     )}
                   </div>
                 </CardHeader>
