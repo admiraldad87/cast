@@ -226,13 +226,26 @@ export default function TripDetailPage() {
   const createCatchMutation = useMutation({
     mutationFn: async (data: z.infer<typeof catchFormSchema>) => {
       const token = localStorage.getItem('auth_token');
+      
+      // Transform frontend field names to backend field names
+      const payload = {
+        species: data.species,
+        weight: data.weight, // Keep as weight
+        length: data.length, // Keep as length
+        description: data.description,
+        lureUsed: data.lureUsed,
+        baitUsed: data.baitUsed,
+        isReleased: data.isReleased,
+        photoUrls: data.photoUrls || []
+      };
+      
       const response = await fetch(`/api/trips/${id}/catches`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}`,
         },
-        body: JSON.stringify(data),
+        body: JSON.stringify(payload),
       });
 
       if (!response.ok) {
@@ -963,8 +976,8 @@ export default function TripDetailPage() {
                               </div>
                             </div>
                             <div className="text-right text-sm">
-                              {catch_.weight && <div>Weight: {formatWeight(catch_.weight)}</div>}
-                              {catch_.length && <div>Length: {formatLength(catch_.length)}</div>}
+                              {catch_.weight && <div>Weight: {catch_.weight} lbs</div>}
+                              {catch_.length && <div>Length: {catch_.length} in</div>}
                             </div>
                           </div>
                           
