@@ -1,4 +1,5 @@
 import type { Express } from "express";
+import multer from "multer";
 import { storage } from "../storage";
 import { 
   insertTripSchema, 
@@ -12,6 +13,7 @@ import {
   type TripComment
 } from "@shared/schema";
 import { verifyToken } from "../jwt-auth";
+import { ObjectStorageService, ObjectNotFoundError } from "../objectStorage";
 
 export function registerTripRoutes(app: Express) {
   // Use the same authentication system as the rest of the app
@@ -561,6 +563,70 @@ export function registerTripRoutes(app: Express) {
     } catch (error) {
       console.error("Error fetching trip statistics:", error);
       res.status(500).json({ error: "Failed to fetch statistics" });
+    }
+  });
+
+  // Object storage setup
+  const objectStorageService = new ObjectStorageService();
+  const upload = multer({ 
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 10 * 1024 * 1024 } // 10MB
+  });
+
+  // Get upload URL for catch photos
+  app.post("/api/objects/upload", verifyToken, async (req, res) => {
+    try {
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error("Error generating upload URL:", error);
+      res.status(500).json({ error: "Failed to generate upload URL" });
+    }
+  });
+
+  // Upload catch photos (direct file upload)
+  app.post("/api/objects/upload-file", verifyToken, upload.single('file'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No file provided" });
+      }
+
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      
+      // Upload file to object storage
+      const uploadResponse = await fetch(uploadURL, {
+        method: 'PUT',
+        body: req.file.buffer,
+        headers: {
+          'Content-Type': req.file.mimetype,
+        },
+      });
+
+      if (!uploadResponse.ok) {
+        throw new Error('Failed to upload to object storage');
+      }
+
+      // Get the public URL by removing query parameters
+      const publicUrl = uploadURL.split('?')[0];
+      
+      res.json({ url: publicUrl });
+    } catch (error) {
+      console.error("Error uploading file:", error);
+      res.status(500).json({ error: "Failed to upload file" });
+    }
+  });
+
+  // Serve uploaded objects
+  app.get("/objects/:objectPath(*)", async (req, res) => {
+    try {
+      const objectFile = await objectStorageService.getObjectEntityFile(req.path);
+      objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error("Error accessing object:", error);
+      if (error instanceof ObjectNotFoundError) {
+        return res.status(404).json({ error: "File not found" });
+      }
+      return res.status(500).json({ error: "Internal server error" });
     }
   });
 }

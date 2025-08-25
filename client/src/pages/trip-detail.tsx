@@ -34,7 +34,10 @@ import {
   Edit,
   Share,
   MoreHorizontal,
-  Plus
+  Plus,
+  Upload,
+  Image,
+  X
 } from 'lucide-react';
 import { format } from 'date-fns';
 import TripMap from '@/components/TripMap';
@@ -130,12 +133,13 @@ interface TripDetails {
 
 const catchFormSchema = z.object({
   species: z.string().min(1, "Species is required"),
-  weight: z.string().optional(),
-  length: z.string().optional(),
+  weight: z.string().optional().transform(val => val && val.trim() !== '' ? parseFloat(val) : undefined),
+  length: z.string().optional().transform(val => val && val.trim() !== '' ? parseFloat(val) : undefined),
   description: z.string().optional(),
   lureUsed: z.string().optional(),
   baitUsed: z.string().optional(),
   isReleased: z.boolean().default(true),
+  photoUrls: z.array(z.string()).default([]),
 });
 
 const statusColors = {
@@ -161,6 +165,7 @@ export default function TripDetailPage() {
   const [activeTab, setActiveTab] = useState('overview');
   const [isEditingRoute, setIsEditingRoute] = useState(false);
   const [isAddCatchOpen, setIsAddCatchOpen] = useState(false);
+  const [uploadedPhotos, setUploadedPhotos] = useState<string[]>([]);
 
   // Add catch form
   const catchForm = useForm<z.infer<typeof catchFormSchema>>({
@@ -173,8 +178,49 @@ export default function TripDetailPage() {
       lureUsed: '',
       baitUsed: '',
       isReleased: true,
+      photoUrls: [],
     },
   });
+
+  // Photo upload handler
+  const handlePhotoUpload = async (files: FileList) => {
+    const uploadPromises = Array.from(files).map(async (file) => {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      const token = localStorage.getItem('auth_token');
+      const response = await fetch('/api/objects/upload-file', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+        body: formData,
+      });
+      
+      if (!response.ok) throw new Error('Upload failed');
+      return response.json();
+    });
+    
+    try {
+      const results = await Promise.all(uploadPromises);
+      const photoUrls = results.map(result => result.url);
+      const newPhotos = [...uploadedPhotos, ...photoUrls];
+      setUploadedPhotos(newPhotos);
+      catchForm.setValue('photoUrls', newPhotos);
+    } catch (error) {
+      toast({
+        title: 'Upload failed',
+        description: 'Failed to upload photos. Please try again.',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const removePhoto = (index: number) => {
+    const newPhotos = uploadedPhotos.filter((_, i) => i !== index);
+    setUploadedPhotos(newPhotos);
+    catchForm.setValue('photoUrls', newPhotos);
+  };
 
   // Create catch mutation
   const createCatchMutation = useMutation({
@@ -832,6 +878,56 @@ export default function TripDetailPage() {
                                   </FormItem>
                                 )}
                               />
+                              
+                              {/* Photo Upload Section */}
+                              <div className="space-y-3">
+                                <FormLabel>Photos/Videos</FormLabel>
+                                <div className="border-2 border-dashed border-gray-300 rounded-lg p-4">
+                                  <div className="text-center">
+                                    <Upload className="mx-auto h-8 w-8 text-gray-400" />
+                                    <p className="text-sm text-gray-600 mt-2">
+                                      Click to upload or drag and drop
+                                    </p>
+                                    <p className="text-xs text-gray-500">
+                                      PNG, JPG, MP4 up to 10MB
+                                    </p>
+                                    <input
+                                      type="file"
+                                      multiple
+                                      accept="image/*,video/*"
+                                      onChange={(e) => {
+                                        if (e.target.files && e.target.files.length > 0) {
+                                          handlePhotoUpload(e.target.files);
+                                        }
+                                      }}
+                                      className="mt-2"
+                                    />
+                                  </div>
+                                </div>
+                                
+                                {/* Photo Preview */}
+                                {uploadedPhotos.length > 0 && (
+                                  <div className="grid grid-cols-3 gap-2">
+                                    {uploadedPhotos.map((photo, index) => (
+                                      <div key={index} className="relative">
+                                        <img 
+                                          src={photo} 
+                                          alt={`Upload ${index + 1}`}
+                                          className="w-full h-20 object-cover rounded"
+                                        />
+                                        <button
+                                          type="button"
+                                          onClick={() => removePhoto(index)}
+                                          className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 hover:bg-red-600"
+                                        >
+                                          <X className="h-3 w-3" />
+                                        </button>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                              
                               <div className="flex justify-end gap-3">
                                 <Button
                                   type="button"
@@ -871,6 +967,23 @@ export default function TripDetailPage() {
                               {catch_.length && <div>Length: {formatLength(catch_.length)}</div>}
                             </div>
                           </div>
+                          
+                          {/* Photo Gallery */}
+                          {catch_.photoUrls && catch_.photoUrls.length > 0 && (
+                            <div className="mt-3">
+                              <div className="grid grid-cols-2 gap-2">
+                                {catch_.photoUrls.map((photo, photoIndex) => (
+                                  <img
+                                    key={photoIndex}
+                                    src={photo}
+                                    alt={`${catch_.species} ${photoIndex + 1}`}
+                                    className="w-full h-32 object-cover rounded cursor-pointer hover:opacity-80"
+                                    onClick={() => window.open(photo, '_blank')}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                          )}
                           
                           {catch_.description && (
                             <p className="text-sm mb-2">{catch_.description}</p>
