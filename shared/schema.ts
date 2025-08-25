@@ -1790,6 +1790,11 @@ export const trips = pgTable("trips", {
   viewCount: integer("view_count").default(0),
   likeCount: integer("like_count").default(0),
   creekId: integer("creek_id").references(() => creeks.id),
+  // Privacy settings for different data types
+  routePrivacy: text("route_privacy").default("public").notNull(), // "public", "private", "friends"
+  catchPrivacy: text("catch_privacy").default("public").notNull(), // "public", "private", "friends"
+  locationPrivacy: text("location_privacy").default("public").notNull(), // "public", "private", "friends"
+  detailsPrivacy: text("details_privacy").default("public").notNull(), // "public", "private", "friends"
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -1944,6 +1949,10 @@ export const insertTripSchema = createInsertSchema(trips, {
   isPublic: z.boolean().default(true),
   status: z.enum(["planned", "active", "completed", "cancelled"]).default("planned"),
   difficulty: z.enum(["easy", "moderate", "hard", "expert"]).optional(),
+  routePrivacy: z.enum(["public", "private", "friends"]).default("public"),
+  catchPrivacy: z.enum(["public", "private", "friends"]).default("public"),
+  locationPrivacy: z.enum(["public", "private", "friends"]).default("public"),
+  detailsPrivacy: z.enum(["public", "private", "friends"]).default("public"),
 }).omit({ id: true, createdAt: true, updatedAt: true, viewCount: true, likeCount: true });
 
 export const insertTripWaypointSchema = createInsertSchema(tripWaypoints, {

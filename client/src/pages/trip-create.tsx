@@ -29,7 +29,7 @@ import {
 } from '@/components/ui/form';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/hooks/use-user';
-import { MapPin, Calendar, Settings, Save, X } from 'lucide-react';
+import { MapPin, Calendar, Settings, Save, X, Lock, Eye, Users } from 'lucide-react';
 
 const tripSchema = z.object({
   title: z.string().min(1, 'Title is required'),
@@ -42,6 +42,11 @@ const tripSchema = z.object({
   tags: z.array(z.string()).default([]),
   equipment: z.array(z.string()).default([]),
   notes: z.string().optional(),
+  // Privacy controls
+  routePrivacy: z.enum(['public', 'private', 'friends']).default('public'),
+  catchPrivacy: z.enum(['public', 'private', 'friends']).default('public'),
+  locationPrivacy: z.enum(['public', 'private', 'friends']).default('public'),
+  detailsPrivacy: z.enum(['public', 'private', 'friends']).default('public'),
 });
 
 type TripFormData = z.infer<typeof tripSchema>;
@@ -66,6 +71,10 @@ export default function CreateTripPage() {
       tags: [],
       equipment: [],
       notes: '',
+      routePrivacy: 'public',
+      catchPrivacy: 'public',
+      locationPrivacy: 'public',
+      detailsPrivacy: 'public',
     },
   });
 
@@ -359,6 +368,189 @@ export default function CreateTripPage() {
                             onCheckedChange={field.onChange}
                           />
                         </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                </CardContent>
+              </Card>
+
+              {/* Privacy Settings */}
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Lock className="w-5 h-5" />
+                    Privacy Controls
+                  </CardTitle>
+                  <FormDescription>
+                    Control what information is visible to other users
+                  </FormDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <FormField
+                    control={form.control}
+                    name="routePrivacy"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="flex items-center gap-2">
+                          <MapPin className="w-4 h-4" />
+                          Route & Waypoints
+                        </FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="public">
+                              <div className="flex items-center gap-2">
+                                <Eye className="w-4 h-4" />
+                                Public - Everyone can see
+                              </div>
+                            </SelectItem>
+                            <SelectItem value="friends">
+                              <div className="flex items-center gap-2">
+                                <Users className="w-4 h-4" />
+                                Friends - Only followers can see
+                              </div>
+                            </SelectItem>
+                            <SelectItem value="private">
+                              <div className="flex items-center gap-2">
+                                <Lock className="w-4 h-4" />
+                                Private - Only you can see
+                              </div>
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormDescription>
+                          Control who can see your fishing route and waypoints
+                        </FormDescription>
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="catchPrivacy"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="flex items-center gap-2">
+                          🐟 Catch Details
+                        </FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="public">
+                              <div className="flex items-center gap-2">
+                                <Eye className="w-4 h-4" />
+                                Public - Everyone can see
+                              </div>
+                            </SelectItem>
+                            <SelectItem value="friends">
+                              <div className="flex items-center gap-2">
+                                <Users className="w-4 h-4" />
+                                Friends - Only followers can see
+                              </div>
+                            </SelectItem>
+                            <SelectItem value="private">
+                              <div className="flex items-center gap-2">
+                                <Lock className="w-4 h-4" />
+                                Private - Only you can see
+                              </div>
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormDescription>
+                          Control who can see your catch records and details
+                        </FormDescription>
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="locationPrivacy"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="flex items-center gap-2">
+                          📍 Specific Locations
+                        </FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="public">
+                              <div className="flex items-center gap-2">
+                                <Eye className="w-4 h-4" />
+                                Public - Everyone can see
+                              </div>
+                            </SelectItem>
+                            <SelectItem value="friends">
+                              <div className="flex items-center gap-2">
+                                <Users className="w-4 h-4" />
+                                Friends - Only followers can see
+                              </div>
+                            </SelectItem>
+                            <SelectItem value="private">
+                              <div className="flex items-center gap-2">
+                                <Lock className="w-4 h-4" />
+                                Private - Only you can see
+                              </div>
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormDescription>
+                          Control who can see exact GPS coordinates and locations
+                        </FormDescription>
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="detailsPrivacy"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="flex items-center gap-2">
+                          📝 Trip Details
+                        </FormLabel>
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="public">
+                              <div className="flex items-center gap-2">
+                                <Eye className="w-4 h-4" />
+                                Public - Everyone can see
+                              </div>
+                            </SelectItem>
+                            <SelectItem value="friends">
+                              <div className="flex items-center gap-2">
+                                <Users className="w-4 h-4" />
+                                Friends - Only followers can see
+                              </div>
+                            </SelectItem>
+                            <SelectItem value="private">
+                              <div className="flex items-center gap-2">
+                                <Lock className="w-4 h-4" />
+                                Private - Only you can see
+                              </div>
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormDescription>
+                          Control who can see equipment, notes, and other details
+                        </FormDescription>
                       </FormItem>
                     )}
                   />

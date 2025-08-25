@@ -22,6 +22,53 @@ export function registerTripRoutes(app: Express) {
     next();
   };
 
+  // Privacy helper function
+  const canViewPrivateData = (privacy: string, tripOwnerId: number, viewerUserId?: number, isFriend?: boolean): boolean => {
+    if (privacy === 'public') return true;
+    if (!viewerUserId) return false;
+    if (tripOwnerId === viewerUserId) return true; // Owner can always see their own data
+    if (privacy === 'friends' && isFriend) return true;
+    return false;
+  };
+
+  // Filter trip data based on privacy settings
+  const filterTripData = (trip: any, viewerUserId?: number, isFriend?: boolean) => {
+    const filtered = { ...trip };
+    
+    // Filter route/waypoint data
+    if (!canViewPrivateData(trip.routePrivacy, trip.userId, viewerUserId, isFriend)) {
+      delete filtered.waypoints;
+      filtered.waypointCount = 0;
+    }
+    
+    // Filter catch data
+    if (!canViewPrivateData(trip.catchPrivacy, trip.userId, viewerUserId, isFriend)) {
+      delete filtered.catches;
+      filtered.catchCount = 0;
+    }
+    
+    // Filter location data (specific coordinates)
+    if (!canViewPrivateData(trip.locationPrivacy, trip.userId, viewerUserId, isFriend)) {
+      // Remove specific coordinates but keep general area info
+      if (filtered.waypoints) {
+        filtered.waypoints = filtered.waypoints.map((wp: any) => ({
+          ...wp,
+          latitude: null,
+          longitude: null
+        }));
+      }
+    }
+    
+    // Filter detailed trip information
+    if (!canViewPrivateData(trip.detailsPrivacy, trip.userId, viewerUserId, isFriend)) {
+      delete filtered.equipment;
+      delete filtered.notes;
+      filtered.description = filtered.description ? 'Private trip details' : null;
+    }
+    
+    return filtered;
+  };
+
   // Get all public trips with pagination
   app.get("/api/trips", async (req, res) => {
     try {
@@ -29,10 +76,11 @@ export function registerTripRoutes(app: Express) {
       const limit = parseInt(req.query.limit as string) || 20;
       const offset = (page - 1) * limit;
       const isPublic = req.query.public !== "false";
+      const viewerUserId = req.user?.id;
       
       const trips = await storage.getAllTrips(limit, offset, isPublic);
       
-      // Get additional data for each trip
+      // Get additional data for each trip and apply privacy filtering
       const tripsWithStats = await Promise.all(
         trips.map(async (trip) => {
           const [statistics, waypoints, catches] = await Promise.all([
@@ -41,12 +89,19 @@ export function registerTripRoutes(app: Express) {
             storage.getTripCatches(trip.id)
           ]);
           
-          return {
+          const tripWithData = {
             ...trip,
             statistics,
+            waypoints,
+            catches,
             waypointCount: waypoints.length,
             catchCount: catches.length
           };
+          
+          // TODO: Check if viewer is friend of trip owner
+          const isFriend = false; // Implement friendship check when available
+          
+          return filterTripData(tripWithData, viewerUserId, isFriend);
         })
       );
       
@@ -165,10 +220,12 @@ export function registerTripRoutes(app: Express) {
       // Check if trip is public or user owns it
       const token = req.headers.authorization?.replace('Bearer ', '') || req.cookies.auth_token;
       let canAccess = trip.isPublic;
+      let viewerUserId = null;
       
       if (token && !canAccess) {
         try {
           const decoded = verifyToken(token);
+          viewerUserId = decoded.userId;
           canAccess = decoded.userId === trip.userId;
         } catch (error) {
           // Token invalid, but trip might still be public
@@ -179,17 +236,30 @@ export function registerTripRoutes(app: Express) {
         return res.status(403).json({ error: "Access denied" });
       }
       
-      // Increment view count if public trip
-      if (trip.isPublic) {
+      // Increment view count if public trip and not the owner viewing
+      if (trip.isPublic && viewerUserId !== trip.userId) {
         await storage.updateTrip(tripId, { viewCount: (trip.viewCount || 0) + 1 });
       }
       
-      res.json({
-        trip,
+      const tripWithData = {
+        ...trip,
         waypoints,
         catches,
         statistics,
         comments
+      };
+      
+      // TODO: Check if viewer is friend of trip owner
+      const isFriend = false; // Implement friendship check when available
+      
+      const filteredTrip = filterTripData(tripWithData, viewerUserId, isFriend);
+      
+      res.json({
+        trip: filteredTrip.trip || filteredTrip,
+        waypoints: filteredTrip.waypoints || [],
+        catches: filteredTrip.catches || [],
+        statistics: filteredTrip.statistics,
+        comments: filteredTrip.comments || []
       });
     } catch (error) {
       console.error("Error fetching trip details:", error);
