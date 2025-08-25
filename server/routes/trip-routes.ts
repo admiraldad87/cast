@@ -374,7 +374,8 @@ export function registerTripRoutes(app: Express) {
       
       const catchData = insertTripCatchSchema.parse({
         ...req.body,
-        tripId
+        tripId,
+        caughtAt: new Date().toISOString()
       });
       
       const tripCatch = await storage.createTripCatch(catchData);

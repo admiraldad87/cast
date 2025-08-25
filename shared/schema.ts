@@ -1959,7 +1959,8 @@ export const insertTripCatchSchema = createInsertSchema(tripCatches, {
   lengthInches: z.number().min(0).optional(),
   weightPounds: z.number().min(0).optional(),
   released: z.boolean().default(true),
-}).omit({ id: true, caughtAt: true });
+  caughtAt: z.string().transform((val) => new Date(val)),
+}).omit({ id: true });
 
 export const insertTripCommentSchema = createInsertSchema(tripComments, {
   content: z.string().min(1, "Comment cannot be empty"),

@@ -632,10 +632,22 @@ export default function TripDetailPage() {
             <TabsContent value="catches" className="mt-6">
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Fish className="w-5 h-5" />
-                    Catches ({catches.length})
-                  </CardTitle>
+                  <div className="flex justify-between items-center">
+                    <CardTitle className="flex items-center gap-2">
+                      <Fish className="w-5 h-5" />
+                      Catches ({catches.length})
+                    </CardTitle>
+                    {isOwner && (
+                      <Button 
+                        size="sm" 
+                        onClick={() => {/* TODO: Add catch modal */}}
+                        className="flex items-center gap-2"
+                      >
+                        <Plus className="w-4 h-4" />
+                        Add Catch
+                      </Button>
+                    )}
+                  </div>
                 </CardHeader>
                 <CardContent>
                   {catches.length > 0 ? (
