@@ -349,7 +349,7 @@ export default function TripDetailPage() {
   if (!tripData) return null;
 
   const { trip, waypoints, catches, statistics, comments } = tripData;
-  const isOwner = user?.id === trip.userId;
+  const isOwner = user?.id === trip.userId || user?.id === String(trip.userId);
 
   return (
     <div className="container mx-auto px-4 py-8">

@@ -112,7 +112,7 @@ export function registerTripRoutes(app: Express) {
       const limit = parseInt(req.query.limit as string) || 10;
       const offset = (page - 1) * limit;
       
-      const trips = await storage.getTripsByUser(req.user.userId, limit, offset);
+      const trips = await storage.getTripsByUser(req.user.id, limit, offset);
       
       const tripsWithStats = await Promise.all(
         trips.map(async (trip) => {

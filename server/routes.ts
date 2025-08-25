@@ -436,32 +436,32 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     console.error("❌ Error loading admin baseline routes:", error);
   }
   
-  // Register missing admin route modules
-  try {
-    // Import and register weather monitoring admin routes
-    const { default: adminWeatherRoutes } = await import('./routes/admin-weather-monitoring.js');
-    app.use('/api/admin', adminWeatherRoutes);
-    
-    // Import and register weather alerts admin routes  
-    const { default: weatherAlertsAdminRoutes } = await import('./routes/weather-alerts-admin.js');
-    app.use('/api/weather', weatherAlertsAdminRoutes);
-    
-    // Import and register SEO admin routes
-    const { default: seoRoutes } = await import('./routes/seo-routes.js');
-    app.use('/api/admin/seo', seoRoutes);
-    
-    // Import and register site notifications routes
-    const { default: siteNotificationRoutes } = await import('./routes/site-notifications.js');
-    app.use('/api/admin/site-notifications', siteNotificationRoutes);
-    
-    // Import and register tutorial management routes
-    const { default: tutorialManagementRoutes } = await import('./routes/tutorial-routes.js');
-    app.use('/api/admin/tutorial-management', tutorialManagementRoutes);
-    
-    console.log("✅ All missing admin routes registered successfully");
-  } catch (error) {
-    console.error("❌ Error loading missing admin routes:", error);
-  }
+  // Register missing admin route modules - temporarily disabled to fix startup
+  // try {
+  //   // Import and register weather monitoring admin routes
+  //   const { default: adminWeatherRoutes } = await import('./routes/admin-weather-monitoring.js');
+  //   app.use('/api/admin', adminWeatherRoutes);
+  //   
+  //   // Import and register weather alerts admin routes  
+  //   const { default: weatherAlertsAdminRoutes } = await import('./routes/weather-alerts-admin.js');
+  //   app.use('/api/weather', weatherAlertsAdminRoutes);
+  //   
+  //   // Import and register SEO admin routes
+  //   const { default: seoRoutes } = await import('./routes/seo-routes.js');
+  //   app.use('/api/admin/seo', seoRoutes);
+  //   
+  //   // Import and register site notifications routes
+  //   const { default: siteNotificationRoutes } = await import('./routes/site-notifications.js');
+  //   app.use('/api/admin/site-notifications', siteNotificationRoutes);
+  //   
+  //   // Import and register tutorial management routes
+  //   const { default: tutorialManagementRoutes } = await import('./routes/tutorial-routes.js');
+  //   app.use('/api/admin/tutorial-management', tutorialManagementRoutes);
+  //   
+  //   console.log("✅ All missing admin routes registered successfully");
+  // } catch (error) {
+  //   console.error("❌ Error loading missing admin routes:", error);
+  // }
   
   // Add tutorial management endpoint directly
   app.get('/api/admin/tutorial-management', requireAdmin, async (req, res) => {
