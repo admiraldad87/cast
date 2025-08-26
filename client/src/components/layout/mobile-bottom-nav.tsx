@@ -11,6 +11,8 @@ import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import { BassCoinsDisplay } from "@/components/ui/bass-coins-display";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import MobileMenu from "./mobile-menu";
 
 interface Notification {
   id: number;
@@ -161,6 +163,22 @@ export function MobileBottomNav() {
                       )}
                     </motion.div>
                   </Link>
+                  
+                  {/* More Menu */}
+                  <Sheet>
+                    <SheetTrigger asChild>
+                      <motion.div
+                        whileTap={{ scale: 0.95 }}
+                        className="flex flex-col items-center justify-center p-3 rounded-lg bg-accent/40 hover:bg-accent/70 text-foreground transition-all duration-200"
+                      >
+                        <Menu className="h-4 w-4 mb-0.5" />
+                        <span className="text-xs font-medium">More</span>
+                      </motion.div>
+                    </SheetTrigger>
+                    <SheetContent side="right" className="w-full max-w-sm p-0">
+                      <MobileMenu />
+                    </SheetContent>
+                  </Sheet>
                 </>
               ) : (
                 <>
