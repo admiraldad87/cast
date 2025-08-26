@@ -439,12 +439,27 @@ export function registerTripRoutes(app: Express) {
     }
   });
 
-  app.post("/api/trips/:tripId/catches", verifyToken, requireAuth, async (req: any, res) => {
+  app.post("/api/trips/:id/catches", verifyToken, requireAuth, async (req: any, res) => {
     try {
-      const tripId = parseInt(req.params.tripId);
+      const tripId = parseInt(req.params.id);
+      
+      // Debug authentication
+      console.log('Catch creation debug:', {
+        tripId,
+        hasUser: !!req.user,
+        userDetails: req.user ? { id: req.user.id, username: req.user.username } : null,
+        isAuthenticated: req.isAuthenticated ? req.isAuthenticated() : false
+      });
       
       // Verify trip ownership
       const trip = await storage.getTrip(tripId);
+      console.log('Trip ownership check for catch creation:', {
+        tripId,
+        trip: trip ? { id: trip.id, userId: trip.userId } : null,
+        requestUserId: req.user?.id,
+        match: trip?.userId === req.user?.id
+      });
+      
       if (!trip || trip.userId !== req.user.id) {
         return res.status(403).json({ error: "Access denied" });
       }

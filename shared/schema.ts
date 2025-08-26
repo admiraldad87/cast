@@ -1965,9 +1965,9 @@ export const insertTripWaypointSchema = createInsertSchema(tripWaypoints, {
 
 export const insertTripCatchSchema = createInsertSchema(tripCatches, {
   species: z.string().min(1, "Species is required"),
-  lengthInches: z.number().min(0).optional(),
-  weightPounds: z.number().min(0).optional(),
-  released: z.boolean().default(true),
+  length: z.coerce.number().min(0).optional(),
+  weight: z.coerce.number().min(0).optional(),
+  isReleased: z.boolean().default(true),
   caughtAt: z.string().transform((val) => new Date(val)),
 }).omit({ id: true });
 

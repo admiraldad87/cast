@@ -256,8 +256,8 @@ export default function TripDetailPage() {
       const speciesLabel = FISH_SPECIES.find(s => s.value === data.species)?.label || data.species;
       const payload = {
         species: speciesLabel,
-        weight: data.weight, // Keep as weight
-        length: data.length, // Keep as length
+        weight: data.weight ? parseFloat(data.weight) : undefined,
+        length: data.length ? parseFloat(data.length) : undefined,
         description: data.description,
         lureUsed: data.lureUsed,
         baitUsed: data.baitUsed,
