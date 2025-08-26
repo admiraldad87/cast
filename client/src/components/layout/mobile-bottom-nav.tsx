@@ -6,8 +6,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/hooks/use-user";
 import { useEffect, useState } from "react";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import MobileMenu from "./mobile-menu";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
@@ -49,7 +47,7 @@ export function MobileBottomNav() {
     { id: 'creeks', label: 'Creeks', icon: Map, href: '/creeks' },
     { id: 'lures', label: 'Lures', icon: Fish, href: '/lures' },
     { id: 'casts', label: 'Casts', icon: Cast, href: '/casts' },
-    { id: 'more', label: 'More', icon: Menu, href: '/menu' },
+    { id: 'trips', label: 'Trips', icon: Compass, href: '/trips' },
   ];
   
   // Define the expanded action menu items (quick actions when + button is clicked)
@@ -200,27 +198,6 @@ export function MobileBottomNav() {
           {/* True 4-column layout with adjusted spacing for 2nd and 3rd items */}
           <div className="grid grid-cols-4 h-full">
             {mainNavItems.map((item, index) => {
-              // For the More menu item (last item), render with Sheet trigger
-              if (index === mainNavItems.length - 1) {
-                return (
-                  <Sheet key={item.id}>
-                    <SheetTrigger asChild>
-                      <motion.div
-                        whileTap={{ scale: 0.9 }}
-                        className="flex flex-col items-center justify-center h-full text-muted-foreground"
-                      >
-                        <div className="p-1.5 rounded-full mb-0.5">
-                          <item.icon className="h-4 w-4" />
-                        </div>
-                        <span className="text-[9px] font-medium">{item.label}</span>
-                      </motion.div>
-                    </SheetTrigger>
-                    <SheetContent side="right" className="w-full max-w-sm p-0">
-                      <MobileMenu />
-                    </SheetContent>
-                  </Sheet>
-                );
-              }
               
               // Adjust position for 2nd icon (index 1) - shift left by 15px
               if (index === 1) {
