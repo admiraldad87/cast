@@ -13,6 +13,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Separator } from '@/components/ui/separator';
@@ -131,6 +132,27 @@ interface TripDetails {
   comments: TripComment[];
 }
 
+const FISH_SPECIES = [
+  { value: 'largemouth-bass', label: 'Largemouth Bass' },
+  { value: 'smallmouth-bass', label: 'Smallmouth Bass' },
+  { value: 'spotted-bass', label: 'Spotted Bass' },
+  { value: 'striped-bass', label: 'Striped Bass' },
+  { value: 'white-bass', label: 'White Bass' },
+  { value: 'northern-pike', label: 'Northern Pike' },
+  { value: 'muskie', label: 'Muskie' },
+  { value: 'walleye', label: 'Walleye' },
+  { value: 'crappie', label: 'Crappie' },
+  { value: 'bluegill', label: 'Bluegill' },
+  { value: 'catfish', label: 'Catfish' },
+  { value: 'trout', label: 'Trout' },
+];
+
+// Species that typically use lures (bass species)
+const LURE_SPECIES = ['largemouth-bass', 'smallmouth-bass', 'spotted-bass', 'striped-bass', 'white-bass', 'northern-pike', 'muskie'];
+
+// Species that typically use bait (catfish)
+const BAIT_SPECIES = ['catfish'];
+
 const catchFormSchema = z.object({
   species: z.string().min(1, "Species is required"),
   weight: z.string().optional().transform(val => val && val.trim() !== '' ? parseFloat(val) : undefined),
@@ -182,6 +204,9 @@ export default function TripDetailPage() {
     },
   });
 
+  // Watch species selection to show/hide conditional fields
+  const watchedSpecies = catchForm.watch('species');
+
   // Photo upload handler
   const handlePhotoUpload = async (files: FileList) => {
     const uploadPromises = Array.from(files).map(async (file) => {
@@ -227,9 +252,10 @@ export default function TripDetailPage() {
     mutationFn: async (data: z.infer<typeof catchFormSchema>) => {
       const token = localStorage.getItem('auth_token');
       
-      // Transform frontend field names to backend field names
+      // Transform frontend field names to backend field names and convert species slug to label
+      const speciesLabel = FISH_SPECIES.find(s => s.value === data.species)?.label || data.species;
       const payload = {
-        species: data.species,
+        species: speciesLabel,
         weight: data.weight, // Keep as weight
         length: data.length, // Keep as length
         description: data.description,
@@ -795,9 +821,20 @@ export default function TripDetailPage() {
                                 render={({ field }) => (
                                   <FormItem>
                                     <FormLabel>Species *</FormLabel>
-                                    <FormControl>
-                                      <Input placeholder="e.g., Largemouth Bass" {...field} />
-                                    </FormControl>
+                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                      <FormControl>
+                                        <SelectTrigger>
+                                          <SelectValue placeholder="Select species" />
+                                        </SelectTrigger>
+                                      </FormControl>
+                                      <SelectContent>
+                                        {FISH_SPECIES.map((species) => (
+                                          <SelectItem key={species.value} value={species.value}>
+                                            {species.label}
+                                          </SelectItem>
+                                        ))}
+                                      </SelectContent>
+                                    </Select>
                                     <FormMessage />
                                   </FormItem>
                                 )}
@@ -830,34 +867,71 @@ export default function TripDetailPage() {
                                   )}
                                 />
                               </div>
-                              <div className="grid grid-cols-2 gap-4">
-                                <FormField
-                                  control={catchForm.control}
-                                  name="lureUsed"
-                                  render={({ field }) => (
-                                    <FormItem>
-                                      <FormLabel>Lure Used</FormLabel>
-                                      <FormControl>
-                                        <Input placeholder="Crankbait" {...field} />
-                                      </FormControl>
-                                      <FormMessage />
-                                    </FormItem>
+                              {/* Conditional Lure/Bait Fields Based on Species */}
+                              {watchedSpecies && (
+                                <div className="grid grid-cols-1 gap-4">
+                                  {LURE_SPECIES.includes(watchedSpecies) && (
+                                    <FormField
+                                      control={catchForm.control}
+                                      name="lureUsed"
+                                      render={({ field }) => (
+                                        <FormItem>
+                                          <FormLabel>Lure Used</FormLabel>
+                                          <FormControl>
+                                            <Input placeholder="e.g., Crankbait, Spinnerbait, Jig" {...field} />
+                                          </FormControl>
+                                          <FormMessage />
+                                        </FormItem>
+                                      )}
+                                    />
                                   )}
-                                />
-                                <FormField
-                                  control={catchForm.control}
-                                  name="baitUsed"
-                                  render={({ field }) => (
-                                    <FormItem>
-                                      <FormLabel>Bait Used</FormLabel>
-                                      <FormControl>
-                                        <Input placeholder="Worms" {...field} />
-                                      </FormControl>
-                                      <FormMessage />
-                                    </FormItem>
+                                  {BAIT_SPECIES.includes(watchedSpecies) && (
+                                    <FormField
+                                      control={catchForm.control}
+                                      name="baitUsed"
+                                      render={({ field }) => (
+                                        <FormItem>
+                                          <FormLabel>Bait Used</FormLabel>
+                                          <FormControl>
+                                            <Input placeholder="e.g., Worms, Stink Bait, Cut Bait" {...field} />
+                                          </FormControl>
+                                          <FormMessage />
+                                        </FormItem>
+                                      )}
+                                    />
                                   )}
-                                />
-                              </div>
+                                  {!LURE_SPECIES.includes(watchedSpecies) && !BAIT_SPECIES.includes(watchedSpecies) && (
+                                    <div className="grid grid-cols-2 gap-4">
+                                      <FormField
+                                        control={catchForm.control}
+                                        name="lureUsed"
+                                        render={({ field }) => (
+                                          <FormItem>
+                                            <FormLabel>Lure Used (optional)</FormLabel>
+                                            <FormControl>
+                                              <Input placeholder="If using lures" {...field} />
+                                            </FormControl>
+                                            <FormMessage />
+                                          </FormItem>
+                                        )}
+                                      />
+                                      <FormField
+                                        control={catchForm.control}
+                                        name="baitUsed"
+                                        render={({ field }) => (
+                                          <FormItem>
+                                            <FormLabel>Bait Used (optional)</FormLabel>
+                                            <FormControl>
+                                              <Input placeholder="If using bait" {...field} />
+                                            </FormControl>
+                                            <FormMessage />
+                                          </FormItem>
+                                        )}
+                                      />
+                                    </div>
+                                  )}
+                                </div>
+                              )}
                               <FormField
                                 control={catchForm.control}
                                 name="description"

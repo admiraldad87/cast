@@ -226,7 +226,7 @@ export function registerTripRoutes(app: Express) {
       
       if (token && !canAccess) {
         try {
-          const decoded = verifyToken(token);
+          const decoded = verifyToken(token, process.env.JWT_SECRET!, process.env.JWT_REFRESH_SECRET!);
           viewerUserId = decoded.userId;
           canAccess = decoded.userId === trip.userId;
         } catch (error) {
@@ -240,7 +240,12 @@ export function registerTripRoutes(app: Express) {
       
       // Increment view count if public trip and not the owner viewing
       if (trip.isPublic && viewerUserId !== trip.userId) {
-        await storage.updateTrip(tripId, { viewCount: (trip.viewCount || 0) + 1 });
+        // Update view count separately if the field exists
+        try {
+          await storage.incrementTripViewCount(tripId);
+        } catch (error) {
+          console.log('Note: View count increment not available yet');
+        }
       }
       
       const tripWithData = {
