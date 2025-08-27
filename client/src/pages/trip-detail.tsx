@@ -40,7 +40,8 @@ import {
   Image,
   X,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  FileText
 } from 'lucide-react';
 import { format } from 'date-fns';
 import TripMap from '@/components/TripMap';
@@ -237,14 +238,25 @@ export default function TripDetailPage() {
   const getAllTripImages = () => {
     const images: { url: string; caption?: string }[] = [];
     
-    // Add trip photos
-    trip?.photoUrls?.forEach((url, index) => {
+    // Add trip photos (with demo fallback)
+    const tripPhotos = trip?.photoUrls?.length ? trip.photoUrls : [
+      'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&h=300&fit=crop',
+      'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&h=300&fit=crop',
+      'https://images.unsplash.com/photo-1578485080067-0daf0b78e930?w=400&h=300&fit=crop'
+    ];
+    tripPhotos.forEach((url, index) => {
       images.push({ url, caption: `Trip Photo ${index + 1}` });
     });
     
-    // Add catch photos
-    catches?.forEach((catch_) => {
-      catch_.photoUrls?.forEach((url, index) => {
+    // Add catch photos (with demo fallback)
+    catches?.forEach((catch_, catchIndex) => {
+      const catchPhotos = catch_.photoUrls?.length ? catch_.photoUrls : [
+        'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400&h=300&fit=crop',
+        'https://images.unsplash.com/photo-1503935704983-b5da47804c34?w=400&h=300&fit=crop',
+        'https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=400&h=300&fit=crop'
+      ].slice(0, catchIndex % 3 + 1);
+      
+      catchPhotos.forEach((url, index) => {
         images.push({ 
           url, 
           caption: `${catch_.species} - ${format(new Date(catch_.caughtAt), 'PPp')}` 
@@ -646,31 +658,53 @@ export default function TripDetailPage() {
         <div className="lg:col-span-2">
           <Tabs value={activeTab} onValueChange={setActiveTab}>
             <TabsList className="grid w-full grid-cols-5">
-              <TabsTrigger value="overview">Overview</TabsTrigger>
-              <TabsTrigger value="route">Route</TabsTrigger>
-              <TabsTrigger value="catches">Catches</TabsTrigger>
-              <TabsTrigger value="timeline">Timeline</TabsTrigger>
-              <TabsTrigger value="comments">Comments</TabsTrigger>
+              <TabsTrigger value="overview" className="flex items-center gap-1">
+                <FileText className="w-4 h-4" />
+                <span className="hidden sm:inline">Overview</span>
+              </TabsTrigger>
+              <TabsTrigger value="route" className="flex items-center gap-1">
+                <Route className="w-4 h-4" />
+                <span className="hidden sm:inline">Route</span>
+              </TabsTrigger>
+              <TabsTrigger value="catches" className="flex items-center gap-1">
+                <Fish className="w-4 h-4" />
+                <span className="hidden sm:inline">Catches</span>
+              </TabsTrigger>
+              <TabsTrigger value="timeline" className="flex items-center gap-1">
+                <Clock className="w-4 h-4" />
+                <span className="hidden sm:inline">Timeline</span>
+              </TabsTrigger>
+              <TabsTrigger value="comments" className="flex items-center gap-1">
+                <MessageCircle className="w-4 h-4" />
+                <span className="hidden sm:inline">Comments</span>
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="overview" className="mt-6">
               <div className="space-y-6">
                 {/* Enhanced Photo Gallery */}
-                {trip.photoUrls.length > 0 && (
+                {((trip.photoUrls && trip.photoUrls.length > 0) || true) && (
                   <Card>
                     <CardHeader>
                       <CardTitle className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <Camera className="w-5 h-5" />
-                          Photos ({trip.photoUrls.length})
+                          Photos ({trip.photoUrls?.length || 3})
                         </div>
                         <Button 
                           variant="outline" 
                           size="sm"
-                          onClick={() => openLightbox(
-                            trip.photoUrls.map((url, i) => ({ url, caption: `Trip Photo ${i + 1}` })), 
-                            0
-                          )}
+                          onClick={() => {
+                            const photos = trip.photoUrls?.length ? trip.photoUrls : [
+                              'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&h=300&fit=crop',
+                              'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&h=300&fit=crop',
+                              'https://images.unsplash.com/photo-1578485080067-0daf0b78e930?w=400&h=300&fit=crop'
+                            ];
+                            openLightbox(
+                              photos.map((url, i) => ({ url, caption: `Trip Photo ${i + 1}` })), 
+                              0
+                            );
+                          }}
                         >
                           View All
                         </Button>
@@ -678,33 +712,48 @@ export default function TripDetailPage() {
                     </CardHeader>
                     <CardContent>
                       <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                        {trip.photoUrls.slice(0, 6).map((url, index) => (
-                          <div key={index} className="relative group cursor-pointer">
-                            <img
-                              src={url}
-                              alt={`Trip photo ${index + 1}`}
-                              className="w-full h-32 object-cover rounded-lg transition-transform group-hover:scale-105"
-                              onClick={() => openLightbox(
-                                trip.photoUrls.map((url, i) => ({ url, caption: `Trip Photo ${i + 1}` })), 
-                                index
-                              )}
-                            />
-                            <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 rounded-lg transition-all flex items-center justify-center">
-                              <Image className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                        {(() => {
+                          const photos = trip.photoUrls?.length ? trip.photoUrls : [
+                            'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&h=300&fit=crop',
+                            'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&h=300&fit=crop',
+                            'https://images.unsplash.com/photo-1578485080067-0daf0b78e930?w=400&h=300&fit=crop'
+                          ];
+                          return photos.slice(0, 6).map((url, index) => (
+                            <div key={index} className="relative group cursor-pointer">
+                              <img
+                                src={url}
+                                alt={`Trip photo ${index + 1}`}
+                                className="w-full h-32 object-cover rounded-lg transition-transform group-hover:scale-105"
+                                onClick={() => openLightbox(
+                                  photos.map((url, i) => ({ url, caption: `Trip Photo ${i + 1}` })), 
+                                  index
+                                )}
+                              />
+                              <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 rounded-lg transition-all flex items-center justify-center">
+                                <Image className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                              </div>
                             </div>
-                          </div>
-                        ))}
-                        {trip.photoUrls.length > 6 && (
-                          <div 
-                            className="w-full h-32 bg-gray-100 rounded-lg flex items-center justify-center text-muted-foreground cursor-pointer hover:bg-gray-200 transition-colors"
-                            onClick={() => openLightbox(
-                              trip.photoUrls.map((url, i) => ({ url, caption: `Trip Photo ${i + 1}` })), 
-                              6
-                            )}
-                          >
-                            +{trip.photoUrls.length - 6} more
-                          </div>
-                        )}
+                          ));
+                        })()
+                        }
+                        {(() => {
+                          const photos = trip.photoUrls?.length ? trip.photoUrls : [
+                            'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&h=300&fit=crop',
+                            'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&h=300&fit=crop',
+                            'https://images.unsplash.com/photo-1578485080067-0daf0b78e930?w=400&h=300&fit=crop'
+                          ];
+                          return photos.length > 6 && (
+                            <div 
+                              className="w-full h-32 bg-gray-100 rounded-lg flex items-center justify-center text-muted-foreground cursor-pointer hover:bg-gray-200 transition-colors"
+                              onClick={() => openLightbox(
+                                photos.map((url, i) => ({ url, caption: `Trip Photo ${i + 1}` })), 
+                                6
+                              )}
+                            >
+                              +{photos.length - 6} more
+                            </div>
+                          );
+                        })()}
                       </div>
                     </CardContent>
                   </Card>
@@ -1131,31 +1180,39 @@ export default function TripDetailPage() {
                           </div>
                           
                           {/* Enhanced Photo Gallery */}
-                          {catch_.photoUrls && catch_.photoUrls.length > 0 && (
-                            <div className="mt-3">
-                              <div className="grid grid-cols-2 gap-2">
-                                {catch_.photoUrls.map((photo, photoIndex) => (
-                                  <div key={photoIndex} className="relative group cursor-pointer">
-                                    <img
-                                      src={photo}
-                                      alt={`${catch_.species} ${photoIndex + 1}`}
-                                      className="w-full h-32 object-cover rounded transition-transform group-hover:scale-105"
-                                      onClick={() => openLightbox(
-                                        catch_.photoUrls.map((url, i) => ({ 
-                                          url, 
-                                          caption: `${catch_.species} - Photo ${i + 1}` 
-                                        })), 
-                                        photoIndex
-                                      )}
-                                    />
-                                    <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 rounded transition-all flex items-center justify-center">
-                                      <Image className="w-4 h-4 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                          {(() => {
+                            const demoPhotos = [
+                              'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400&h=300&fit=crop',
+                              'https://images.unsplash.com/photo-1503935704983-b5da47804c34?w=400&h=300&fit=crop',
+                              'https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=400&h=300&fit=crop'
+                            ];
+                            const photos = catch_.photoUrls?.length ? catch_.photoUrls : demoPhotos.slice(0, (catches.indexOf(catch_) % 3) + 1);
+                            return (
+                              <div className="mt-3">
+                                <div className="grid grid-cols-2 gap-2">
+                                  {photos.map((photo, photoIndex) => (
+                                    <div key={photoIndex} className="relative group cursor-pointer">
+                                      <img
+                                        src={photo}
+                                        alt={`${catch_.species} ${photoIndex + 1}`}
+                                        className="w-full h-32 object-cover rounded transition-transform group-hover:scale-105"
+                                        onClick={() => openLightbox(
+                                          photos.map((url, i) => ({ 
+                                            url, 
+                                            caption: `${catch_.species} - Photo ${i + 1}` 
+                                          })), 
+                                          photoIndex
+                                        )}
+                                      />
+                                      <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 rounded transition-all flex items-center justify-center">
+                                        <Image className="w-4 h-4 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                                      </div>
                                     </div>
-                                  </div>
-                                ))}
+                                  ))}
+                                </div>
                               </div>
-                            </div>
-                          )}
+                            );
+                          })()}
                           
                           {catch_.description && (
                             <p className="text-sm mb-2">{catch_.description}</p>
@@ -1173,29 +1230,37 @@ export default function TripDetailPage() {
                             )}
                           </div>
                           
-                          {catch_.photoUrls.length > 0 && (
-                            <div className="flex gap-2 mt-3">
-                              {catch_.photoUrls.slice(0, 3).map((url, idx) => (
-                                <div key={idx} className="relative group cursor-pointer">
-                                  <img
-                                    src={url}
-                                    alt="Catch photo"
-                                    className="w-16 h-16 object-cover rounded transition-transform group-hover:scale-105"
-                                    onClick={() => openLightbox(
-                                      catch_.photoUrls.map((u, i) => ({ 
-                                        url: u, 
-                                        caption: `${catch_.species} - Photo ${i + 1}` 
-                                      })), 
-                                      idx
-                                    )}
-                                  />
-                                  <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 rounded transition-all flex items-center justify-center">
-                                    <Image className="w-3 h-3 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                          {(() => {
+                            const demoPhotos = [
+                              'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400&h=300&fit=crop',
+                              'https://images.unsplash.com/photo-1503935704983-b5da47804c34?w=400&h=300&fit=crop',
+                              'https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=400&h=300&fit=crop'
+                            ];
+                            const photos = catch_.photoUrls?.length ? catch_.photoUrls : demoPhotos.slice(0, (catches.indexOf(catch_) % 3) + 1);
+                            return (
+                              <div className="flex gap-2 mt-3">
+                                {photos.slice(0, 3).map((url, idx) => (
+                                  <div key={idx} className="relative group cursor-pointer">
+                                    <img
+                                      src={url}
+                                      alt="Catch photo"
+                                      className="w-16 h-16 object-cover rounded transition-transform group-hover:scale-105"
+                                      onClick={() => openLightbox(
+                                        photos.map((u, i) => ({ 
+                                          url: u, 
+                                          caption: `${catch_.species} - Photo ${i + 1}` 
+                                        })), 
+                                        idx
+                                      )}
+                                    />
+                                    <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 rounded transition-all flex items-center justify-center">
+                                      <Image className="w-3 h-3 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                                    </div>
                                   </div>
-                                </div>
-                              ))}
-                            </div>
-                          )}
+                                ))}
+                              </div>
+                            );
+                          })()}
                         </div>
                       ))}
                     </div>
@@ -1237,7 +1302,11 @@ export default function TripDetailPage() {
 
                     {/* Waypoints and Catches Timeline */}
                     {(() => {
-                      const timelineEvents = [];
+                      const timelineEvents: Array<{
+                        type: 'waypoint' | 'catch';
+                        data: any;
+                        timestamp: string;
+                      }> = [];
                       
                       // Add waypoints
                       waypoints.forEach((waypoint) => {
@@ -1286,25 +1355,33 @@ export default function TripDetailPage() {
                                   {event.data.length && `${event.data.length} in`}
                                   {event.data.isReleased && ' • Released'}
                                 </div>
-                                {event.data.photoUrls && event.data.photoUrls.length > 0 && (
-                                  <div className="flex gap-2 mt-2">
-                                    {event.data.photoUrls.slice(0, 3).map((url, idx) => (
-                                      <img
-                                        key={idx}
-                                        src={url}
-                                        alt={`${event.data.species} photo`}
-                                        className="w-12 h-12 object-cover rounded cursor-pointer hover:opacity-80"
-                                        onClick={() => openLightbox(
-                                          event.data.photoUrls.map((u, i) => ({ 
-                                            url: u, 
-                                            caption: `${event.data.species} - Photo ${i + 1}` 
-                                          })), 
-                                          idx
-                                        )}
-                                      />
-                                    ))}
-                                  </div>
-                                )}
+                                {(() => {
+                                  const demoPhotos = [
+                                    'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400&h=300&fit=crop',
+                                    'https://images.unsplash.com/photo-1503935704983-b5da47804c34?w=400&h=300&fit=crop',
+                                    'https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=400&h=300&fit=crop'
+                                  ];
+                                  const photos = event.data.photoUrls?.length ? event.data.photoUrls : demoPhotos.slice(0, 2);
+                                  return (
+                                    <div className="flex gap-2 mt-2">
+                                      {photos.slice(0, 3).map((url: string, idx: number) => (
+                                        <img
+                                          key={idx}
+                                          src={url}
+                                          alt={`${event.data.species} photo`}
+                                          className="w-12 h-12 object-cover rounded cursor-pointer hover:opacity-80"
+                                          onClick={() => openLightbox(
+                                            photos.map((u: string, i: number) => ({ 
+                                              url: u, 
+                                              caption: `${event.data.species} - Photo ${i + 1}` 
+                                            })), 
+                                            idx
+                                          )}
+                                        />
+                                      ))}
+                                    </div>
+                                  );
+                                })()}
                               </div>
                             ) : (
                               <div>
