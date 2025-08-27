@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -18,39 +18,6 @@ interface Achievement {
   isEarned: boolean;
   progress: number;
   earnedAt?: string;
-}
-
-interface Milestone {
-  id: number;
-  name: string;
-  description: string;
-  iconUrl: string;
-  category: string;
-  type: string;
-  targetValue: number;
-  metric: string;
-  bassCoinsReward: number;
-  isRepeatable: boolean;
-  createdAt: Date;
-  userProgress: {
-    id: number;
-    currentValue: number;
-    isCompleted: boolean;
-    completedAt: Date | null;
-    timesCompleted: number;
-  } | null;
-}
-
-interface LeaderboardEntry {
-  user: {
-    id: number;
-    username: string;
-    avatarUrl: string;
-  };
-  totalAchievements: number;
-  completedAchievements: number;
-  totalBassCoins: number;
-  lastAchievement: Date;
 }
 
 const categoryIcons = {
@@ -75,15 +42,14 @@ const tierIcons = {
   platinum: Star
 };
 
-export default function Achievements() {
+export default function AchievementsPage() {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
-  
-  // Get current user from token
+
   const getCurrentUser = () => {
+    const token = localStorage.getItem('auth_token');
+    if (!token) return null;
+    
     try {
-      const token = localStorage.getItem('token');
-      if (!token) return null;
-      
       const payload = JSON.parse(atob(token.split('.')[1]));
       return { userId: payload.userId };
     } catch {
@@ -99,308 +65,195 @@ export default function Achievements() {
     retry: false
   });
 
-  const achievements: Achievement[] = achievementsData?.achievements || [];
+  const achievements: Achievement[] = achievementsData || [];
 
-  const getRarityColor = (rarity: string) => {
-    switch (rarity) {
-      case "common": return "bg-gray-100 text-gray-800";
-      case "uncommon": return "bg-green-100 text-green-800";
-      case "rare": return "bg-blue-100 text-blue-800";
-      case "epic": return "bg-purple-100 text-purple-800";
-      case "legendary": return "bg-yellow-100 text-yellow-800";
-      default: return "bg-gray-100 text-gray-800";
-    }
-  };
-
-  const getCategoryColor = (category: string) => {
-    switch (category) {
-      case "fishing": return "bg-blue-100 text-blue-800";
-      case "community": return "bg-green-100 text-green-800";
-      case "exploration": return "bg-purple-100 text-purple-800";
-      case "knowledge": return "bg-orange-100 text-orange-800";
-      default: return "bg-gray-100 text-gray-800";
-    }
-  };
-
-  const getProgressPercentage = (current: number, target: number) => {
-    return Math.min((current / target) * 100, 100);
-  };
-
-  const filteredAchievements = achievements?.filter(achievement => {
+  const filteredAchievements = achievements.filter(achievement => {
     if (selectedCategory === "all") return true;
-    if (selectedCategory === "completed") return achievement.userProgress?.isCompleted;
-    if (selectedCategory === "in-progress") return achievement.userProgress && !achievement.userProgress.isCompleted;
-    return achievement.category.name.toLowerCase() === selectedCategory;
+    if (selectedCategory === "earned") return achievement.isEarned;
+    if (selectedCategory === "progress") return !achievement.isEarned && achievement.progress > 0;
+    return achievement.category === selectedCategory;
   });
 
+  const stats = {
+    total: achievements.length,
+    earned: achievements.filter(a => a.isEarned).length,
+    inProgress: achievements.filter(a => !a.isEarned && a.progress > 0).length,
+    totalCoins: achievements.filter(a => a.isEarned).reduce((sum, a) => sum + a.rewardAmount, 0)
+  };
+
+  if (!currentUser) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <Card className="max-w-md mx-auto">
+          <CardHeader>
+            <CardTitle>Login Required</CardTitle>
+            <CardDescription>
+              Please log in to view your achievements.
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      </div>
+    );
+  }
+
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="space-y-8">
-        {/* Header */}
-        <div>
-          <h1 className="text-3xl font-bold">Achievements & Milestones</h1>
-          <p className="text-muted-foreground mt-2">
-            Track your fishing progress and earn rewards for your accomplishments
-          </p>
-        </div>
+    <div className="container mx-auto px-4 py-8 space-y-6">
+      <div className="text-center">
+        <h1 className="text-3xl font-bold mb-2">Achievements</h1>
+        <p className="text-muted-foreground">
+          Track your progress and unlock rewards on your fishing journey
+        </p>
+      </div>
 
-        <Tabs defaultValue="achievements" className="space-y-6">
-          <TabsList>
-            <TabsTrigger value="achievements">Achievements</TabsTrigger>
-            <TabsTrigger value="milestones">Milestones</TabsTrigger>
-            <TabsTrigger value="leaderboard">Leaderboard</TabsTrigger>
-          </TabsList>
+      {/* Stats Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-2xl font-bold">{stats.earned}</div>
+            <p className="text-sm text-muted-foreground">Earned</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-2xl font-bold">{stats.inProgress}</div>
+            <p className="text-sm text-muted-foreground">In Progress</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-2xl font-bold">{stats.total}</div>
+            <p className="text-sm text-muted-foreground">Total</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-2xl font-bold">{stats.totalCoins}</div>
+            <p className="text-sm text-muted-foreground">Bass Coins</p>
+          </CardContent>
+        </Card>
+      </div>
 
-          <TabsContent value="achievements" className="space-y-6">
-            {/* Achievement Filters */}
-            <div className="flex flex-wrap gap-2">
-              <Badge
-                variant={selectedCategory === "all" ? "default" : "outline"}
-                className="cursor-pointer"
-                onClick={() => setSelectedCategory("all")}
-              >
-                All
-              </Badge>
-              <Badge
-                variant={selectedCategory === "completed" ? "default" : "outline"}
-                className="cursor-pointer"
-                onClick={() => setSelectedCategory("completed")}
-              >
-                Completed
-              </Badge>
-              <Badge
-                variant={selectedCategory === "in-progress" ? "default" : "outline"}
-                className="cursor-pointer"
-                onClick={() => setSelectedCategory("in-progress")}
-              >
-                In Progress
-              </Badge>
-              <Badge
-                variant={selectedCategory === "fishing" ? "default" : "outline"}
-                className="cursor-pointer"
-                onClick={() => setSelectedCategory("fishing")}
-              >
-                Fishing
-              </Badge>
-              <Badge
-                variant={selectedCategory === "community" ? "default" : "outline"}
-                className="cursor-pointer"
-                onClick={() => setSelectedCategory("community")}
-              >
-                Community
-              </Badge>
-              <Badge
-                variant={selectedCategory === "exploration" ? "default" : "outline"}
-                className="cursor-pointer"
-                onClick={() => setSelectedCategory("exploration")}
-              >
-                Exploration
-              </Badge>
+      <Tabs defaultValue="all" className="space-y-4">
+        <TabsList className="flex flex-wrap gap-2 p-1 h-auto bg-muted">
+          <TabsTrigger value="all" onClick={() => setSelectedCategory("all")}>
+            All ({achievements.length})
+          </TabsTrigger>
+          <TabsTrigger value="earned" onClick={() => setSelectedCategory("earned")}>
+            Earned ({stats.earned})
+          </TabsTrigger>
+          <TabsTrigger value="progress" onClick={() => setSelectedCategory("progress")}>
+            In Progress ({stats.inProgress})
+          </TabsTrigger>
+          <TabsTrigger value="trips" onClick={() => setSelectedCategory("trips")}>
+            Trip Achievements
+          </TabsTrigger>
+          <TabsTrigger value="engagement" onClick={() => setSelectedCategory("engagement")}>
+            Engagement
+          </TabsTrigger>
+          <TabsTrigger value="community" onClick={() => setSelectedCategory("community")}>
+            Community
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="all" className="space-y-4">
+          {isLoading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[1, 2, 3, 4, 5, 6].map((i) => (
+                <Card key={i}>
+                  <CardHeader>
+                    <div className="h-6 bg-gray-200 rounded animate-pulse mb-2" />
+                    <div className="h-4 bg-gray-200 rounded animate-pulse" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="h-4 bg-gray-200 rounded animate-pulse" />
+                  </CardContent>
+                </Card>
+              ))}
             </div>
-
-            {/* Achievements Grid */}
-            {achievementsLoading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {[1, 2, 3, 4, 5, 6].map((i) => (
-                  <Card key={i}>
-                    <CardHeader>
-                      <div className="h-6 bg-gray-200 rounded animate-pulse mb-2" />
-                      <div className="h-4 bg-gray-200 rounded animate-pulse" />
-                    </CardHeader>
-                    <CardContent>
-                      <div className="h-4 bg-gray-200 rounded animate-pulse" />
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredAchievements?.map((achievement) => (
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredAchievements.map((achievement) => {
+                const CategoryIcon = categoryIcons[achievement.category];
+                const TierIcon = tierIcons[achievement.tier];
+                
+                return (
                   <Card key={achievement.id} className={`hover:shadow-lg transition-shadow ${
-                    achievement.userProgress?.isCompleted ? 'ring-2 ring-green-200' : ''
+                    achievement.isEarned ? 'ring-2 ring-green-200' : ''
                   }`}>
                     <CardHeader className="pb-3">
                       <div className="flex items-start justify-between">
                         <div className="flex items-center gap-3">
-                          {achievement.iconUrl ? (
-                            <img src={achievement.iconUrl} alt="" className="w-12 h-12" />
-                          ) : (
-                            <div className="w-12 h-12 bg-gray-200 rounded-lg flex items-center justify-center">
-                              <Trophy className="w-6 h-6 text-muted-foreground" />
-                            </div>
-                          )}
+                          <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${
+                            achievement.isEarned ? tierColors[achievement.tier] : 'bg-gray-200'
+                          }`}>
+                            {achievement.icon ? (
+                              <span className="text-2xl">{achievement.icon}</span>
+                            ) : (
+                              <TierIcon className="w-6 h-6" />
+                            )}
+                          </div>
                           <div className="flex-1">
                             <CardTitle className="text-lg">{achievement.name}</CardTitle>
-                            {achievement.userProgress?.isCompleted && (
+                            {achievement.isEarned && achievement.earnedAt && (
                               <div className="flex items-center gap-1 text-green-600 text-sm">
                                 <Trophy className="w-4 h-4" />
-                                Completed {formatDistanceToNow(new Date(achievement.userProgress.completedAt!))} ago
+                                Earned {formatDistanceToNow(new Date(achievement.earnedAt))} ago
                               </div>
                             )}
                           </div>
                         </div>
-                        {achievement.isSecret && !achievement.userProgress?.isCompleted && (
-                          <Lock className="w-4 h-4 text-muted-foreground" />
-                        )}
+                        <Badge className={tierColors[achievement.tier]}>
+                          {achievement.tier}
+                        </Badge>
                       </div>
                       <CardDescription>{achievement.description}</CardDescription>
                     </CardHeader>
                     <CardContent>
                       <div className="space-y-3">
                         <div className="flex items-center justify-between text-sm">
-                          <Badge className={getRarityColor(achievement.rarity)}>
-                            {achievement.rarity}
-                          </Badge>
-                          <Badge variant="outline" className={getCategoryColor(achievement.category.name)}>
-                            {achievement.category.name}
-                          </Badge>
-                        </div>
-                        {achievement.bassCoinsReward > 0 && (
-                          <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                            <Coins className="w-4 h-4" />
-                            {achievement.bassCoinsReward} Bass Coins
+                          <div className="flex items-center gap-1">
+                            <CategoryIcon className="w-4 h-4" />
+                            <span className="capitalize">{achievement.category}</span>
                           </div>
-                        )}
-                        {achievement.userProgress && !achievement.userProgress.isCompleted && (
-                          <div className="space-y-2">
-                            <div className="text-sm text-muted-foreground">Progress</div>
-                            <Progress value={50} className="w-full" />
-                          </div>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </TabsContent>
-
-          <TabsContent value="milestones" className="space-y-6">
-            {/* Milestones Grid */}
-            {milestonesLoading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {[1, 2, 3, 4, 5, 6].map((i) => (
-                  <Card key={i}>
-                    <CardHeader>
-                      <div className="h-6 bg-gray-200 rounded animate-pulse mb-2" />
-                      <div className="h-4 bg-gray-200 rounded animate-pulse" />
-                    </CardHeader>
-                    <CardContent>
-                      <div className="h-4 bg-gray-200 rounded animate-pulse" />
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {milestones?.map((milestone) => (
-                  <Card key={milestone.id} className={`hover:shadow-lg transition-shadow ${
-                    milestone.userProgress?.isCompleted ? 'ring-2 ring-green-200' : ''
-                  }`}>
-                    <CardHeader className="pb-3">
-                      <div className="flex items-start gap-3">
-                        {milestone.iconUrl ? (
-                          <img src={milestone.iconUrl} alt="" className="w-12 h-12" />
-                        ) : (
-                          <div className="w-12 h-12 bg-gray-200 rounded-lg flex items-center justify-center">
-                            <Target className="w-6 h-6 text-muted-foreground" />
-                          </div>
-                        )}
-                        <div className="flex-1">
-                          <CardTitle className="text-lg">{milestone.name}</CardTitle>
-                          {milestone.userProgress?.isCompleted && milestone.userProgress.timesCompleted > 0 && (
-                            <div className="flex items-center gap-1 text-green-600 text-sm">
-                              <Star className="w-4 h-4" />
-                              Completed {milestone.userProgress.timesCompleted} time{milestone.userProgress.timesCompleted > 1 ? 's' : ''}
+                          {achievement.rewardAmount > 0 && (
+                            <div className="flex items-center gap-1 text-amber-600">
+                              <span>🪙</span>
+                              {achievement.rewardAmount} Bass Coins
                             </div>
                           )}
                         </div>
-                      </div>
-                      <CardDescription>{milestone.description}</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between text-sm">
-                          <Badge className={getCategoryColor(milestone.category)}>
-                            {milestone.category}
-                          </Badge>
-                          {milestone.isRepeatable && (
-                            <Badge variant="outline">Repeatable</Badge>
-                          )}
-                        </div>
-                        {milestone.bassCoinsReward > 0 && (
-                          <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                            <Coins className="w-4 h-4" />
-                            {milestone.bassCoinsReward} Bass Coins
+                        {!achievement.isEarned && (
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between text-sm text-muted-foreground">
+                              <span>Progress</span>
+                              <span>{achievement.progress}%</span>
+                            </div>
+                            <Progress value={achievement.progress} className="w-full" />
                           </div>
                         )}
-                        <div className="space-y-2">
-                          <div className="flex justify-between text-sm">
-                            <span>Progress</span>
-                            <span>
-                              {milestone.userProgress?.currentValue || 0} / {milestone.targetValue}
-                            </span>
-                          </div>
-                          <Progress 
-                            value={getProgressPercentage(
-                              milestone.userProgress?.currentValue || 0, 
-                              milestone.targetValue
-                            )} 
-                            className="w-full" 
-                          />
-                        </div>
                       </div>
                     </CardContent>
                   </Card>
-                ))}
-              </div>
-            )}
-          </TabsContent>
+                );
+              })}
+            </div>
+          )}
 
-          <TabsContent value="leaderboard" className="space-y-6">
+          {!isLoading && filteredAchievements.length === 0 && (
             <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Users className="w-5 h-5" />
-                  Achievement Leaderboard
-                </CardTitle>
+              <CardContent className="py-12 text-center">
+                <Trophy className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                <CardTitle className="mb-2">No achievements found</CardTitle>
                 <CardDescription>
-                  Top anglers by completed achievements and Bass Coins earned
+                  {selectedCategory === "all" 
+                    ? "Start your fishing journey to unlock achievements!"
+                    : `No achievements found in the ${selectedCategory} category.`}
                 </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {leaderboard?.map((entry, index) => (
-                    <div key={entry.user.id} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div className="flex items-center gap-4">
-                        <div className="text-lg font-bold text-muted-foreground">
-                          #{index + 1}
-                        </div>
-                        <Avatar>
-                          <AvatarImage src={entry.user.avatarUrl} />
-                          <AvatarFallback>{entry.user.username[0]}</AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <div className="font-semibold">{entry.user.username}</div>
-                          <div className="text-sm text-muted-foreground">
-                            Last achievement: {formatDistanceToNow(new Date(entry.lastAchievement))} ago
-                          </div>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="font-semibold">{entry.completedAchievements} achievements</div>
-                        <div className="text-sm text-muted-foreground">
-                          {entry.totalBassCoins} Bass Coins earned
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
               </CardContent>
             </Card>
-          </TabsContent>
-        </Tabs>
-      </div>
+          )}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
