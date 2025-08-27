@@ -673,35 +673,45 @@ export default function TripDetailPage() {
   const isOwner = user?.id === trip.userId || user?.id === String(trip.userId);
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      {/* Header */}
-      <div className="mb-8">
-        <div className="flex justify-between items-start mb-4">
-          <div className="flex-1">
-            <h1 className="text-3xl font-bold mb-2">{trip.title}</h1>
-            <div className="flex items-center gap-2 mb-3">
-              <Badge className={statusColors[trip.status]}>
-                {trip.status}
-              </Badge>
-              {trip.difficulty && (
-                <Badge className={difficultyColors[trip.difficulty]}>
-                  {trip.difficulty}
-                </Badge>
-              )}
-            </div>
-            <div className="flex items-center gap-4 text-sm text-muted-foreground">
-              <div className="flex items-center gap-1">
-                <Calendar className="w-4 h-4" />
-                <span>{format(new Date(trip.startDateTime), 'PPP p')}</span>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+      <div className="max-w-7xl mx-auto px-4 py-6 space-y-8">
+        {/* Hero Header */}
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white">
+          <div className="absolute inset-0 bg-black/20"></div>
+          <div className="relative p-8">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+              <div className="space-y-4">
+                <div className="flex items-center gap-3 flex-wrap">
+                  <h1 className="text-4xl lg:text-5xl font-bold tracking-tight">{trip.title}</h1>
+                  <Badge 
+                    className="bg-white/20 text-white border-white/30 text-sm font-medium"
+                  >
+                    {trip.status.charAt(0).toUpperCase() + trip.status.slice(1)}
+                  </Badge>
+                  {trip.difficulty && (
+                    <Badge className="bg-white/20 text-white border-white/30 text-sm font-medium">
+                      {trip.difficulty.charAt(0).toUpperCase() + trip.difficulty.slice(1)}
+                    </Badge>
+                  )}
+                </div>
+                
+                <div className="flex flex-wrap items-center gap-6 text-blue-100">
+                  <div className="flex items-center gap-2">
+                    <Calendar className="h-5 w-5" />
+                    <span className="font-medium">{format(new Date(trip.startDateTime), 'PPP p')}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Eye className="h-5 w-5" />
+                    <span className="font-medium">{trip.viewCount} views</span>
+                  </div>
+                </div>
+                
+                {trip.description && (
+                  <p className="text-lg text-blue-50 leading-relaxed max-w-2xl">{trip.description}</p>
+                )}
               </div>
-              <div className="flex items-center gap-1">
-                <Eye className="w-4 h-4" />
-                <span>{trip.viewCount} views</span>
-              </div>
-            </div>
-          </div>
-          
-          <div className="flex items-center gap-2">
+              
+              <div className="flex flex-col sm:flex-row gap-3">
             {isLoggedIn && (
               <Button
                 variant="outline"
@@ -735,29 +745,16 @@ export default function TripDetailPage() {
             <Button variant="outline" size="sm">
               <Share className="w-4 h-4" />
             </Button>
+              </div>
+            </div>
           </div>
         </div>
 
-        {trip.description && (
-          <p className="text-muted-foreground mb-4">{trip.description}</p>
-        )}
-
-        {trip.tags.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {trip.tags.map((tag, index) => (
-              <Badge key={index} variant="outline">
-                {tag}
-              </Badge>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main Content */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <div className="lg:col-span-2">
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-5">
+            <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="overview" className="flex items-center gap-1">
                 <FileText className="w-4 h-4" />
                 <span className="hidden sm:inline">Overview</span>
