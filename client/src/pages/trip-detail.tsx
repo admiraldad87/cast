@@ -38,7 +38,9 @@ import {
   Plus,
   Upload,
   Image,
-  X
+  X,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { format } from 'date-fns';
 import TripMap from '@/components/TripMap';
@@ -188,6 +190,9 @@ export default function TripDetailPage() {
   const [isEditingRoute, setIsEditingRoute] = useState(false);
   const [isAddCatchOpen, setIsAddCatchOpen] = useState(false);
   const [uploadedPhotos, setUploadedPhotos] = useState<string[]>([]);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState(0);
+  const [lightboxImages, setLightboxImages] = useState<{ url: string; caption?: string }[]>([]);
 
   // Add catch form
   const catchForm = useForm<z.infer<typeof catchFormSchema>>({
@@ -206,6 +211,49 @@ export default function TripDetailPage() {
 
   // Watch species selection to show/hide conditional fields
   const watchedSpecies = catchForm.watch('species');
+
+  // Lightbox functionality
+  const openLightbox = (images: { url: string; caption?: string }[], index: number) => {
+    setLightboxImages(images);
+    setLightboxIndex(index);
+    setLightboxOpen(true);
+  };
+
+  const closeLightbox = () => {
+    setLightboxOpen(false);
+    setLightboxImages([]);
+    setLightboxIndex(0);
+  };
+
+  const nextImage = () => {
+    setLightboxIndex((prev) => (prev + 1) % lightboxImages.length);
+  };
+
+  const prevImage = () => {
+    setLightboxIndex((prev) => (prev - 1 + lightboxImages.length) % lightboxImages.length);
+  };
+
+  // Get all trip images for gallery
+  const getAllTripImages = () => {
+    const images: { url: string; caption?: string }[] = [];
+    
+    // Add trip photos
+    trip?.photoUrls?.forEach((url, index) => {
+      images.push({ url, caption: `Trip Photo ${index + 1}` });
+    });
+    
+    // Add catch photos
+    catches?.forEach((catch_) => {
+      catch_.photoUrls?.forEach((url, index) => {
+        images.push({ 
+          url, 
+          caption: `${catch_.species} - ${format(new Date(catch_.caughtAt), 'PPp')}` 
+        });
+      });
+    });
+    
+    return images;
+  };
 
   // Photo upload handler
   const handlePhotoUpload = async (files: FileList) => {
@@ -597,36 +645,63 @@ export default function TripDetailPage() {
         {/* Main Content */}
         <div className="lg:col-span-2">
           <Tabs value={activeTab} onValueChange={setActiveTab}>
-            <TabsList className="grid w-full grid-cols-4">
+            <TabsList className="grid w-full grid-cols-5">
               <TabsTrigger value="overview">Overview</TabsTrigger>
               <TabsTrigger value="route">Route</TabsTrigger>
               <TabsTrigger value="catches">Catches</TabsTrigger>
+              <TabsTrigger value="timeline">Timeline</TabsTrigger>
               <TabsTrigger value="comments">Comments</TabsTrigger>
             </TabsList>
 
             <TabsContent value="overview" className="mt-6">
               <div className="space-y-6">
-                {/* Photos */}
+                {/* Enhanced Photo Gallery */}
                 {trip.photoUrls.length > 0 && (
                   <Card>
                     <CardHeader>
-                      <CardTitle className="flex items-center gap-2">
-                        <Camera className="w-5 h-5" />
-                        Photos
+                      <CardTitle className="flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <Camera className="w-5 h-5" />
+                          Photos ({trip.photoUrls.length})
+                        </div>
+                        <Button 
+                          variant="outline" 
+                          size="sm"
+                          onClick={() => openLightbox(
+                            trip.photoUrls.map((url, i) => ({ url, caption: `Trip Photo ${i + 1}` })), 
+                            0
+                          )}
+                        >
+                          View All
+                        </Button>
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
                       <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                         {trip.photoUrls.slice(0, 6).map((url, index) => (
-                          <img
-                            key={index}
-                            src={url}
-                            alt={`Trip photo ${index + 1}`}
-                            className="w-full h-32 object-cover rounded-lg"
-                          />
+                          <div key={index} className="relative group cursor-pointer">
+                            <img
+                              src={url}
+                              alt={`Trip photo ${index + 1}`}
+                              className="w-full h-32 object-cover rounded-lg transition-transform group-hover:scale-105"
+                              onClick={() => openLightbox(
+                                trip.photoUrls.map((url, i) => ({ url, caption: `Trip Photo ${i + 1}` })), 
+                                index
+                              )}
+                            />
+                            <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 rounded-lg transition-all flex items-center justify-center">
+                              <Image className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                            </div>
+                          </div>
                         ))}
                         {trip.photoUrls.length > 6 && (
-                          <div className="w-full h-32 bg-gray-100 rounded-lg flex items-center justify-center text-muted-foreground">
+                          <div 
+                            className="w-full h-32 bg-gray-100 rounded-lg flex items-center justify-center text-muted-foreground cursor-pointer hover:bg-gray-200 transition-colors"
+                            onClick={() => openLightbox(
+                              trip.photoUrls.map((url, i) => ({ url, caption: `Trip Photo ${i + 1}` })), 
+                              6
+                            )}
+                          >
                             +{trip.photoUrls.length - 6} more
                           </div>
                         )}
@@ -1055,18 +1130,28 @@ export default function TripDetailPage() {
                             </div>
                           </div>
                           
-                          {/* Photo Gallery */}
+                          {/* Enhanced Photo Gallery */}
                           {catch_.photoUrls && catch_.photoUrls.length > 0 && (
                             <div className="mt-3">
                               <div className="grid grid-cols-2 gap-2">
                                 {catch_.photoUrls.map((photo, photoIndex) => (
-                                  <img
-                                    key={photoIndex}
-                                    src={photo}
-                                    alt={`${catch_.species} ${photoIndex + 1}`}
-                                    className="w-full h-32 object-cover rounded cursor-pointer hover:opacity-80"
-                                    onClick={() => window.open(photo, '_blank')}
-                                  />
+                                  <div key={photoIndex} className="relative group cursor-pointer">
+                                    <img
+                                      src={photo}
+                                      alt={`${catch_.species} ${photoIndex + 1}`}
+                                      className="w-full h-32 object-cover rounded transition-transform group-hover:scale-105"
+                                      onClick={() => openLightbox(
+                                        catch_.photoUrls.map((url, i) => ({ 
+                                          url, 
+                                          caption: `${catch_.species} - Photo ${i + 1}` 
+                                        })), 
+                                        photoIndex
+                                      )}
+                                    />
+                                    <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 rounded transition-all flex items-center justify-center">
+                                      <Image className="w-4 h-4 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                                    </div>
+                                  </div>
                                 ))}
                               </div>
                             </div>
@@ -1091,12 +1176,23 @@ export default function TripDetailPage() {
                           {catch_.photoUrls.length > 0 && (
                             <div className="flex gap-2 mt-3">
                               {catch_.photoUrls.slice(0, 3).map((url, idx) => (
-                                <img
-                                  key={idx}
-                                  src={url}
-                                  alt="Catch photo"
-                                  className="w-16 h-16 object-cover rounded"
-                                />
+                                <div key={idx} className="relative group cursor-pointer">
+                                  <img
+                                    src={url}
+                                    alt="Catch photo"
+                                    className="w-16 h-16 object-cover rounded transition-transform group-hover:scale-105"
+                                    onClick={() => openLightbox(
+                                      catch_.photoUrls.map((u, i) => ({ 
+                                        url: u, 
+                                        caption: `${catch_.species} - Photo ${i + 1}` 
+                                      })), 
+                                      idx
+                                    )}
+                                  />
+                                  <div className="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 rounded transition-all flex items-center justify-center">
+                                    <Image className="w-3 h-3 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+                                  </div>
+                                </div>
                               ))}
                             </div>
                           )}
@@ -1108,6 +1204,145 @@ export default function TripDetailPage() {
                       No catches recorded for this trip
                     </div>
                   )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            <TabsContent value="timeline" className="mt-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Clock className="w-5 h-5" />
+                    Trip Timeline
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-6">
+                    {/* Trip Start */}
+                    <div className="flex gap-4">
+                      <div className="flex flex-col items-center">
+                        <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                        <div className="w-0.5 h-full bg-gray-200"></div>
+                      </div>
+                      <div className="flex-1 pb-6">
+                        <div className="font-medium">Trip Started</div>
+                        <div className="text-sm text-muted-foreground">
+                          {format(new Date(trip.startDateTime), 'PPP p')}
+                        </div>
+                        <div className="text-sm text-muted-foreground mt-1">
+                          {trip.description}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Waypoints and Catches Timeline */}
+                    {(() => {
+                      const timelineEvents = [];
+                      
+                      // Add waypoints
+                      waypoints.forEach((waypoint) => {
+                        timelineEvents.push({
+                          type: 'waypoint',
+                          data: waypoint,
+                          timestamp: waypoint.timestamp || trip.startDateTime,
+                        });
+                      });
+                      
+                      // Add catches
+                      catches.forEach((catch_) => {
+                        timelineEvents.push({
+                          type: 'catch',
+                          data: catch_,
+                          timestamp: catch_.caughtAt,
+                        });
+                      });
+                      
+                      // Sort by timestamp
+                      timelineEvents.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+                      
+                      return timelineEvents.map((event, index) => (
+                        <div key={`${event.type}-${event.data.id}`} className="flex gap-4">
+                          <div className="flex flex-col items-center">
+                            <div className={`w-3 h-3 rounded-full ${
+                              event.type === 'catch' ? 'bg-blue-500' : 'bg-orange-500'
+                            }`}></div>
+                            {index < timelineEvents.length - 1 && (
+                              <div className="w-0.5 h-full bg-gray-200"></div>
+                            )}
+                          </div>
+                          <div className="flex-1 pb-6">
+                            {event.type === 'catch' ? (
+                              <div>
+                                <div className="font-medium flex items-center gap-2">
+                                  <Fish className="w-4 h-4" />
+                                  Caught {event.data.species}
+                                </div>
+                                <div className="text-sm text-muted-foreground">
+                                  {format(new Date(event.timestamp), 'p')}
+                                </div>
+                                <div className="text-sm mt-1">
+                                  {event.data.weight && `${event.data.weight} lbs`}
+                                  {event.data.weight && event.data.length && ' • '}
+                                  {event.data.length && `${event.data.length} in`}
+                                  {event.data.isReleased && ' • Released'}
+                                </div>
+                                {event.data.photoUrls && event.data.photoUrls.length > 0 && (
+                                  <div className="flex gap-2 mt-2">
+                                    {event.data.photoUrls.slice(0, 3).map((url, idx) => (
+                                      <img
+                                        key={idx}
+                                        src={url}
+                                        alt={`${event.data.species} photo`}
+                                        className="w-12 h-12 object-cover rounded cursor-pointer hover:opacity-80"
+                                        onClick={() => openLightbox(
+                                          event.data.photoUrls.map((u, i) => ({ 
+                                            url: u, 
+                                            caption: `${event.data.species} - Photo ${i + 1}` 
+                                          })), 
+                                          idx
+                                        )}
+                                      />
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            ) : (
+                              <div>
+                                <div className="font-medium flex items-center gap-2">
+                                  <MapPin className="w-4 h-4" />
+                                  {event.data.name || `Waypoint ${event.data.order}`}
+                                </div>
+                                <div className="text-sm text-muted-foreground">
+                                  {format(new Date(event.timestamp), 'p')}
+                                </div>
+                                {event.data.description && (
+                                  <div className="text-sm mt-1">{event.data.description}</div>
+                                )}
+                                <Badge variant="outline" className="mt-1 text-xs">
+                                  {event.data.type}
+                                </Badge>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ));
+                    })()}
+
+                    {/* Trip End */}
+                    {trip.endDateTime && (
+                      <div className="flex gap-4">
+                        <div className="flex flex-col items-center">
+                          <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+                        </div>
+                        <div className="flex-1">
+                          <div className="font-medium">Trip Ended</div>
+                          <div className="text-sm text-muted-foreground">
+                            {format(new Date(trip.endDateTime), 'PPP p')}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </CardContent>
               </Card>
             </TabsContent>
@@ -1231,6 +1466,62 @@ export default function TripDetailPage() {
           )}
         </div>
       </div>
+
+      {/* Lightbox Modal */}
+      {lightboxOpen && (
+        <Dialog open={lightboxOpen} onOpenChange={closeLightbox}>
+          <DialogContent className="max-w-4xl w-full h-[90vh] p-0">
+            <div className="relative w-full h-full bg-black rounded-lg overflow-hidden">
+              {/* Close button */}
+              <button
+                onClick={closeLightbox}
+                className="absolute top-4 right-4 z-50 p-2 bg-black bg-opacity-50 text-white rounded-full hover:bg-opacity-70 transition-colors"
+              >
+                <X className="w-6 h-6" />
+              </button>
+
+              {/* Navigation buttons */}
+              {lightboxImages.length > 1 && (
+                <>
+                  <button
+                    onClick={prevImage}
+                    className="absolute left-4 top-1/2 transform -translate-y-1/2 z-50 p-2 bg-black bg-opacity-50 text-white rounded-full hover:bg-opacity-70 transition-colors"
+                  >
+                    <ChevronLeft className="w-6 h-6" />
+                  </button>
+                  <button
+                    onClick={nextImage}
+                    className="absolute right-4 top-1/2 transform -translate-y-1/2 z-50 p-2 bg-black bg-opacity-50 text-white rounded-full hover:bg-opacity-70 transition-colors"
+                  >
+                    <ChevronRight className="w-6 h-6" />
+                  </button>
+                </>
+              )}
+
+              {/* Image */}
+              <div className="w-full h-full flex items-center justify-center">
+                <img
+                  src={lightboxImages[lightboxIndex]?.url}
+                  alt={lightboxImages[lightboxIndex]?.caption || 'Photo'}
+                  className="max-w-full max-h-full object-contain"
+                />
+              </div>
+
+              {/* Caption and counter */}
+              <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-50 text-white p-4">
+                <div className="flex justify-between items-center">
+                  <div className="text-sm">
+                    {lightboxImages[lightboxIndex]?.caption}
+                  </div>
+                  <div className="text-sm">
+                    {lightboxIndex + 1} of {lightboxImages.length}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }
