@@ -503,6 +503,33 @@ export function registerTripRoutes(app: Express) {
     }
   });
 
+  // Update trip catch
+  app.put("/api/trips/:tripId/catches/:catchId", verifyToken, requireAuth, async (req: any, res) => {
+    try {
+      const tripId = parseInt(req.params.tripId);
+      const catchId = parseInt(req.params.catchId);
+      const { photoUrls } = req.body;
+      
+      // Verify trip ownership
+      const trip = await storage.getTrip(tripId);
+      if (!trip || trip.userId !== req.user.id) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      
+      // Update catch photos
+      const updatedCatch = await storage.updateTripCatch(catchId, { photoUrls });
+      
+      if (!updatedCatch) {
+        return res.status(404).json({ error: "Catch not found" });
+      }
+      
+      res.json({ message: "Catch photos updated successfully" });
+    } catch (error) {
+      console.error("Error updating trip catch:", error);
+      res.status(500).json({ error: "Failed to update trip catch" });
+    }
+  });
+
   app.delete("/api/trips/:tripId/catches/:catchId", verifyToken, requireAuth, async (req: any, res) => {
     try {
       const tripId = parseInt(req.params.tripId);

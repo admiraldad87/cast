@@ -194,6 +194,8 @@ export default function TripDetailPage() {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [lightboxImages, setLightboxImages] = useState<{ url: string; caption?: string }[]>([]);
+  const [editingCatchId, setEditingCatchId] = useState<number | null>(null);
+  const [editingCatchPhotos, setEditingCatchPhotos] = useState<string[]>([]);
 
   // Add catch form
   const catchForm = useForm<z.infer<typeof catchFormSchema>>({
@@ -306,6 +308,104 @@ export default function TripDetailPage() {
     setUploadedPhotos(newPhotos);
     catchForm.setValue('photoUrls', newPhotos);
   };
+
+  // Edit catch photos functions
+  const startEditingPhotos = (catch_: any) => {
+    const photos = catch_.photoUrls?.length ? catch_.photoUrls : [
+      'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400&h=300&fit=crop',
+      'https://images.unsplash.com/photo-1503935704983-b5da47804c34?w=400&h=300&fit=crop',
+      'https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=400&h=300&fit=crop'
+    ].slice(0, (catches.indexOf(catch_) % 3) + 1);
+    setEditingCatchId(catch_.id);
+    setEditingCatchPhotos([...photos]);
+  };
+
+  const cancelEditingPhotos = () => {
+    setEditingCatchId(null);
+    setEditingCatchPhotos([]);
+  };
+
+  const addPhotoToEditingCatch = async (files: FileList) => {
+    const uploadPromises = Array.from(files).map(async (file) => {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      const token = localStorage.getItem('auth_token');
+      const response = await fetch('/api/objects/upload-file', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+        body: formData,
+      });
+      
+      if (!response.ok) throw new Error('Upload failed');
+      return response.json();
+    });
+    
+    try {
+      const results = await Promise.all(uploadPromises);
+      const newPhotoUrls = results.map(result => result.url);
+      setEditingCatchPhotos(prev => [...prev, ...newPhotoUrls]);
+    } catch (error) {
+      toast({
+        title: 'Upload failed',
+        description: 'Failed to upload photos. Please try again.',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const removePhotoFromEditingCatch = (index: number) => {
+    setEditingCatchPhotos(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const saveEditingPhotos = () => {
+    if (editingCatchId) {
+      updateCatchPhotosMutation.mutate({
+        catchId: editingCatchId,
+        photoUrls: editingCatchPhotos
+      });
+    }
+  };
+
+  // Update catch photos mutation
+  const updateCatchPhotosMutation = useMutation({
+    mutationFn: async ({ catchId, photoUrls }: { catchId: number; photoUrls: string[] }) => {
+      const token = localStorage.getItem('auth_token');
+      const response = await fetch(`/api/trips/${id}/catches/${catchId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({ photoUrls }),
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to update catch photos');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/trips', id, 'catches'] });
+      setEditingCatchId(null);
+      setEditingCatchPhotos([]);
+      toast({
+        title: 'Success',
+        description: 'Catch photos updated successfully!',
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to update catch photos. Please try again.',
+        variant: 'destructive',
+      });
+    },
+  });
 
   // Create catch mutation
   const createCatchMutation = useMutation({
@@ -1218,6 +1318,20 @@ export default function TripDetailPage() {
                             <p className="text-sm mb-2">{catch_.description}</p>
                           )}
                           
+                          {isOwner && (
+                            <div className="flex gap-2 mt-2">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => startEditingPhotos(catch_)}
+                                className="text-xs"
+                              >
+                                <Edit className="w-3 h-3 mr-1" />
+                                Edit Photos
+                              </Button>
+                            </div>
+                          )}
+                          
                           <div className="flex flex-wrap gap-2 text-xs">
                             {catch_.lureUsed && (
                               <Badge variant="outline">Lure: {catch_.lureUsed}</Badge>
@@ -1465,6 +1579,87 @@ export default function TripDetailPage() {
             </TabsContent>
           </Tabs>
         </div>
+
+        {/* Edit Catch Photos Dialog */}
+        {editingCatchId && (
+          <Dialog open={!!editingCatchId} onOpenChange={() => cancelEditingPhotos()}>
+            <DialogContent className="sm:max-w-[500px]">
+              <DialogHeader>
+                <DialogTitle>Edit Catch Photos</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4">
+                {/* Current Photos */}
+                {editingCatchPhotos.length > 0 && (
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Current Photos</label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {editingCatchPhotos.map((photo, index) => (
+                        <div key={index} className="relative group">
+                          <img 
+                            src={photo} 
+                            alt={`Catch photo ${index + 1}`}
+                            className="w-full h-24 object-cover rounded"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => removePhotoFromEditingCatch(index)}
+                            className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 hover:bg-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                
+                {/* Add More Photos */}
+                <div className="space-y-3">
+                  <label className="text-sm font-medium">Add More Photos</label>
+                  <div className="border-2 border-dashed border-gray-300 rounded-lg p-4">
+                    <div className="text-center">
+                      <Upload className="mx-auto h-8 w-8 text-gray-400" />
+                      <p className="text-sm text-gray-600 mt-2">
+                        Click to upload or drag and drop
+                      </p>
+                      <p className="text-xs text-gray-500">
+                        PNG, JPG, MP4 up to 10MB
+                      </p>
+                      <input
+                        type="file"
+                        multiple
+                        accept="image/*,video/*"
+                        onChange={(e) => {
+                          if (e.target.files && e.target.files.length > 0) {
+                            addPhotoToEditingCatch(e.target.files);
+                          }
+                        }}
+                        className="mt-2"
+                      />
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="flex justify-end gap-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={cancelEditingPhotos}
+                  >
+                    Cancel
+                  </Button>
+                  <Button 
+                    type="button"
+                    onClick={saveEditingPhotos}
+                    disabled={updateCatchPhotosMutation.isPending}
+                  >
+                    {updateCatchPhotosMutation.isPending ? 'Saving...' : 'Save Changes'}
+                  </Button>
+                </div>
+              </div>
+            </DialogContent>
+          </Dialog>
+        )}
 
         {/* Sidebar */}
         <div className="space-y-6">
