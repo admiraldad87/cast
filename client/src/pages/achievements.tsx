@@ -1,37 +1,23 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Trophy, Star, Target, Users, Lock, Coins } from "lucide-react";
+import { Trophy, Medal, Award, Star, Target, Clock, Camera, Fish, MapPin } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 
 interface Achievement {
   id: number;
   name: string;
   description: string;
-  iconUrl: string;
-  badgeUrl: string;
-  criteria: any;
-  bassCoinsReward: number;
-  isSecret: boolean;
-  rarity: string;
-  createdAt: Date;
-  category: {
-    id: number;
-    name: string;
-    description: string;
-    iconUrl: string;
-    color: string;
-  };
-  userProgress: {
-    id: number;
-    progress: any;
-    isCompleted: boolean;
-    completedAt: Date | null;
-  } | null;
+  icon: string;
+  category: 'trips' | 'engagement' | 'content' | 'community' | 'streak';
+  tier: 'bronze' | 'silver' | 'gold' | 'platinum';
+  rewardAmount: number;
+  isEarned: boolean;
+  progress: number;
+  earnedAt?: string;
 }
 
 interface Milestone {
@@ -67,20 +53,53 @@ interface LeaderboardEntry {
   lastAchievement: Date;
 }
 
+const categoryIcons = {
+  trips: MapPin,
+  engagement: Target,
+  content: Camera,
+  community: Fish,
+  streak: Clock
+};
+
+const tierColors = {
+  bronze: "bg-amber-100 text-amber-800 border-amber-200",
+  silver: "bg-slate-100 text-slate-800 border-slate-200", 
+  gold: "bg-yellow-100 text-yellow-800 border-yellow-200",
+  platinum: "bg-purple-100 text-purple-800 border-purple-200"
+};
+
+const tierIcons = {
+  bronze: Medal,
+  silver: Award,
+  gold: Trophy,
+  platinum: Star
+};
+
 export default function Achievements() {
-  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  
+  // Get current user from token
+  const getCurrentUser = () => {
+    try {
+      const token = localStorage.getItem('token');
+      if (!token) return null;
+      
+      const payload = JSON.parse(atob(token.split('.')[1]));
+      return { userId: payload.userId };
+    } catch {
+      return null;
+    }
+  };
 
-  const { data: achievements, isLoading: achievementsLoading } = useQuery<Achievement[]>({
-    queryKey: ["/api/achievements"],
+  const currentUser = getCurrentUser();
+
+  const { data: achievementsData, isLoading } = useQuery({
+    queryKey: [`/api/users/${currentUser?.userId}/achievements`],
+    enabled: !!currentUser?.userId,
+    retry: false
   });
 
-  const { data: milestones, isLoading: milestonesLoading } = useQuery<Milestone[]>({
-    queryKey: ["/api/achievements/milestones"],
-  });
-
-  const { data: leaderboard } = useQuery<LeaderboardEntry[]>({
-    queryKey: ["/api/achievements/leaderboard"],
-  });
+  const achievements: Achievement[] = achievementsData?.achievements || [];
 
   const getRarityColor = (rarity: string) => {
     switch (rarity) {

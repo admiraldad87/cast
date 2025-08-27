@@ -780,7 +780,7 @@ export default function TripDetailPage() {
             <TabsContent value="overview" className="mt-6">
               <div className="space-y-6">
                 {/* Enhanced Photo Gallery */}
-                {((trip.photoUrls && trip.photoUrls.length > 0) || true) && (
+                {(trip.photoUrls?.length > 0 || true) && (
                   <Card>
                     <CardHeader>
                       <CardTitle className="flex items-center justify-between">

@@ -183,6 +183,7 @@ export const userAchievements = pgTable("user_achievements", {
   earnedAt: timestamp("earned_at").defaultNow(),
 });
 
+
 export const bassCoinsFeatureStats = pgTable("bass_coins_feature_stats", {
   id: serial("id").primaryKey(),
   featureId: integer("feature_id").notNull().references(() => permissions.id),
@@ -1933,6 +1934,7 @@ export const tripCommentsRelations = relations(tripComments, ({ one, many }) => 
   }),
 }));
 
+
 // Types
 export type Trip = typeof trips.$inferSelect;
 export type TripWaypoint = typeof tripWaypoints.$inferSelect;
@@ -1975,8 +1977,11 @@ export const insertTripCommentSchema = createInsertSchema(tripComments, {
   content: z.string().min(1, "Comment cannot be empty"),
 }).omit({ id: true, createdAt: true });
 
+
 // Insert types
 export type InsertTrip = z.infer<typeof insertTripSchema>;
 export type InsertTripWaypoint = z.infer<typeof insertTripWaypointSchema>;
 export type InsertTripCatch = z.infer<typeof insertTripCatchSchema>;
 export type InsertTripComment = z.infer<typeof insertTripCommentSchema>;
+export type InsertTripAchievement = z.infer<typeof insertTripAchievementSchema>;
+export type InsertUserTripAchievement = z.infer<typeof insertUserTripAchievementSchema>;

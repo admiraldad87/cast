@@ -14,8 +14,13 @@ import {
 } from "@shared/schema";
 import { verifyToken } from "../jwt-auth";
 import { ObjectStorageService, ObjectNotFoundError } from "../objectStorage";
+import { AchievementService } from "../services/achievement-service";
+import { notificationService } from "../services/notification-service";
 
 export function registerTripRoutes(app: Express) {
+  // Initialize achievement service
+  const achievementService = new AchievementService();
+  
   // Use the same authentication system as the rest of the app
   const requireAuth = (req: any, res: any, next: any) => {
     if (!req.user) {
@@ -315,11 +320,68 @@ export function registerTripRoutes(app: Express) {
       if (!updatedTrip) {
         return res.status(404).json({ error: "Trip not found" });
       }
-      
-      res.json(updatedTrip);
+
+      // Check for achievements if trip was just completed
+      if (updateData.status === 'completed' && existingTrip.status !== 'completed') {
+        try {
+          const newAchievements = await achievementService.checkTripAchievements(tripId, req.user.userId);
+          
+          // Send completion notification if achievements were earned
+          if (newAchievements.length > 0) {
+            await notificationService.sendTripCompletionNotification(
+              req.user.userId, 
+              tripId, 
+              newAchievements
+            );
+          }
+
+          // Return achievements in response
+          res.json({ 
+            trip: updatedTrip,
+            newAchievements
+          });
+        } catch (error) {
+          console.error('Error checking achievements:', error);
+          // Still return the updated trip even if achievement checking fails
+          res.json(updatedTrip);
+        }
+      } else {
+        res.json(updatedTrip);
+      }
     } catch (error) {
       console.error("Error updating trip:", error);
       res.status(500).json({ error: "Failed to update trip" });
+    }
+  });
+
+  // Get user achievements
+  app.get("/api/users/:userId/achievements", verifyToken, async (req: any, res) => {
+    try {
+      const userId = parseInt(req.params.userId);
+      
+      // Users can only view their own achievements for now
+      if (req.user.userId !== userId) {
+        return res.status(403).json({ error: "Access denied" });
+      }
+      
+      const achievements = await achievementService.getAchievementsWithProgress(userId);
+      res.json({ achievements });
+    } catch (error) {
+      console.error("Error fetching user achievements:", error);
+      res.status(500).json({ error: "Failed to fetch achievements" });
+    }
+  });
+
+  // Initialize trip achievements (admin only)
+  app.post("/api/admin/achievements/initialize", verifyToken, async (req: any, res) => {
+    try {
+      // Check if user is admin (you'll need to implement this check based on your user schema)
+      // For now, allowing all authenticated users for testing
+      await achievementService.initializeDefaultAchievements();
+      res.json({ message: "Trip achievements initialized successfully" });
+    } catch (error) {
+      console.error("Error initializing achievements:", error);
+      res.status(500).json({ error: "Failed to initialize achievements" });
     }
   });
 

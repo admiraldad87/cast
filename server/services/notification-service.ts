@@ -161,6 +161,70 @@ export class NotificationService {
   }
   
   /**
+   * Send achievement notification
+   */
+  async sendAchievementNotification(userId: number, achievementId: number): Promise<void> {
+    try {
+      // Get achievement details
+      const { tripAchievements } = await import("@shared/schema");
+      const { eq } = await import("drizzle-orm");
+      
+      const [achievement] = await db.select()
+        .from(tripAchievements)
+        .where(eq(tripAchievements.id, achievementId))
+        .limit(1);
+
+      if (!achievement) {
+        console.error('Achievement not found:', achievementId);
+        return;
+      }
+
+      const message = `You've earned "${achievement.name}" - ${achievement.description}`;
+      const metadata = {
+        achievementId: achievement.id,
+        achievementName: achievement.name,
+        tier: achievement.tier,
+        category: achievement.category,
+        reward: achievement.rewardAmount.toString(),
+        icon: achievement.icon
+      };
+
+      await this.sendNotification(userId, 'achievement_earned', message, metadata);
+    } catch (error) {
+      console.error('Error sending achievement notification:', error);
+    }
+  }
+
+  /**
+   * Send trip completion notification with achievements
+   */
+  async sendTripCompletionNotification(userId: number, tripId: number, newAchievements: any[]): Promise<void> {
+    try {
+      if (newAchievements.length === 0) return;
+
+      const achievementNames = newAchievements
+        .map(ua => `${ua.achievement.icon} ${ua.achievement.name}`)
+        .join(', ');
+
+      const message = `Trip completed! You earned: ${achievementNames}`;
+      const metadata = {
+        tripId,
+        achievementCount: newAchievements.length,
+        achievements: newAchievements.map(ua => ({
+          id: ua.achievementId,
+          name: ua.achievement.name,
+          icon: ua.achievement.icon,
+          tier: ua.achievement.tier
+        }))
+      };
+
+      await this.sendNotification(userId, 'trip_achievements', message, metadata);
+    } catch (error) {
+      console.error('Error sending trip completion notification:', error);
+    }
+  }
+
+  /**
    * Get email subject based on notification type
    */
   private getEmailSubject(type: string): string {
@@ -170,6 +234,8 @@ export class NotificationService {
       badge_earned: "You Earned a New Badge! 🏆",
       bass_coins_earned: "You Earned Bass Coins! 💰",
       creek_update: "Creek Update Notification",
+      achievement_earned: "Achievement Unlocked! 🏆",
+      trip_achievements: "Trip Complete - Achievements Earned! 🎯",
       default: "OurCasts Notification",
     };
     
@@ -217,6 +283,41 @@ export class NotificationService {
           </div>
         `;
         break;
+        
+      case "achievement_earned":
+        emailContent += `
+          <div style="background-color: #f0f9ff; padding: 20px; border-radius: 10px; margin: 15px 0; text-align: center; border: 2px solid #0ea5e9;">
+            <div style="font-size: 48px; margin-bottom: 15px;">${metadata.icon}</div>
+            <h3 style="margin-top: 0; color: #0c4a6e;">${metadata.achievementName}</h3>
+            <div style="background: #e0f2fe; padding: 8px 16px; border-radius: 20px; display: inline-block; margin: 10px 0;">
+              <span style="font-size: 12px; font-weight: bold; text-transform: uppercase; color: #0369a1;">${metadata.tier} TIER</span>
+            </div>
+            ${metadata.reward > 0 ? `
+              <p style="margin: 15px 0 0 0; color: #ff6b35; font-weight: bold; font-size: 16px;">
+                🪙 +${metadata.reward} Bass Coins Earned!
+              </p>
+            ` : ''}
+          </div>
+        `;
+        break;
+        
+      case "trip_achievements":
+        const achievementsList = metadata.achievements.map((ach: any) => 
+          `<span style="display: inline-block; margin: 5px; padding: 8px 12px; background: #f1f5f9; border-radius: 15px; font-size: 14px;">
+            ${ach.icon} ${ach.name}
+          </span>`
+        ).join('');
+        
+        emailContent += `
+          <div style="background-color: #fefce8; padding: 20px; border-radius: 10px; margin: 15px 0; border: 2px solid #eab308;">
+            <h3 style="margin-top: 0; color: #a16207; text-align: center;">🎯 Trip Completed Successfully!</h3>
+            <p style="color: #78716c; text-align: center; margin-bottom: 15px;">You earned ${metadata.achievementCount} achievement${metadata.achievementCount > 1 ? 's' : ''}:</p>
+            <div style="text-align: center; margin: 15px 0;">
+              ${achievementsList}
+            </div>
+          </div>
+        `;
+        break;
     }
     
     // Close the email template
@@ -251,6 +352,16 @@ export class NotificationService {
         
       case "badge_earned":
         smsContent = `OurCasts: You earned the ${metadata.badgeName} badge! 🏆`;
+        break;
+        
+      case "achievement_earned":
+        const reward = metadata.reward > 0 ? ` (+${metadata.reward} Bass Coins)` : '';
+        smsContent = `OurCasts: Achievement unlocked! ${metadata.icon} "${metadata.achievementName}"${reward}`;
+        break;
+        
+      case "trip_achievements":
+        const count = metadata.achievementCount;
+        smsContent = `OurCasts: Trip complete! You earned ${count} achievement${count > 1 ? 's' : ''} 🎯`;
         break;
     }
     
