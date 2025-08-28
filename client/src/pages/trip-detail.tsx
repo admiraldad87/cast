@@ -1791,6 +1791,7 @@ export default function TripDetailPage() {
           </DialogContent>
         </Dialog>
       )}
+      </div>
     </div>
   );
 }
