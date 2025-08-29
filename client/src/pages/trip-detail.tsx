@@ -707,11 +707,11 @@ export default function TripDetailPage() {
               <div className="flex flex-col sm:flex-row gap-3">
             {isLoggedIn && (
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 onClick={() => likeMutation.mutate()}
                 disabled={likeMutation.isPending}
-                className="flex items-center gap-2"
+                className="flex items-center gap-2 bg-white/90 text-gray-900 border-white/20 hover:bg-white hover:text-gray-900"
               >
                 <Heart className={`w-4 h-4 ${trip.likeCount > 0 ? 'fill-current' : ''}`} />
                 <span>{trip.likeCount}</span>
@@ -720,7 +720,7 @@ export default function TripDetailPage() {
             
             {isOwner && (
               <Button 
-                variant="outline" 
+                variant="secondary"
                 size="sm"
                 onClick={() => {
                   setActiveTab('route');
@@ -730,12 +730,17 @@ export default function TripDetailPage() {
                     description: 'You can now add, edit, or remove waypoints on your route.',
                   });
                 }}
+                className="bg-white/90 text-gray-900 border-white/20 hover:bg-white hover:text-gray-900"
               >
                 <Edit className="w-4 h-4" />
               </Button>
             )}
             
-            <Button variant="outline" size="sm">
+            <Button 
+              variant="secondary" 
+              size="sm"
+              className="bg-white/90 text-gray-900 border-white/20 hover:bg-white hover:text-gray-900"
+            >
               <Share className="w-4 h-4" />
             </Button>
               </div>
