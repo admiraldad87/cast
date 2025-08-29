@@ -240,30 +240,23 @@ export default function TripDetailPage() {
   const getAllTripImages = () => {
     const images: { url: string; caption?: string }[] = [];
     
-    // Add trip photos (with demo fallback)
-    const tripPhotos = trip?.photoUrls?.length ? trip.photoUrls : [
-      'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400&h=300&fit=crop',
-      'https://images.unsplash.com/photo-1503935704983-b5da47804c34?w=400&h=300&fit=crop',
-      'https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=400&h=300&fit=crop'
-    ];
-    tripPhotos.forEach((url, index) => {
-      images.push({ url, caption: `Trip Photo ${index + 1}` });
-    });
-    
-    // Add catch photos (with demo fallback)
-    catches?.forEach((catch_, catchIndex) => {
-      const catchPhotos = catch_.photoUrls?.length ? catch_.photoUrls : [
-        'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400&h=300&fit=crop',
-        'https://images.unsplash.com/photo-1503935704983-b5da47804c34?w=400&h=300&fit=crop',
-        'https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=400&h=300&fit=crop'
-      ].slice(0, catchIndex % 3 + 1);
-      
-      catchPhotos.forEach((url, index) => {
-        images.push({ 
-          url, 
-          caption: `${catch_.species} - ${format(new Date(catch_.caughtAt), 'PPp')}` 
-        });
+    // Add trip photos (only if they exist)
+    if (trip?.photoUrls?.length) {
+      trip.photoUrls.forEach((url, index) => {
+        images.push({ url, caption: `Trip Photo ${index + 1}` });
       });
+    }
+    
+    // Add catch photos (only if they exist)
+    catches?.forEach((catch_, catchIndex) => {
+      if (catch_.photoUrls?.length) {
+        catch_.photoUrls.forEach((url, index) => {
+          images.push({ 
+            url, 
+            caption: `${catch_.species} - ${format(new Date(catch_.caughtAt), 'PPp')}` 
+          });
+        });
+      }
     });
     
     return images;
@@ -786,21 +779,18 @@ export default function TripDetailPage() {
                       <CardTitle className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                           <Camera className="w-5 h-5" />
-                          Photos ({trip.photoUrls?.length || 3})
+                          Photos ({trip.photoUrls?.length || 0})
                         </div>
                         <Button 
                           variant="outline" 
                           size="sm"
                           onClick={() => {
-                            const photos = trip.photoUrls?.length ? trip.photoUrls : [
-                              'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&h=300&fit=crop',
-                              'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&h=300&fit=crop',
-                              'https://images.unsplash.com/photo-1578485080067-0daf0b78e930?w=400&h=300&fit=crop'
-                            ];
-                            openLightbox(
-                              photos.map((url, i) => ({ url, caption: `Trip Photo ${i + 1}` })), 
-                              0
-                            );
+                            if (trip.photoUrls?.length) {
+                              openLightbox(
+                                trip.photoUrls.map((url, i) => ({ url, caption: `Trip Photo ${i + 1}` })), 
+                                0
+                              );
+                            }
                           }}
                         >
                           View All
@@ -808,21 +798,16 @@ export default function TripDetailPage() {
                       </CardTitle>
                     </CardHeader>
                     <CardContent>
-                      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                        {(() => {
-                          const photos = trip.photoUrls?.length ? trip.photoUrls : [
-                            'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400&h=300&fit=crop',
-                            'https://images.unsplash.com/photo-1503935704983-b5da47804c34?w=400&h=300&fit=crop',
-                            'https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=400&h=300&fit=crop'
-                          ];
-                          return photos.slice(0, 6).map((url, index) => (
+                      {trip.photoUrls?.length ? (
+                        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                          {trip.photoUrls.slice(0, 6).map((url, index) => (
                             <div key={index} className="relative group cursor-pointer">
                               <img
                                 src={url}
                                 alt={`Trip photo ${index + 1}`}
                                 className="w-full h-32 object-cover rounded-lg transition-transform group-hover:scale-105"
                                 onClick={() => openLightbox(
-                                  photos.map((url, i) => ({ url, caption: `Trip Photo ${i + 1}` })), 
+                                  trip.photoUrls.map((url, i) => ({ url, caption: `Trip Photo ${i + 1}` })), 
                                   index
                                 )}
                               />
@@ -830,28 +815,28 @@ export default function TripDetailPage() {
                                 <Image className="w-6 h-6 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
                               </div>
                             </div>
-                          ));
-                        })()
-                        }
-                        {(() => {
-                          const photos = trip.photoUrls?.length ? trip.photoUrls : [
-                            'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400&h=300&fit=crop',
-                            'https://images.unsplash.com/photo-1503935704983-b5da47804c34?w=400&h=300&fit=crop',
-                            'https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=400&h=300&fit=crop'
-                          ];
-                          return photos.length > 6 && (
+                          ))}
+                          {trip.photoUrls.length > 6 && (
                             <div 
                               className="w-full h-32 bg-gray-100 rounded-lg flex items-center justify-center text-muted-foreground cursor-pointer hover:bg-gray-200 transition-colors"
                               onClick={() => openLightbox(
-                                photos.map((url, i) => ({ url, caption: `Trip Photo ${i + 1}` })), 
+                                trip.photoUrls.map((url, i) => ({ url, caption: `Trip Photo ${i + 1}` })), 
                                 6
                               )}
                             >
-                              +{photos.length - 6} more
+                              +{trip.photoUrls.length - 6} more
                             </div>
-                          );
-                        })()}
-                      </div>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-center h-32 bg-gray-50 rounded-lg text-gray-500">
+                          <div className="text-center">
+                            <Camera className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                            <p className="text-sm">No photos yet</p>
+                            <p className="text-xs text-gray-400">Upload photos to see them here</p>
+                          </div>
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
                 )}
