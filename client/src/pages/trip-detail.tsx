@@ -1382,11 +1382,19 @@ export default function TripDetailPage() {
                     {/* Trip Start */}
                     <div className="flex gap-4">
                       <div className="flex flex-col items-center">
-                        <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                        <div className={`w-3 h-3 rounded-full ${
+                          trip.status === 'completed' ? 'bg-green-500' : 
+                          trip.status === 'active' ? 'bg-blue-500' : 
+                          'bg-gray-300 border-2 border-gray-400'
+                        }`}></div>
                         <div className="w-0.5 h-full bg-gray-200"></div>
                       </div>
                       <div className="flex-1 pb-6">
-                        <div className="font-medium">Trip Started</div>
+                        <div className="font-medium">
+                          {trip.status === 'completed' ? 'Trip Started' : 
+                           trip.status === 'active' ? 'Trip Started' : 
+                           'Trip Planned'}
+                        </div>
                         <div className="text-sm text-muted-foreground">
                           {format(new Date(trip.startDateTime), 'PPP p')}
                         </div>
@@ -1429,7 +1437,11 @@ export default function TripDetailPage() {
                         <div key={`${event.type}-${event.data.id}`} className="flex gap-4">
                           <div className="flex flex-col items-center">
                             <div className={`w-3 h-3 rounded-full ${
-                              event.type === 'catch' ? 'bg-blue-500' : 'bg-orange-500'
+                              trip.status === 'completed' ? 
+                                (event.type === 'catch' ? 'bg-blue-500' : 'bg-orange-500') :
+                              trip.status === 'active' ? 
+                                (event.type === 'catch' ? 'bg-blue-400' : 'bg-orange-400') :
+                                'bg-gray-300 border border-gray-400'
                             }`}></div>
                             {index < timelineEvents.length - 1 && (
                               <div className="w-0.5 h-full bg-gray-200"></div>
@@ -1505,10 +1517,14 @@ export default function TripDetailPage() {
                     {trip.endDateTime && (
                       <div className="flex gap-4">
                         <div className="flex flex-col items-center">
-                          <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+                          <div className={`w-3 h-3 rounded-full ${
+                            trip.status === 'completed' ? 'bg-red-500' : 'bg-gray-300 border border-gray-400'
+                          }`}></div>
                         </div>
                         <div className="flex-1">
-                          <div className="font-medium">Trip Ended</div>
+                          <div className="font-medium">
+                            {trip.status === 'completed' ? 'Trip Ended' : 'Trip End Planned'}
+                          </div>
                           <div className="text-sm text-muted-foreground">
                             {format(new Date(trip.endDateTime), 'PPP p')}
                           </div>
