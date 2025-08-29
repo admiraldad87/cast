@@ -242,9 +242,9 @@ export default function TripDetailPage() {
     
     // Add trip photos (with demo fallback)
     const tripPhotos = trip?.photoUrls?.length ? trip.photoUrls : [
-      'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&h=300&fit=crop',
-      'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&h=300&fit=crop',
-      'https://images.unsplash.com/photo-1578485080067-0daf0b78e930?w=400&h=300&fit=crop'
+      'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400&h=300&fit=crop',
+      'https://images.unsplash.com/photo-1503935704983-b5da47804c34?w=400&h=300&fit=crop',
+      'https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=400&h=300&fit=crop'
     ];
     tripPhotos.forEach((url, index) => {
       images.push({ url, caption: `Trip Photo ${index + 1}` });
@@ -811,9 +811,9 @@ export default function TripDetailPage() {
                       <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                         {(() => {
                           const photos = trip.photoUrls?.length ? trip.photoUrls : [
-                            'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&h=300&fit=crop',
-                            'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&h=300&fit=crop',
-                            'https://images.unsplash.com/photo-1578485080067-0daf0b78e930?w=400&h=300&fit=crop'
+                            'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400&h=300&fit=crop',
+                            'https://images.unsplash.com/photo-1503935704983-b5da47804c34?w=400&h=300&fit=crop',
+                            'https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=400&h=300&fit=crop'
                           ];
                           return photos.slice(0, 6).map((url, index) => (
                             <div key={index} className="relative group cursor-pointer">
@@ -835,9 +835,9 @@ export default function TripDetailPage() {
                         }
                         {(() => {
                           const photos = trip.photoUrls?.length ? trip.photoUrls : [
-                            'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&h=300&fit=crop',
-                            'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=400&h=300&fit=crop',
-                            'https://images.unsplash.com/photo-1578485080067-0daf0b78e930?w=400&h=300&fit=crop'
+                            'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=400&h=300&fit=crop',
+                            'https://images.unsplash.com/photo-1503935704983-b5da47804c34?w=400&h=300&fit=crop',
+                            'https://images.unsplash.com/photo-1559827260-dc66d52bef19?w=400&h=300&fit=crop'
                           ];
                           return photos.length > 6 && (
                             <div 
