@@ -659,7 +659,7 @@ export function registerTripRoutes(app: Express) {
   // Get upload URL for catch photos
   app.post("/api/objects/upload", verifyToken, async (req, res) => {
     try {
-      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      const uploadURL = await objectStorageService.getPublicUploadURL();
       res.json({ uploadURL });
     } catch (error) {
       console.error("Error generating upload URL:", error);
@@ -674,7 +674,7 @@ export function registerTripRoutes(app: Express) {
         return res.status(400).json({ error: "No file provided" });
       }
 
-      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      const uploadURL = await objectStorageService.getPublicUploadURL();
       
       // Upload file to object storage
       const uploadResponse = await fetch(uploadURL, {
@@ -689,17 +689,37 @@ export function registerTripRoutes(app: Express) {
         throw new Error('Failed to upload to object storage');
       }
 
-      // Get the public URL by removing query parameters
+      // Get the public URL by removing query parameters and converting to public route
       const publicUrl = uploadURL.split('?')[0];
+      // Convert to public-objects route for serving
+      const urlPath = new URL(publicUrl).pathname;
+      const bucketName = urlPath.split('/')[1];
+      const objectPath = urlPath.split('/').slice(2).join('/');
+      const accessibleUrl = `/public-objects/${objectPath}`;
       
-      res.json({ url: publicUrl });
+      res.json({ url: accessibleUrl });
     } catch (error) {
       console.error("Error uploading file:", error);
       res.status(500).json({ error: "Failed to upload file" });
     }
   });
 
-  // Serve uploaded objects
+  // Serve public objects (like trip photos)
+  app.get("/public-objects/:filePath(*)", async (req, res) => {
+    try {
+      const filePath = req.params.filePath;
+      const file = await objectStorageService.searchPublicObject(filePath);
+      if (!file) {
+        return res.status(404).json({ error: "File not found" });
+      }
+      objectStorageService.downloadObject(file, res);
+    } catch (error) {
+      console.error("Error accessing public object:", error);
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  // Serve uploaded objects (private)
   app.get("/objects/:objectPath(*)", async (req, res) => {
     try {
       const objectFile = await objectStorageService.getObjectEntityFile(req.path);
