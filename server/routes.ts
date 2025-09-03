@@ -339,6 +339,13 @@ function registerPushNotificationRoutes(app: Express) {
 }
 
 export async function registerRoutes(app: Express, server?: Server): Promise<void> {
+  // Import and setup bot detection middleware
+  const { botDetectionMiddleware, apiEndpointBotMiddleware } = await import('./middleware/bot-detection');
+  
+  // Apply bot detection middleware globally (with selective rate limiting)
+  app.use(botDetectionMiddleware);
+  console.log('✅ Bot detection and rate limiting middleware applied');
+  
   // Use the new modular authentication system if the new module is available
   setupAuthentication(app).catch(error => {
     console.error('Error setting up new authentication module:', error);
@@ -403,6 +410,11 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Register creator routes
   app.use(creatorRoutes);
   
+  // Apply more permissive rate limiting for API endpoints that should be bot-friendly
+  app.use('/api/casts', apiEndpointBotMiddleware);
+  app.use('/api/creeks', apiEndpointBotMiddleware);
+  app.use('/api/stats', apiEndpointBotMiddleware);
+  
   // Register media routes for admin media manager
   app.use('/api/media', mediaRoutes);
   
@@ -411,6 +423,10 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   
   // Register menu routes
   app.use('/api', menuRoutes);
+  
+  // Register bot test routes for ChatGPT integration testing
+  const botTestRoutes = (await import('./routes/bot-test')).default;
+  app.use(botTestRoutes);
   
   // Register push notification routes
   const pushNotificationRoutes = (await import('./routes/push-notifications')).default;
