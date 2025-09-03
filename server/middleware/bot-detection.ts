@@ -44,32 +44,48 @@ const SUSPICIOUS_PATTERNS = [
 
 /**
  * Detect if request is from a legitimate bot
+ * Simple check: if User-Agent contains "curl" or "headless" or "openai" - Allow
  */
 export function isLegitimateBot(userAgent: string): boolean {
   if (!userAgent) return false;
   
   const ua = userAgent.toLowerCase();
-  return LEGITIMATE_BOTS.some(bot => ua.includes(bot.toLowerCase()));
+  // Simple rule: Allow if contains curl, headless, or openai
+  return ua.includes('curl') || ua.includes('headless') || ua.includes('openai');
 }
 
 /**
- * Detect if request is from a suspicious bot/scraper
+ * Detect if request is from a suspicious bot/scraper  
+ * For now, we're allowing curl, headless, and openai - so this returns false
  */
 export function isSuspiciousBot(userAgent: string): boolean {
-  if (!userAgent) return false;
-  
-  const ua = userAgent.toLowerCase();
-  return SUSPICIOUS_PATTERNS.some(pattern => ua.includes(pattern));
+  // With the new simple logic, we're not treating any bots as suspicious
+  // All allowed patterns are handled by isLegitimateBot
+  return false;
 }
 
 /**
- * Rate limiter for legitimate bots (more permissive)
+ * Rate limiter for legitimate bots (very permissive)
  */
 export const legitimateBotRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 300, // Allow 300 requests per 15 minutes for legitimate bots
+  max: 500, // Allow 500 requests per 15 minutes for legitimate bots
   message: {
     error: 'Rate limit exceeded for bot traffic',
+    retryAfter: '15 minutes'
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+/**
+ * Very permissive rate limiter for API endpoints
+ */
+export const apiPermissiveRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 1000, // Allow 1000 requests per 15 minutes for API access
+  message: {
+    error: 'API rate limit exceeded for bot traffic',
     retryAfter: '15 minutes'
   },
   standardHeaders: true,
