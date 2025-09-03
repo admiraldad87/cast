@@ -11,7 +11,12 @@ const LEGITIMATE_BOTS = [
   'ChatGPT-User',
   'GPTBot',
   'OpenAI',
+  'ChatGPT',
+  'GPT-4',
+  'GPT-3.5',
   'ClaudeBot',
+  'Claude-',
+  'Anthropic',
   'Googlebot',
   'Bingbot',
   'facebookexternalhit',
@@ -104,26 +109,56 @@ export const regularUserRateLimit = rateLimit({
  * Applies appropriate rate limiting based on user agent analysis
  */
 export const botDetectionMiddleware = (req: Request, res: Response, next: NextFunction) => {
-  const userAgent = req.get('User-Agent') || '';
-  
-  // Add bot detection info to request for logging
-  (req as any).botInfo = {
-    userAgent,
-    isLegitimateBot: isLegitimateBot(userAgent),
-    isSuspiciousBot: isSuspiciousBot(userAgent),
-    isRegularUser: !isLegitimateBot(userAgent) && !isSuspiciousBot(userAgent)
-  };
+  try {
+    const userAgent = req.get('User-Agent') || '';
+    
+    // Add bot detection info to request for logging
+    (req as any).botInfo = {
+      userAgent,
+      isLegitimateBot: isLegitimateBot(userAgent),
+      isSuspiciousBot: isSuspiciousBot(userAgent),
+      isRegularUser: !isLegitimateBot(userAgent) && !isSuspiciousBot(userAgent)
+    };
 
-  // Apply appropriate rate limiting
-  if (isLegitimateBot(userAgent)) {
-    console.log(`✅ Legitimate bot detected: ${userAgent.substring(0, 100)}...`);
-    legitimateBotRateLimit(req, res, next);
-  } else if (isSuspiciousBot(userAgent)) {
-    console.log(`⚠️  Suspicious bot detected: ${userAgent.substring(0, 100)}...`);
-    suspiciousBotRateLimit(req, res, next);
-  } else {
-    // Regular user - apply standard rate limiting
-    regularUserRateLimit(req, res, next);
+    // Apply appropriate rate limiting with error handling
+    if (isLegitimateBot(userAgent)) {
+      console.log(`✅ Legitimate bot detected: ${userAgent.substring(0, 100)}...`);
+      legitimateBotRateLimit(req, res, (err) => {
+        if (err) {
+          console.error('Rate limit error for legitimate bot:', err);
+          // Continue without rate limiting on error
+          next();
+        } else {
+          next();
+        }
+      });
+    } else if (isSuspiciousBot(userAgent)) {
+      console.log(`⚠️  Suspicious bot detected: ${userAgent.substring(0, 100)}...`);
+      suspiciousBotRateLimit(req, res, (err) => {
+        if (err) {
+          console.error('Rate limit error for suspicious bot:', err);
+          // Continue without rate limiting on error
+          next();
+        } else {
+          next();
+        }
+      });
+    } else {
+      // Regular user - apply standard rate limiting
+      regularUserRateLimit(req, res, (err) => {
+        if (err) {
+          console.error('Rate limit error for regular user:', err);
+          // Continue without rate limiting on error
+          next();
+        } else {
+          next();
+        }
+      });
+    }
+  } catch (error) {
+    console.error('Bot detection middleware error:', error);
+    // Continue without bot detection on error
+    next();
   }
 };
 
@@ -132,21 +167,63 @@ export const botDetectionMiddleware = (req: Request, res: Response, next: NextFu
  * More permissive for legitimate bots accessing public content
  */
 export const apiEndpointBotMiddleware = (req: Request, res: Response, next: NextFunction) => {
-  const userAgent = req.get('User-Agent') || '';
-  
-  if (isLegitimateBot(userAgent)) {
-    // Very permissive for legitimate bots on API endpoints
-    const permissiveRateLimit = rateLimit({
-      windowMs: 15 * 60 * 1000, // 15 minutes
-      max: 500, // Allow 500 requests per 15 minutes
-      message: {
-        error: 'API rate limit exceeded for bot traffic',
-        retryAfter: '15 minutes'
-      },
-    });
-    permissiveRateLimit(req, res, next);
-  } else {
-    // Use regular bot detection for non-legitimate bots
-    botDetectionMiddleware(req, res, next);
+  try {
+    const userAgent = req.get('User-Agent') || '';
+    
+    // Add bot detection info to request for logging
+    (req as any).botInfo = {
+      userAgent,
+      isLegitimateBot: isLegitimateBot(userAgent),
+      isSuspiciousBot: isSuspiciousBot(userAgent),
+      isRegularUser: !isLegitimateBot(userAgent) && !isSuspiciousBot(userAgent)
+    };
+    
+    if (isLegitimateBot(userAgent)) {
+      console.log(`✅ Legitimate bot accessing API: ${userAgent.substring(0, 100)}...`);
+      
+      // Very permissive for legitimate bots on API endpoints
+      const permissiveRateLimit = rateLimit({
+        windowMs: 15 * 60 * 1000, // 15 minutes
+        max: 500, // Allow 500 requests per 15 minutes
+        message: {
+          error: 'API rate limit exceeded for bot traffic',
+          retryAfter: '15 minutes'
+        },
+        standardHeaders: true,
+        legacyHeaders: false,
+      });
+      permissiveRateLimit(req, res, (err) => {
+        if (err) {
+          console.error('API rate limit error for legitimate bot:', err);
+          next();
+        } else {
+          next();
+        }
+      });
+    } else if (isSuspiciousBot(userAgent)) {
+      console.log(`⚠️  Suspicious bot accessing API: ${userAgent.substring(0, 100)}...`);
+      suspiciousBotRateLimit(req, res, (err) => {
+        if (err) {
+          console.error('API rate limit error for suspicious bot:', err);
+          next();
+        } else {
+          next();
+        }
+      });
+    } else {
+      // Regular user - apply standard rate limiting
+      regularUserRateLimit(req, res, (err) => {
+        if (err) {
+          console.error('API rate limit error for regular user:', err);
+          next();
+        } else {
+          next();
+        }
+      });
+    }
+  } catch (error) {
+    console.error('API bot detection middleware error:', error);
+    // Continue without bot detection on error
+    next();
   }
 };

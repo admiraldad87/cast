@@ -55,6 +55,9 @@ if (isProduction) {
 
   // Initialize the express app for development
   const app = express();
+  
+  // Configure trust proxy for rate limiting (MUST be first)
+  app.set('trust proxy', 1);
 
   // Enable CORS for all routes
   app.use(cors({
