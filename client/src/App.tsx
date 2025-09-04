@@ -5,6 +5,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { HelmetProvider } from "react-helmet-async";
 import { Toaster } from "@/components/ui/toaster";
 import NotFound from "@/pages/not-found";
+import TestGenerator from "@/pages/admin/test-generator";
 import Home from "@/pages/home";
 import AddCast from "@/pages/add-cast";
 import CastsPage from "@/pages/casts";
@@ -179,6 +180,16 @@ function Router() {
       <Route path="/maintenance" component={MaintenancePage} />
       
       {/* Admin routes */}
+      <Route
+        path="create"
+        component={() => (
+          <ProtectedRoute
+            component={TestGenerator}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
       <Route
         path="/admin"
         component={() => (
