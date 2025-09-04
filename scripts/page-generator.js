@@ -29,6 +29,7 @@ const config = {
   templatesPath: path.join(__dirname, '..', 'client', 'src', 'pages', 'templates'),
   appTsxPath: path.join(__dirname, '..', 'client', 'src', 'App.tsx'),
   routesPath: path.join(__dirname, '..', 'server', 'routes.ts'),
+  serverIndexPath: path.join(__dirname, '..', 'server', 'index.ts'),
 };
 
 // Layout wrapper templates
@@ -349,13 +350,23 @@ async function generatePage(options) {
   await fs.writeFile(pageFilePath, pageContent);
   console.log(`✅ Created page component: ${pageFilePath}`);
 
+  // Build the correct route path
+  const finalRoutePath = pagePath || `${isAdmin ? '/admin' : ''}/${fileName}`;
+
   // Add route to App.tsx
   await addRouteToApp({
     name: componentName,
-    path: pagePath || `/${fileName}`,
+    path: finalRoutePath,
     layout,
     isAdmin,
     fileName,
+  });
+
+  // Add route to server validation
+  await addServerRouteValidation({
+    path: finalRoutePath,
+    isAdmin,
+    name: componentName,
   });
 
   // Create API routes if requested
@@ -378,7 +389,7 @@ async function generatePage(options) {
   console.log(`🎉 Page generation complete for: ${name}`);
   return {
     component: pageFilePath,
-    route: pagePath || `/${fileName}`,
+    route: finalRoutePath,
     api: apiEndpoint,
   };
 }
@@ -584,6 +595,50 @@ async function migrateAllPages() {
   }
   
   return migrationReport;
+}
+
+/**
+ * Add route to server route validation in server/index.ts
+ */
+async function addServerRouteValidation({ path: routePath, isAdmin, name }) {
+  try {
+    console.log(`📋 Adding server route validation for: ${routePath}`);
+    
+    const serverContent = await fs.readFile(config.serverIndexPath, 'utf-8');
+    
+    // Generate route pattern based on admin/public
+    const routePattern = `        { pattern: /^\\${routePath.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&')}$/,  exact: true },`;
+    const comment = isAdmin ? `// ${name}` : `// ${name}`;
+    const fullRouteEntry = `${routePattern.padEnd(80)}${comment}`;
+    
+    // Check if route already exists
+    if (serverContent.includes(routePattern)) {
+      console.log(`⚠️  Route validation already exists for: ${routePath}`);
+      return;
+    }
+    
+    // Find the insertion point (before the closing bracket of validRoutePatterns)
+    const insertionPoint = serverContent.lastIndexOf('      ];');
+    
+    if (insertionPoint === -1) {
+      console.error('❌ Could not find validRoutePatterns array in server/index.ts');
+      return;
+    }
+    
+    // Insert the new route before the closing bracket
+    const updatedContent = [
+      serverContent.slice(0, insertionPoint),
+      fullRouteEntry,
+      '\n',
+      serverContent.slice(insertionPoint)
+    ].join('');
+    
+    await fs.writeFile(config.serverIndexPath, updatedContent);
+    console.log(`✅ Added server route validation: ${routePath}`);
+    
+  } catch (error) {
+    console.error(`❌ Failed to add server route validation: ${error.message}`);
+  }
 }
 
 /**

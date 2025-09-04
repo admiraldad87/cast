@@ -5,6 +5,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { HelmetProvider } from "react-helmet-async";
 import { Toaster } from "@/components/ui/toaster";
 import NotFound from "@/pages/not-found";
+import FinalTest from "@/pages/admin/final-test";
 import SimpleTest from "@/pages/simple-test";
 import TestGenerator from "@/pages/admin/test-generator";
 import Home from "@/pages/home";
@@ -181,6 +182,26 @@ function Router() {
       <Route path="/maintenance" component={MaintenancePage} />
       
       {/* Admin routes */}
+      <Route
+        path="/admin/final-test"
+        component={() => (
+          <ProtectedRoute
+            component={FinalTest}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/test-auto-routes"
+        component={() => (
+          <ProtectedRoute
+            component={TestAutoRoutes}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
       <Route
         path="create"
         component={() => (
