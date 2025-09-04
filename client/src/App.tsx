@@ -620,6 +620,16 @@ function Router() {
           />
         )}
       />
+      <Route
+        path="/admin/feature-management"
+        component={() => (
+          <ProtectedRoute
+            component={FeatureManagement}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
 
       {/* Public routes */}
       <Route path="/" component={() => <PublicRoute component={Home} />} />
