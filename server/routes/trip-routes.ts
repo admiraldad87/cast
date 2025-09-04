@@ -310,7 +310,7 @@ export function registerTripRoutes(app: Express) {
         return res.status(404).json({ error: "Trip not found" });
       }
       
-      if (existingTrip.userId !== req.user.userId) {
+      if (existingTrip.userId !== req.user.id) {
         return res.status(403).json({ error: "Access denied" });
       }
       
@@ -324,12 +324,12 @@ export function registerTripRoutes(app: Express) {
       // Check for achievements if trip was just completed
       if (updateData.status === 'completed' && existingTrip.status !== 'completed') {
         try {
-          const newAchievements = await achievementService.checkTripAchievements(tripId, req.user.userId);
+          const newAchievements = await achievementService.checkTripAchievements(tripId, req.user.id);
           
           // Send completion notification if achievements were earned
           if (newAchievements.length > 0) {
             await notificationService.sendTripCompletionNotification(
-              req.user.userId, 
+              req.user.id, 
               tripId, 
               newAchievements
             );
