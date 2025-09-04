@@ -10456,24 +10456,6 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     res.status(404).sendFile('index.html', { root: './client' });
   });
 
-  // Admin SPA fallback routes - handle direct URL access to admin pages
-  // This ensures all admin routes that don't have specific server endpoints fall back to React SPA
-  app.get('/admin/*', (req, res, next) => {
-    // Skip if this is an API request
-    if (req.path.startsWith('/admin/api') || req.path.startsWith('/api/admin')) {
-      return next();
-    }
-    
-    // For direct admin page access, serve the React app
-    // The React router will handle the routing client-side
-    // In development, let Vite middleware handle it; in production use dist folder
-    if (process.env.NODE_ENV === 'production') {
-      res.sendFile('index.html', { root: './client/dist' });
-    } else {
-      // In development, let the request continue to Vite middleware
-      next();
-    }
-  });
 
 
   

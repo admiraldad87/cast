@@ -5,6 +5,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { HelmetProvider } from "react-helmet-async";
 import { Toaster } from "@/components/ui/toaster";
 import NotFound from "@/pages/not-found";
+import SimpleTest from "@/pages/simple-test";
 import TestGenerator from "@/pages/admin/test-generator";
 import Home from "@/pages/home";
 import AddCast from "@/pages/add-cast";
@@ -643,6 +644,14 @@ function Router() {
       />
 
       {/* Public routes */}
+      <Route
+        path="/simple-test"
+        component={() => (
+          <PublicRoute
+            component={SimpleTest}
+          />
+        )}
+      />
       <Route path="/" component={() => <PublicRoute component={Home} />} />
       <Route path="/add-cast" component={() => <PublicRoute component={AddCast} />} />
       <Route path="/casts" component={() => <PublicRoute component={CastsPage} />} />
