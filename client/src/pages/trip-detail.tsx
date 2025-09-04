@@ -9,6 +9,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -41,10 +43,15 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
-  FileText
+  FileText,
+  Settings,
+  Ban,
+  CheckCircle,
+  Trash2
 } from 'lucide-react';
 import { format } from 'date-fns';
 import TripMap from '@/components/TripMap';
+import { apiRequest } from '@/lib/queryClient';
 
 interface Trip {
   id: number;
@@ -167,6 +174,17 @@ const catchFormSchema = z.object({
   photoUrls: z.array(z.string()).default([]),
 });
 
+const editTripFormSchema = z.object({
+  title: z.string().min(1, "Title is required"),
+  description: z.string().optional(),
+  status: z.enum(['planned', 'active', 'completed', 'cancelled']),
+  isPublic: z.boolean(),
+  difficulty: z.enum(['easy', 'moderate', 'hard', 'expert']).optional(),
+  tags: z.array(z.string()).default([]),
+  equipment: z.array(z.string()).default([]),
+  notes: z.string().optional(),
+});
+
 const statusColors = {
   planned: 'bg-blue-100 text-blue-800',
   active: 'bg-green-100 text-green-800',
@@ -196,6 +214,7 @@ export default function TripDetailPage() {
   const [lightboxImages, setLightboxImages] = useState<{ url: string; caption?: string }[]>([]);
   const [editingCatchId, setEditingCatchId] = useState<number | null>(null);
   const [editingCatchPhotos, setEditingCatchPhotos] = useState<string[]>([]);
+  const [isEditTripOpen, setIsEditTripOpen] = useState(false);
 
   // Add catch form
   const catchForm = useForm<z.infer<typeof catchFormSchema>>({
@@ -214,6 +233,21 @@ export default function TripDetailPage() {
 
   // Watch species selection to show/hide conditional fields
   const watchedSpecies = catchForm.watch('species');
+
+  // Edit trip form
+  const editTripForm = useForm<z.infer<typeof editTripFormSchema>>({
+    resolver: zodResolver(editTripFormSchema),
+    defaultValues: {
+      title: '',
+      description: '',
+      status: 'planned',
+      isPublic: true,
+      difficulty: undefined,
+      tags: [],
+      equipment: [],
+      notes: ''
+    }
+  });
 
   // Lightbox functionality
   const openLightbox = (images: { url: string; caption?: string }[], index: number) => {
@@ -452,6 +486,37 @@ export default function TripDetailPage() {
     createCatchMutation.mutate(data);
   };
 
+  // Handle edit trip
+  const handleEditTrip = () => {
+    if (trip) {
+      editTripForm.reset({
+        title: trip.title,
+        description: trip.description || '',
+        status: trip.status,
+        isPublic: trip.isPublic,
+        difficulty: trip.difficulty,
+        tags: trip.tags || [],
+        equipment: trip.equipment || [],
+        notes: trip.notes || ''
+      });
+      setIsEditTripOpen(true);
+    }
+  };
+
+  const handleEditTripSubmit = (data: z.infer<typeof editTripFormSchema>) => {
+    updateTripMutation.mutate(data);
+  };
+
+  const handleCancelTrip = () => {
+    if (window.confirm('Are you sure you want to cancel this trip?')) {
+      cancelTripMutation.mutate();
+    }
+  };
+
+  const handleCompleteTrip = () => {
+    completeTripMutation.mutate();
+  };
+
   // Waypoint management mutations
   const createWaypointMutation = useMutation({
     mutationFn: async ({ lat, lng, name, description, type }: { 
@@ -596,6 +661,70 @@ export default function TripDetailPage() {
     },
   });
 
+  // Trip update mutation
+  const updateTripMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof editTripFormSchema>) => {
+      return await apiRequest('PUT', `/api/trips/${id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['trip', id] });
+      setIsEditTripOpen(false);
+      toast({
+        title: "Trip updated successfully",
+        description: "Your trip has been updated.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update trip",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Trip cancel mutation
+  const cancelTripMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest('PUT', `/api/trips/${id}`, { status: 'cancelled' });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['trip', id] });
+      toast({
+        title: "Trip cancelled",
+        description: "Your trip has been cancelled.",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to cancel trip",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Trip complete mutation
+  const completeTripMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest('PUT', `/api/trips/${id}`, { status: 'completed' });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['trip', id] });
+      toast({
+        title: "Trip completed",
+        description: "Your trip has been marked as completed!",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to complete trip",
+        variant: "destructive",
+      });
+    },
+  });
+
   const formatDuration = (minutes?: number) => {
     if (!minutes) return 'N/A';
     const hours = Math.floor(minutes / 60);
@@ -715,21 +844,48 @@ export default function TripDetailPage() {
             )}
             
             {isOwner && (
-              <Button 
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  setActiveTab('route');
-                  setIsEditingRoute(true);
-                  toast({
-                    title: 'Edit mode enabled',
-                    description: 'You can now add, edit, or remove waypoints on your route.',
-                  });
-                }}
-                className="bg-white/90 text-gray-900 border-white/20 hover:bg-white hover:text-gray-900"
-              >
-                <Edit className="w-4 h-4" />
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button 
+                    variant="secondary"
+                    size="sm"
+                    className="bg-white/90 text-gray-900 border-white/20 hover:bg-white hover:text-gray-900"
+                  >
+                    <MoreVertical className="w-4 h-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuItem onClick={handleEditTrip}>
+                    <Edit className="w-4 h-4 mr-2" />
+                    Edit Trip
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    onClick={() => {
+                      setActiveTab('route');
+                      setIsEditingRoute(true);
+                      toast({
+                        title: 'Edit mode enabled',
+                        description: 'You can now add, edit, or remove waypoints on your route.',
+                      });
+                    }}
+                  >
+                    <MapPin className="w-4 h-4 mr-2" />
+                    Edit Route
+                  </DropdownMenuItem>
+                  {trip.status === 'planned' && (
+                    <DropdownMenuItem onClick={handleCompleteTrip}>
+                      <CheckCircle className="w-4 h-4 mr-2" />
+                      Mark Complete
+                    </DropdownMenuItem>
+                  )}
+                  {trip.status !== 'cancelled' && (
+                    <DropdownMenuItem onClick={handleCancelTrip} className="text-red-600">
+                      <X className="w-4 h-4 mr-2" />
+                      Cancel Trip
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
             
             <Button 
@@ -1694,6 +1850,161 @@ export default function TripDetailPage() {
           )}
         </div>
       </div>
+
+      {/* Edit Trip Modal */}
+      <Dialog open={isEditTripOpen} onOpenChange={setIsEditTripOpen}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Edit Trip</DialogTitle>
+            <DialogDescription>
+              Update your trip details and settings.
+            </DialogDescription>
+          </DialogHeader>
+          <Form {...editTripForm}>
+            <form onSubmit={editTripForm.handleSubmit(handleEditTripSubmit)} className="space-y-4">
+              <FormField
+                control={editTripForm.control}
+                name="title"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Trip Title *</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter trip title..." {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              
+              <FormField
+                control={editTripForm.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description</FormLabel>
+                    <FormControl>
+                      <Textarea 
+                        placeholder="Describe your fishing trip..."
+                        className="min-h-[100px]"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={editTripForm.control}
+                  name="status"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Status</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select status" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="planned">Planned</SelectItem>
+                          <SelectItem value="active">Active</SelectItem>
+                          <SelectItem value="completed">Completed</SelectItem>
+                          <SelectItem value="cancelled">Cancelled</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={editTripForm.control}
+                  name="difficulty"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Difficulty</FormLabel>
+                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select difficulty" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="easy">Easy</SelectItem>
+                          <SelectItem value="moderate">Moderate</SelectItem>
+                          <SelectItem value="hard">Hard</SelectItem>
+                          <SelectItem value="expert">Expert</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <FormField
+                control={editTripForm.control}
+                name="isPublic"
+                render={({ field }) => (
+                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3">
+                    <div className="space-y-0.5">
+                      <FormLabel>Public Trip</FormLabel>
+                      <FormDescription>
+                        Make this trip visible to other users
+                      </FormDescription>
+                    </div>
+                    <FormControl>
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={field.onChange}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={editTripForm.control}
+                name="notes"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Private Notes</FormLabel>
+                    <FormControl>
+                      <Textarea 
+                        placeholder="Add private notes about this trip..."
+                        className="min-h-[80px]"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      These notes are only visible to you
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="flex justify-end gap-3 pt-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsEditTripOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={updateTripMutation.isPending}
+                >
+                  {updateTripMutation.isPending ? 'Saving...' : 'Save Changes'}
+                </Button>
+              </div>
+            </form>
+          </Form>
+        </DialogContent>
+      </Dialog>
 
       {/* Lightbox Modal */}
       {lightboxOpen && (
