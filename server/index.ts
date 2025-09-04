@@ -508,6 +508,8 @@ if (isProduction) {
         { pattern: /^\/admin\/verification-requests$/,  exact: true }, // Verification requests
         { pattern: /^\/admin\/testing-reports$/,  exact: true },       // Testing reports
         { pattern: /^\/admin\/redirects$/,  exact: true },            // Redirect management
+        { pattern: /^\/admin\/feature-management$/,  exact: true },    // Feature management
+        { pattern: /^\/simple-test$/,  exact: true },                 // Simple test page
       ];
 
       // Check if the path matches any valid route pattern
