@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
+import { apiRequest } from '@/lib/query-client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -104,22 +105,16 @@ const FeatureManagement: React.FC = () => {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [categoriesResponse, featuresResponse] = await Promise.all([
-        fetch('/api/admin/features/categories'),
-        fetch('/api/admin/features/features')
+      const [categoriesData, featuresData] = await Promise.all([
+        apiRequest('/api/admin/features/categories'),
+        apiRequest('/api/admin/features/features')
       ]);
 
-      if (categoriesResponse.ok && featuresResponse.ok) {
-        const categoriesData = await categoriesResponse.json();
-        const featuresData = await featuresResponse.json();
-        setCategories(categoriesData);
-        setFeatures(featuresData);
-        
-        // Expand first few categories by default
-        setExpandedCategories(new Set(categoriesData.slice(0, 3).map((c: FeatureCategory) => c.id)));
-      } else {
-        throw new Error('Failed to load data');
-      }
+      setCategories(categoriesData);
+      setFeatures(featuresData);
+      
+      // Expand first few categories by default
+      setExpandedCategories(new Set(categoriesData.slice(0, 3).map((c: FeatureCategory) => c.id)));
     } catch (error) {
       console.error('Error loading data:', error);
       toast({
@@ -162,23 +157,19 @@ const FeatureManagement: React.FC = () => {
         : '/api/admin/features/categories';
       const method = editingCategory ? 'PUT' : 'POST';
 
-      const response = await fetch(url, {
+      await apiRequest(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(categoryData),
       });
 
-      if (response.ok) {
-        toast({
-          title: 'Success',
-          description: `Category ${editingCategory ? 'updated' : 'created'} successfully`,
-        });
-        setShowCategoryModal(false);
-        setEditingCategory(null);
-        loadData();
-      } else {
-        throw new Error('Failed to save category');
-      }
+      toast({
+        title: 'Success',
+        description: `Category ${editingCategory ? 'updated' : 'created'} successfully`,
+      });
+      setShowCategoryModal(false);
+      setEditingCategory(null);
+      loadData();
     } catch (error) {
       toast({
         title: 'Error',
@@ -196,23 +187,19 @@ const FeatureManagement: React.FC = () => {
         : '/api/admin/features/features';
       const method = editingFeature ? 'PUT' : 'POST';
 
-      const response = await fetch(url, {
+      await apiRequest(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(featureData),
       });
 
-      if (response.ok) {
-        toast({
-          title: 'Success',
-          description: `Feature ${editingFeature ? 'updated' : 'created'} successfully`,
-        });
-        setShowFeatureModal(false);
-        setEditingFeature(null);
-        loadData();
-      } else {
-        throw new Error('Failed to save feature');
-      }
+      toast({
+        title: 'Success',
+        description: `Feature ${editingFeature ? 'updated' : 'created'} successfully`,
+      });
+      setShowFeatureModal(false);
+      setEditingFeature(null);
+      loadData();
     } catch (error) {
       toast({
         title: 'Error',
@@ -225,20 +212,15 @@ const FeatureManagement: React.FC = () => {
   // Delete category
   const deleteCategory = async (categoryId: number) => {
     try {
-      const response = await fetch(`/api/admin/features/categories/${categoryId}`, {
+      await apiRequest(`/api/admin/features/categories/${categoryId}`, {
         method: 'DELETE',
       });
 
-      if (response.ok) {
-        toast({
-          title: 'Success',
-          description: 'Category deleted successfully',
-        });
-        loadData();
-      } else {
-        const error = await response.json();
-        throw new Error(error.error || 'Failed to delete category');
-      }
+      toast({
+        title: 'Success',
+        description: 'Category deleted successfully',
+      });
+      loadData();
     } catch (error) {
       toast({
         title: 'Error',
@@ -251,19 +233,15 @@ const FeatureManagement: React.FC = () => {
   // Delete feature
   const deleteFeature = async (featureId: number) => {
     try {
-      const response = await fetch(`/api/admin/features/features/${featureId}`, {
+      await apiRequest(`/api/admin/features/features/${featureId}`, {
         method: 'DELETE',
       });
 
-      if (response.ok) {
-        toast({
-          title: 'Success',
-          description: 'Feature deleted successfully',
-        });
-        loadData();
-      } else {
-        throw new Error('Failed to delete feature');
-      }
+      toast({
+        title: 'Success',
+        description: 'Feature deleted successfully',
+      });
+      loadData();
     } catch (error) {
       toast({
         title: 'Error',
