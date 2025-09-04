@@ -57,6 +57,7 @@ import mediaLibraryRoutes from "./routes/media-library-routes";
 import adminDashboardRoutes from "./routes/admin-dashboard-comprehensive";
 import strikeTimeRoutes from "./routes/striketime";
 import { registerTripRoutes } from "./routes/trip-routes";
+import featureManagementRoutes from "./routes/feature-management-routes";
 // Removed problematic import - will load dynamically
 import { faqs, insertFaqSchema } from '@shared/schema';
 import { verifyToken } from './jwt-auth';
@@ -10353,6 +10354,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/api/notifications', notificationRoutes);
   app.use('/api/seo', seoRoutes); // Add SEO management routes
   app.use('/api/cms', cmsRoutes); // Add custom CMS integration
+  app.use('/api/admin/features', featureManagementRoutes); // Feature management system
   app.use('/', countyRoutes); // Add county filtering routes
   
   // Load forum and community routes

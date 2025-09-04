@@ -1985,3 +1985,76 @@ export type InsertTripCatch = z.infer<typeof insertTripCatchSchema>;
 export type InsertTripComment = z.infer<typeof insertTripCommentSchema>;
 export type InsertTripAchievement = z.infer<typeof insertTripAchievementSchema>;
 export type InsertUserTripAchievement = z.infer<typeof insertUserTripAchievementSchema>;
+
+// Feature Management System
+export const featureCategories = pgTable("feature_categories", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description"),
+  icon: text("icon"), // For UI icons like 🎣, 👥, etc.
+  color: text("color"), // For category color themes
+  position: integer("position").default(0), // For ordering
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const platformFeatures = pgTable("platform_features", {
+  id: serial("id").primaryKey(),
+  categoryId: integer("category_id").references(() => featureCategories.id).notNull(),
+  name: text("name").notNull(),
+  description: text("description"),
+  status: text("status").default("active"), // active, inactive, beta, deprecated
+  priority: text("priority").default("medium"), // low, medium, high, critical
+  version: text("version"), // Feature version like "v1.0", "v2.1"
+  implementationNotes: text("implementation_notes"), // Technical notes
+  adminNotes: text("admin_notes"), // Admin-only notes
+  userFacing: boolean("user_facing").default(true), // Whether users see this feature
+  requiresAuth: boolean("requires_auth").default(false),
+  position: integer("position").default(0), // For ordering within category
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Relations for feature management
+export const featureCategoriesRelations = relations(featureCategories, ({ many }) => ({
+  features: many(platformFeatures),
+}));
+
+export const platformFeaturesRelations = relations(platformFeatures, ({ one }) => ({
+  category: one(featureCategories, {
+    fields: [platformFeatures.categoryId],
+    references: [featureCategories.id],
+  }),
+}));
+
+// Zod schemas for feature management
+export const insertFeatureCategorySchema = createInsertSchema(featureCategories, {
+  name: z.string().min(1, "Category name is required"),
+  description: z.string().optional(),
+  icon: z.string().optional(),
+  color: z.string().optional(),
+  position: z.number().int().min(0).default(0),
+  isActive: z.boolean().default(true),
+}).omit({ id: true, createdAt: true, updatedAt: true });
+
+export const insertPlatformFeatureSchema = createInsertSchema(platformFeatures, {
+  name: z.string().min(1, "Feature name is required"),
+  description: z.string().optional(),
+  status: z.enum(["active", "inactive", "beta", "deprecated"]).default("active"),
+  priority: z.enum(["low", "medium", "high", "critical"]).default("medium"),
+  version: z.string().optional(),
+  implementationNotes: z.string().optional(),
+  adminNotes: z.string().optional(),
+  userFacing: z.boolean().default(true),
+  requiresAuth: z.boolean().default(false),
+  position: z.number().int().min(0).default(0),
+}).omit({ id: true, createdAt: true, updatedAt: true });
+
+// Select types
+export type FeatureCategory = typeof featureCategories.$inferSelect;
+export type PlatformFeature = typeof platformFeatures.$inferSelect;
+
+// Insert types
+export type InsertFeatureCategory = z.infer<typeof insertFeatureCategorySchema>;
+export type InsertPlatformFeature = z.infer<typeof insertPlatformFeatureSchema>;
