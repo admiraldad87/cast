@@ -1,0 +1,10 @@
+[2025-05-06T16:17:22.042Z] Successfully added updated_at column to users table
+[2025-05-10T21:54:30.317Z] Lures table exists, can proceed with creating price tables
+[2025-05-10T21:54:30.319Z] Creating lure price tables if they don't exist...
+[2025-05-10T21:54:30.396Z] Created lure_sources table
+[2025-05-10T21:54:30.440Z] Created lure_prices table
+[2025-05-10T21:54:30.478Z] Created lure_price_history table
+[2025-05-10T21:54:30.515Z] Created user_price_alerts table
+[2025-05-10T21:54:30.552Z] Created lure_scraping_logs table
+[2025-05-10T21:54:30.585Z] Successfully verified 5 lure price tables
+[2025-05-10T21:54:30.586Z] Tables created are: lure_sources, lure_prices, lure_price_history, user_price_alerts, lure_scraping_logs

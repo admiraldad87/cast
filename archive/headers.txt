@@ -1,0 +1,19 @@
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Vary: Origin
+Access-Control-Allow-Credentials: true
+X-Content-Type-Options: nosniff
+Cache-Control: no-store, no-cache, must-revalidate, proxy-revalidate
+Content-Type: application/json; charset=utf-8
+X-API-Route: true
+Pragma: no-cache
+Expires: 0
+Surrogate-Control: no-store
+Set-Cookie: auth-token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOjQsImVtYWlsIjoiYWRtaW5AZXhhbXBsZS5jb20iLCJ1c2VybmFtZSI6ImFkbWluIiwiaWF0IjoxNzUyODAyNjUwLCJleHAiOjE3NTM0MDc0NTB9.A5nJmw_wSCw57VhBTEm8P5weiEdFtblA11PrgKD1ea4; Max-Age=604800; Path=/; Expires=Fri, 25 Jul 2025 01:37:30 GMT; HttpOnly; SameSite=Strict
+Set-Cookie: connect.sid=s%3AihH_GpQ18tS5zYkrkmVWaz7PrPhZwN-3.fJoJpFjYXyHM3YZrSlMG%2FhA99US57vjiXycy9ftfc%2FA; Path=/; Expires=Sat, 19 Jul 2025 01:37:30 GMT; HttpOnly
+Content-Length: 692
+ETag: W/"2b4-cafECFq+tbwOd/XzNm0v+n/Z5MM"
+Date: Fri, 18 Jul 2025 01:37:30 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
