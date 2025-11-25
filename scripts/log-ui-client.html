@@ -1,0 +1,73 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Log UI</title>
+    <style>
+      body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial; margin: 12px; }
+      #controls { margin-bottom: 8px }
+      #log { background:#0b0b0b; color:#dcdcdc; padding:10px; height:70vh; overflow:auto; white-space:pre-wrap; font-family: monospace; border-radius:6px }
+      button { margin-left:8px }
+      select { min-width:300px }
+    </style>
+  </head>
+  <body>
+    <h3>Live Log Viewer</h3>
+    <div id="controls">
+      <label for="file">Log file</label>
+      <select id="file"></select>
+      <button id="start">Tail</button>
+      <button id="stop">Stop</button>
+      <label style="margin-left:12px"><input id="autoscroll" type="checkbox" checked/> Autoscroll</label>
+    </div>
+    <div id="log">Connecting...</div>
+
+    <script>
+      const fileSelect = document.getElementById('file');
+      const startBtn = document.getElementById('start');
+      const stopBtn = document.getElementById('stop');
+      const logEl = document.getElementById('log');
+      const autoscroll = document.getElementById('autoscroll');
+
+      async function refreshList(){
+        const res = await fetch('/logs/list');
+        const json = await res.json();
+        fileSelect.innerHTML = '';
+        json.forEach(f=>{
+          const opt = document.createElement('option');
+          opt.value = f.name;
+          opt.textContent = `${f.name} (${f.mtime})`;
+          fileSelect.appendChild(opt);
+        });
+      }
+
+      let ws;
+      function connect(){
+        ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/logs/ws');
+        ws.onopen = ()=>{ logEl.textContent = 'Connected. Select a file and click Tail.' };
+        ws.onmessage = (m)=>{
+          try{
+            const d = JSON.parse(m.data);
+            if(d.type === 'line'){
+              logEl.textContent += d.line + '\n';
+              if(autoscroll.checked) logEl.scrollTop = logEl.scrollHeight;
+            } else if(d.type === 'meta'){
+              // ignore
+            }
+          }catch(e){ console.log('msg', m.data) }
+        };
+        ws.onclose = ()=>{ logEl.textContent += '\n[Disconnected]'; };
+      }
+
+      startBtn.addEventListener('click', ()=>{
+        const fname = fileSelect.value;
+        if(!fname) return alert('Choose a log file');
+        logEl.textContent = '';
+        ws.send(JSON.stringify({ action:'tail', file: fname }));
+      });
+      stopBtn.addEventListener('click', ()=>{ ws.send(JSON.stringify({ action:'stop' })); });
+
+      (async ()=>{ await refreshList(); connect(); })();
+    </script>
+  </body>
+</html>
