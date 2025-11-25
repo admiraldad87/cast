@@ -11,7 +11,8 @@
     "db:push": "drizzle-kit push",
     "build:production": "vite build && node build-server.mjs",
     "build:client": "vite build",
-    "start:production": "NODE_ENV=production PORT=5001 NODE_OPTIONS='--max-old-space-size=8192' node index.js"
+    "start:production": "NODE_ENV=production PORT=5001 NODE_OPTIONS='--max-old-space-size=8192' node index.js",
+    "smoke:daemon": "node scripts/continuous-smoke-check.cjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.37.0",
@@ -107,7 +108,6 @@
     "pg": "^8.14.1",
     "playwright": "^1.53.0",
     "playwright-core": "^1.53.0",
-    "puppeteer": "^24.10.1",
     "react": "^18.3.1",
     "react-beautiful-dnd": "^13.1.1",
     "react-day-picker": "^8.10.1",
@@ -146,7 +146,9 @@
     "autoprefixer": "^10.4.20",
     "drizzle-kit": "^0.27.1",
     "esbuild": "^0.24.0",
+    "markdown-it": "^14.1.0",
     "postcss": "^8.4.47",
+    "puppeteer": "^24.31.0",
     "tailwindcss": "^3.4.14",
     "tsx": "^4.19.1",
     "typescript": "5.6.3",

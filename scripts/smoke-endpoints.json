@@ -1,0 +1,9 @@
+{
+  "endpoints": [
+    "http://localhost:5000/",
+    "http://localhost:5000/api/creeks",
+    "http://localhost:5000/api/lures",
+    "http://localhost:5000/api/notifications",
+    "http://localhost:5000/api/auth/whoami"
+  ]
+}
