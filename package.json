@@ -13,7 +13,8 @@
     "build:client": "vite build",
     "start:production": "NODE_ENV=production PORT=5001 NODE_OPTIONS='--max-old-space-size=8192' node index.js",
     "smoke:daemon": "node scripts/continuous-smoke-check.cjs",
-    "logs:ui": "node scripts/log-ui-server.cjs"
+    "logs:ui": "node scripts/log-ui-server.cjs",
+    "dev:logged": "powershell -File scripts/start-dev-logged.ps1"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.37.0",
