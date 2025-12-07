@@ -1,0 +1,554 @@
+Start: 2025-11-25T04:19:39.791Z | duration=8h | interval=300s
+--- Check @ 2025-11-25T04:19:39.794Z ---
+2025-11-25T04:19:39.796Z | http://localhost:5000/ | status=200 | ok=true | ms=364
+2025-11-25T04:19:40.170Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=83
+2025-11-25T04:19:40.262Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=86
+2025-11-25T04:19:40.355Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=49
+2025-11-25T04:19:40.449Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=43
+--- Check @ 2025-11-25T04:24:40.505Z ---
+2025-11-25T04:24:40.511Z | http://localhost:5000/ | status=200 | ok=true | ms=122
+2025-11-25T04:24:40.645Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=71
+2025-11-25T04:24:40.723Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=42
+2025-11-25T04:24:40.781Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=50
+2025-11-25T04:24:40.836Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=35
+--- Check @ 2025-11-25T04:29:40.877Z ---
+2025-11-25T04:29:40.880Z | http://localhost:5000/ | status=200 | ok=true | ms=40
+2025-11-25T04:29:40.981Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=90
+2025-11-25T04:29:41.090Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=65
+2025-11-25T04:29:41.200Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=21
+2025-11-25T04:29:41.230Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=67
+--- Check @ 2025-11-25T04:34:41.309Z ---
+2025-11-25T04:34:41.313Z | http://localhost:5000/ | status=200 | ok=true | ms=53
+2025-11-25T04:34:41.371Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=79
+2025-11-25T04:34:41.468Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=205
+2025-11-25T04:34:41.684Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=49
+2025-11-25T04:34:41.739Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=45
+--- Check @ 2025-11-25T04:39:41.789Z ---
+2025-11-25T04:39:41.792Z | http://localhost:5000/ | status=200 | ok=true | ms=37
+2025-11-25T04:39:41.838Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=55
+2025-11-25T04:39:41.898Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=56
+2025-11-25T04:39:41.966Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=34
+2025-11-25T04:39:42.003Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=35
+--- Check @ 2025-11-25T04:44:42.036Z ---
+2025-11-25T04:44:42.038Z | http://localhost:5000/ | status=200 | ok=true | ms=41
+2025-11-25T04:44:42.097Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=53
+2025-11-25T04:44:42.156Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=43
+2025-11-25T04:44:42.203Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=37
+2025-11-25T04:44:42.250Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=46
+--- Check @ 2025-11-25T04:49:42.300Z ---
+2025-11-25T04:49:42.302Z | http://localhost:5000/ | status=200 | ok=true | ms=37
+2025-11-25T04:49:42.344Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=53
+2025-11-25T04:49:42.422Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=50
+2025-11-25T04:49:42.489Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=40
+2025-11-25T04:49:42.533Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=40
+--- Check @ 2025-11-25T04:54:42.583Z ---
+2025-11-25T04:54:42.586Z | http://localhost:5000/ | status=200 | ok=true | ms=42
+2025-11-25T04:54:42.633Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=51
+2025-11-25T04:54:42.688Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=47
+2025-11-25T04:54:42.754Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=31
+2025-11-25T04:54:42.788Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=42
+--- Check @ 2025-11-25T04:59:42.836Z ---
+2025-11-25T04:59:42.838Z | http://localhost:5000/ | status=200 | ok=true | ms=32
+2025-11-25T04:59:42.875Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=48
+2025-11-25T04:59:42.939Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=46
+2025-11-25T04:59:42.989Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=39
+2025-11-25T04:59:43.038Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=20
+--- Check @ 2025-11-25T05:04:43.082Z ---
+2025-11-25T05:04:43.084Z | http://localhost:5000/ | status=200 | ok=true | ms=32
+2025-11-25T05:04:43.131Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=46
+2025-11-25T05:04:43.186Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=43
+2025-11-25T05:04:43.240Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=35
+2025-11-25T05:04:43.288Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=43
+--- Check @ 2025-11-25T05:09:43.341Z ---
+2025-11-25T05:09:43.344Z | http://localhost:5000/ | status=200 | ok=true | ms=30
+2025-11-25T05:09:43.378Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=44
+2025-11-25T05:09:43.440Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=36
+2025-11-25T05:09:43.481Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=37
+2025-11-25T05:09:43.527Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=34
+--- Check @ 2025-11-25T05:14:43.569Z ---
+2025-11-25T05:14:43.571Z | http://localhost:5000/ | status=200 | ok=true | ms=27
+2025-11-25T05:14:43.607Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=51
+2025-11-25T05:14:43.661Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=39
+2025-11-25T05:14:43.705Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=24
+2025-11-25T05:14:43.742Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=20
+--- Check @ 2025-11-25T05:19:43.764Z ---
+2025-11-25T05:19:43.766Z | http://localhost:5000/ | status=200 | ok=true | ms=30
+2025-11-25T05:19:43.802Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=56
+2025-11-25T05:19:43.863Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=53
+2025-11-25T05:19:43.926Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=38
+2025-11-25T05:19:43.968Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=31
+--- Check @ 2025-11-25T05:24:44.026Z ---
+2025-11-25T05:24:44.029Z | http://localhost:5000/ | status=200 | ok=true | ms=29
+2025-11-25T05:24:44.074Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=44
+2025-11-25T05:24:44.122Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=40
+2025-11-25T05:24:44.169Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=29
+2025-11-25T05:24:44.212Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=38
+--- Check @ 2025-11-25T05:29:44.256Z ---
+2025-11-25T05:29:44.258Z | http://localhost:5000/ | status=200 | ok=true | ms=29
+2025-11-25T05:29:44.293Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=44
+2025-11-25T05:29:44.341Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=39
+2025-11-25T05:29:44.384Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=31
+2025-11-25T05:29:44.437Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=38
+--- Check @ 2025-11-25T05:34:44.477Z ---
+2025-11-25T05:34:44.479Z | http://localhost:5000/ | status=200 | ok=true | ms=32
+2025-11-25T05:34:44.518Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=43
+2025-11-25T05:34:44.573Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=39
+2025-11-25T05:34:44.617Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=27
+2025-11-25T05:34:44.659Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=35
+--- Check @ 2025-11-25T05:39:44.704Z ---
+2025-11-25T05:39:44.714Z | http://localhost:5000/ | status=200 | ok=true | ms=48
+2025-11-25T05:39:44.795Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=51
+2025-11-25T05:39:44.876Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=70
+2025-11-25T05:39:44.966Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=36
+2025-11-25T05:39:45.035Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=60
+--- Check @ 2025-11-25T05:44:45.105Z ---
+2025-11-25T05:44:45.107Z | http://localhost:5000/ | status=200 | ok=true | ms=27
+2025-11-25T05:44:45.138Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=45
+2025-11-25T05:44:45.189Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=46
+2025-11-25T05:44:45.239Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=41
+2025-11-25T05:44:45.283Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=38
+--- Check @ 2025-11-25T05:49:45.333Z ---
+2025-11-25T05:49:45.337Z | http://localhost:5000/ | status=200 | ok=true | ms=29
+2025-11-25T05:49:45.380Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=51
+2025-11-25T05:49:45.438Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=53
+2025-11-25T05:49:45.503Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=31
+2025-11-25T05:49:45.542Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=40
+--- Check @ 2025-11-25T05:54:45.598Z ---
+2025-11-25T05:54:45.602Z | http://localhost:5000/ | status=200 | ok=true | ms=70
+2025-11-25T05:54:45.677Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=66
+2025-11-25T05:54:45.746Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=42
+2025-11-25T05:54:45.795Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=32
+2025-11-25T05:54:45.835Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=39
+--- Check @ 2025-11-25T05:59:45.877Z ---
+2025-11-25T05:59:45.879Z | http://localhost:5000/ | status=200 | ok=true | ms=29
+2025-11-25T05:59:45.913Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=32
+2025-11-25T05:59:45.956Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=38
+2025-11-25T05:59:45.998Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=32
+2025-11-25T05:59:46.035Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=41
+--- Check @ 2025-11-25T06:04:46.107Z ---
+2025-11-25T06:04:46.109Z | http://localhost:5000/ | status=200 | ok=true | ms=32
+2025-11-25T06:04:46.156Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=47
+2025-11-25T06:04:46.208Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=44
+2025-11-25T06:04:46.265Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=141
+2025-11-25T06:04:46.414Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=101
+--- Check @ 2025-11-25T06:09:46.523Z ---
+2025-11-25T06:09:46.526Z | http://localhost:5000/ | status=200 | ok=true | ms=27
+2025-11-25T06:09:46.567Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=58
+2025-11-25T06:09:46.633Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=61
+2025-11-25T06:09:46.699Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=27
+2025-11-25T06:09:46.740Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=40
+--- Check @ 2025-11-25T06:14:46.795Z ---
+2025-11-25T06:14:46.797Z | http://localhost:5000/ | status=200 | ok=true | ms=53
+2025-11-25T06:14:46.858Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=37
+2025-11-25T06:14:46.906Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=34
+2025-11-25T06:14:46.946Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=38
+2025-11-25T06:14:46.989Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=50
+--- Check @ 2025-11-25T06:19:47.055Z ---
+2025-11-25T06:19:47.058Z | http://localhost:5000/ | status=200 | ok=true | ms=26
+2025-11-25T06:19:47.092Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=42
+2025-11-25T06:19:47.151Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=43
+2025-11-25T06:19:47.207Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=25
+2025-11-25T06:19:47.264Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=33
+--- Check @ 2025-11-25T06:24:47.302Z ---
+2025-11-25T06:24:47.304Z | http://localhost:5000/ | status=200 | ok=true | ms=28
+2025-11-25T06:24:47.341Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=43
+2025-11-25T06:24:47.397Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=39
+2025-11-25T06:24:47.440Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=28
+2025-11-25T06:24:47.481Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=33
+--- Check @ 2025-11-25T06:29:47.530Z ---
+2025-11-25T06:29:47.532Z | http://localhost:5000/ | status=200 | ok=true | ms=31
+2025-11-25T06:29:47.573Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=30
+2025-11-25T06:29:47.610Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=39
+2025-11-25T06:29:47.659Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=19
+2025-11-25T06:29:47.696Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=22
+--- Check @ 2025-11-25T06:34:47.731Z ---
+2025-11-25T06:34:47.734Z | http://localhost:5000/ | status=200 | ok=true | ms=29
+2025-11-25T06:34:47.775Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=35
+2025-11-25T06:34:47.819Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=60
+2025-11-25T06:34:47.882Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=36
+2025-11-25T06:34:47.929Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=33
+--- Check @ 2025-11-25T06:39:47.974Z ---
+2025-11-25T06:39:47.976Z | http://localhost:5000/ | status=200 | ok=true | ms=26
+2025-11-25T06:39:48.018Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=34
+2025-11-25T06:39:48.062Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=52
+2025-11-25T06:39:48.129Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=41
+2025-11-25T06:39:48.180Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=38
+--- Check @ 2025-11-25T06:44:48.227Z ---
+2025-11-25T06:44:48.256Z | http://localhost:5000/ | status=200 | ok=true | ms=213
+2025-11-25T06:44:48.481Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=160
+2025-11-25T06:44:48.651Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=187
+2025-11-25T06:44:48.855Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=105
+2025-11-25T06:44:48.971Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=72
+--- Check @ 2025-11-25T06:49:49.067Z ---
+2025-11-25T06:49:49.071Z | http://localhost:5000/ | status=200 | ok=true | ms=73
+2025-11-25T06:49:49.183Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=72
+2025-11-25T06:49:49.259Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=69
+2025-11-25T06:49:49.341Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=87
+2025-11-25T06:49:49.446Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=61
+--- Check @ 2025-11-25T06:54:49.522Z ---
+2025-11-25T06:54:49.525Z | http://localhost:5000/ | status=200 | ok=true | ms=26
+2025-11-25T06:54:49.560Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=35
+2025-11-25T06:54:49.601Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=49
+2025-11-25T06:54:49.654Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=34
+2025-11-25T06:54:49.702Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=32
+--- Check @ 2025-11-25T06:59:49.755Z ---
+2025-11-25T06:59:49.757Z | http://localhost:5000/ | status=200 | ok=true | ms=29
+2025-11-25T06:59:49.792Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=30
+2025-11-25T06:59:49.838Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=33
+2025-11-25T06:59:49.877Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=34
+2025-11-25T06:59:49.925Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=44
+--- Check @ 2025-11-25T07:04:49.983Z ---
+2025-11-25T07:04:49.986Z | http://localhost:5000/ | status=200 | ok=true | ms=30
+2025-11-25T07:04:50.032Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=43
+2025-11-25T07:04:50.093Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=36
+2025-11-25T07:04:50.141Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=34
+2025-11-25T07:04:50.187Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=26
+--- Check @ 2025-11-25T07:09:50.234Z ---
+2025-11-25T07:09:50.235Z | http://localhost:5000/ | status=200 | ok=true | ms=29
+2025-11-25T07:09:50.273Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=42
+2025-11-25T07:09:50.320Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=50
+2025-11-25T07:09:50.382Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=29
+2025-11-25T07:09:50.423Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=35
+--- Check @ 2025-11-25T07:14:50.467Z ---
+2025-11-25T07:14:50.469Z | http://localhost:5000/ | status=200 | ok=true | ms=26
+2025-11-25T07:14:50.503Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=38
+2025-11-25T07:14:50.556Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=48
+2025-11-25T07:14:50.617Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=24
+2025-11-25T07:14:50.656Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=36
+--- Check @ 2025-11-25T07:19:50.699Z ---
+2025-11-25T07:19:50.702Z | http://localhost:5000/ | status=200 | ok=true | ms=26
+2025-11-25T07:19:50.738Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=64
+2025-11-25T07:19:50.819Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=37
+2025-11-25T07:19:50.861Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=31
+2025-11-25T07:19:50.901Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=26
+--- Check @ 2025-11-25T07:24:50.940Z ---
+2025-11-25T07:24:50.942Z | http://localhost:5000/ | status=200 | ok=true | ms=32
+2025-11-25T07:24:50.982Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=58
+2025-11-25T07:24:51.046Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=63
+2025-11-25T07:24:51.127Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=35
+2025-11-25T07:24:51.166Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=35
+--- Check @ 2025-11-25T07:29:51.219Z ---
+2025-11-25T07:29:51.269Z | http://localhost:5000/ | status=200 | ok=true | ms=99
+2025-11-25T07:29:51.381Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=70
+2025-11-25T07:29:51.479Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=62
+2025-11-25T07:29:51.564Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=55
+2025-11-25T07:29:51.639Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=64
+--- Check @ 2025-11-25T07:34:51.727Z ---
+2025-11-25T07:34:51.729Z | http://localhost:5000/ | status=200 | ok=true | ms=59
+2025-11-25T07:34:51.793Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=52
+2025-11-25T07:34:51.854Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=32
+2025-11-25T07:34:51.904Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=28
+2025-11-25T07:34:51.945Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=28
+--- Check @ 2025-11-25T07:39:51.987Z ---
+2025-11-25T07:39:51.989Z | http://localhost:5000/ | status=200 | ok=true | ms=26
+2025-11-25T07:39:52.020Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=36
+2025-11-25T07:39:52.079Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=32
+2025-11-25T07:39:52.116Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=28
+2025-11-25T07:39:52.151Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=40
+--- Check @ 2025-11-25T07:44:52.222Z ---
+2025-11-25T07:44:52.225Z | http://localhost:5000/ | status=200 | ok=true | ms=38
+2025-11-25T07:44:52.284Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=52
+2025-11-25T07:44:52.344Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=43
+2025-11-25T07:44:52.400Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=42
+2025-11-25T07:44:52.451Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=20
+--- Check @ 2025-11-25T07:49:52.497Z ---
+2025-11-25T07:49:52.499Z | http://localhost:5000/ | status=200 | ok=true | ms=25
+2025-11-25T07:49:52.546Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=32
+2025-11-25T07:49:52.584Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=25
+2025-11-25T07:49:52.621Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=20
+2025-11-25T07:49:52.722Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=192
+--- Check @ 2025-11-25T07:54:52.923Z ---
+2025-11-25T07:54:52.925Z | http://localhost:5000/ | status=200 | ok=true | ms=42
+2025-11-25T07:54:52.978Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=42
+2025-11-25T07:54:53.031Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=35
+2025-11-25T07:54:53.080Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=32
+2025-11-25T07:54:53.119Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=24
+--- Check @ 2025-11-25T07:59:53.155Z ---
+2025-11-25T07:59:53.157Z | http://localhost:5000/ | status=200 | ok=true | ms=34
+2025-11-25T07:59:53.200Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=49
+2025-11-25T07:59:53.253Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=37
+2025-11-25T07:59:53.294Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=45
+2025-11-25T07:59:53.356Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=29
+--- Check @ 2025-11-25T08:04:53.397Z ---
+2025-11-25T08:04:53.399Z | http://localhost:5000/ | status=200 | ok=true | ms=35
+2025-11-25T08:04:53.451Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=32
+2025-11-25T08:04:53.496Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=47
+2025-11-25T08:04:53.547Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=45
+2025-11-25T08:04:53.596Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=34
+--- Check @ 2025-11-25T08:09:53.651Z ---
+2025-11-25T08:09:53.653Z | http://localhost:5000/ | status=200 | ok=true | ms=28
+2025-11-25T08:09:53.690Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=44
+2025-11-25T08:09:53.740Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=41
+2025-11-25T08:09:53.788Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=25
+2025-11-25T08:09:53.827Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=25
+--- Check @ 2025-11-25T08:14:53.880Z ---
+2025-11-25T08:14:53.883Z | http://localhost:5000/ | status=200 | ok=true | ms=33
+2025-11-25T08:14:53.922Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=44
+2025-11-25T08:14:53.971Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=61
+2025-11-25T08:14:54.043Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=44
+2025-11-25T08:14:54.090Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=40
+--- Check @ 2025-11-25T08:19:54.145Z ---
+2025-11-25T08:19:54.147Z | http://localhost:5000/ | status=200 | ok=true | ms=28
+2025-11-25T08:19:54.184Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=46
+2025-11-25T08:19:54.238Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=39
+2025-11-25T08:19:54.292Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=40
+2025-11-25T08:19:54.356Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=30
+--- Check @ 2025-11-25T08:24:54.391Z ---
+2025-11-25T08:24:54.394Z | http://localhost:5000/ | status=200 | ok=true | ms=30
+2025-11-25T08:24:54.431Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=50
+2025-11-25T08:24:54.485Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=44
+2025-11-25T08:24:54.533Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=43
+2025-11-25T08:24:54.581Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=32
+--- Check @ 2025-11-25T08:29:54.625Z ---
+2025-11-25T08:29:54.627Z | http://localhost:5000/ | status=200 | ok=true | ms=28
+2025-11-25T08:29:54.665Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=52
+2025-11-25T08:29:54.726Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=47
+2025-11-25T08:29:54.787Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=43
+2025-11-25T08:29:54.838Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=52
+--- Check @ 2025-11-25T08:34:54.903Z ---
+2025-11-25T08:34:54.906Z | http://localhost:5000/ | status=200 | ok=true | ms=32
+2025-11-25T08:34:54.961Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=36
+2025-11-25T08:34:55.013Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=45
+2025-11-25T08:34:55.066Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=46
+2025-11-25T08:34:55.156Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=21
+--- Check @ 2025-11-25T08:39:55.183Z ---
+2025-11-25T08:39:55.185Z | http://localhost:5000/ | status=200 | ok=true | ms=59
+2025-11-25T08:39:55.249Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=69
+2025-11-25T08:39:55.325Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=40
+2025-11-25T08:39:55.377Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=37
+2025-11-25T08:39:55.424Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=35
+--- Check @ 2025-11-25T08:44:55.472Z ---
+2025-11-25T08:44:55.475Z | http://localhost:5000/ | status=200 | ok=true | ms=26
+2025-11-25T08:44:55.507Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=43
+2025-11-25T08:44:55.558Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=49
+2025-11-25T08:44:55.619Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=40
+2025-11-25T08:44:55.668Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=34
+--- Check @ 2025-11-25T08:49:55.718Z ---
+2025-11-25T08:49:55.722Z | http://localhost:5000/ | status=200 | ok=true | ms=32
+2025-11-25T08:49:55.770Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=50
+2025-11-25T08:49:55.840Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=62
+2025-11-25T08:49:55.910Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=32
+2025-11-25T08:49:55.955Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=32
+--- Check @ 2025-11-25T08:54:56.000Z ---
+2025-11-25T08:54:56.002Z | http://localhost:5000/ | status=200 | ok=true | ms=29
+2025-11-25T08:54:56.052Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=42
+2025-11-25T08:54:56.099Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=52
+2025-11-25T08:54:56.161Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=33
+2025-11-25T08:54:56.214Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=35
+--- Check @ 2025-11-25T08:59:56.262Z ---
+2025-11-25T08:59:56.265Z | http://localhost:5000/ | status=200 | ok=true | ms=61
+2025-11-25T08:59:56.347Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=61
+2025-11-25T08:59:56.418Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=47
+2025-11-25T08:59:56.470Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=37
+2025-11-25T08:59:56.519Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=45
+--- Check @ 2025-11-25T09:04:56.576Z ---
+2025-11-25T09:04:56.578Z | http://localhost:5000/ | status=200 | ok=true | ms=35
+2025-11-25T09:04:56.630Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=43
+2025-11-25T09:04:56.676Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=31
+2025-11-25T09:04:56.722Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=27
+2025-11-25T09:04:56.770Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=30
+--- Check @ 2025-11-25T09:09:56.819Z ---
+2025-11-25T09:09:56.821Z | http://localhost:5000/ | status=200 | ok=true | ms=31
+2025-11-25T09:09:56.857Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=31
+2025-11-25T09:09:56.910Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=30
+2025-11-25T09:09:56.959Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=54
+2025-11-25T09:09:57.024Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=49
+--- Check @ 2025-11-25T09:14:57.085Z ---
+2025-11-25T09:14:57.090Z | http://localhost:5000/ | status=200 | ok=true | ms=42
+2025-11-25T09:14:57.142Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=43
+2025-11-25T09:14:57.194Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=27
+2025-11-25T09:14:57.233Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=17
+2025-11-25T09:14:57.258Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=15
+--- Check @ 2025-11-25T09:19:57.301Z ---
+2025-11-25T09:19:57.303Z | http://localhost:5000/ | status=200 | ok=true | ms=32
+2025-11-25T09:19:57.348Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=54
+2025-11-25T09:19:57.409Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=48
+2025-11-25T09:19:57.472Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=41
+2025-11-25T09:19:57.519Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=44
+--- Check @ 2025-11-25T09:24:57.580Z ---
+2025-11-25T09:24:57.582Z | http://localhost:5000/ | status=200 | ok=true | ms=30
+2025-11-25T09:24:57.615Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=45
+2025-11-25T09:24:57.672Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=32
+2025-11-25T09:24:57.714Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=37
+2025-11-25T09:24:57.770Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=26
+--- Check @ 2025-11-25T09:29:57.811Z ---
+2025-11-25T09:29:57.814Z | http://localhost:5000/ | status=200 | ok=true | ms=31
+2025-11-25T09:29:57.855Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=47
+2025-11-25T09:29:57.908Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=46
+2025-11-25T09:29:57.970Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=35
+2025-11-25T09:29:58.010Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=34
+--- Check @ 2025-11-25T09:34:58.059Z ---
+2025-11-25T09:34:58.061Z | http://localhost:5000/ | status=200 | ok=true | ms=30
+2025-11-25T09:34:58.098Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=31
+2025-11-25T09:34:58.155Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=68
+2025-11-25T09:34:58.229Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=50
+2025-11-25T09:34:58.284Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=73
+--- Check @ 2025-11-25T09:39:58.369Z ---
+2025-11-25T09:39:58.371Z | http://localhost:5000/ | status=200 | ok=true | ms=31
+2025-11-25T09:39:58.408Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=54
+2025-11-25T09:39:58.466Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=47
+2025-11-25T09:39:58.516Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=50
+2025-11-25T09:39:58.573Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=24
+--- Check @ 2025-11-25T09:44:58.616Z ---
+2025-11-25T09:44:58.618Z | http://localhost:5000/ | status=200 | ok=true | ms=31
+2025-11-25T09:44:58.654Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=43
+2025-11-25T09:44:58.717Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=39
+2025-11-25T09:44:58.766Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=26
+2025-11-25T09:44:58.839Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=52
+--- Check @ 2025-11-25T09:49:58.900Z ---
+2025-11-25T09:49:58.905Z | http://localhost:5000/ | status=200 | ok=true | ms=25
+2025-11-25T09:49:58.955Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=54
+2025-11-25T09:49:59.021Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=45
+2025-11-25T09:49:59.071Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=41
+2025-11-25T09:49:59.116Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=51
+--- Check @ 2025-11-25T09:54:59.178Z ---
+2025-11-25T09:54:59.181Z | http://localhost:5000/ | status=200 | ok=true | ms=29
+2025-11-25T09:54:59.222Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=45
+2025-11-25T09:54:59.280Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=41
+2025-11-25T09:54:59.331Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=17
+2025-11-25T09:54:59.365Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=51
+--- Check @ 2025-11-25T09:59:59.441Z ---
+2025-11-25T09:59:59.444Z | http://localhost:5000/ | status=200 | ok=true | ms=27
+2025-11-25T09:59:59.481Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=26
+2025-11-25T09:59:59.535Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=37
+2025-11-25T09:59:59.596Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=35
+2025-11-25T09:59:59.648Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=16
+--- Check @ 2025-11-25T10:04:59.669Z ---
+2025-11-25T10:04:59.672Z | http://localhost:5000/ | status=200 | ok=true | ms=46
+2025-11-25T10:04:59.727Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=61
+2025-11-25T10:04:59.795Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=90
+2025-11-25T10:04:59.890Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=63
+2025-11-25T10:04:59.956Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=30
+--- Check @ 2025-11-25T10:10:00.001Z ---
+2025-11-25T10:10:00.009Z | http://localhost:5000/ | status=200 | ok=true | ms=55
+2025-11-25T10:10:00.082Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=25
+2025-11-25T10:10:00.113Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=50
+2025-11-25T10:10:00.167Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=70
+2025-11-25T10:10:00.242Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=36
+--- Check @ 2025-11-25T10:15:00.296Z ---
+2025-11-25T10:15:00.298Z | http://localhost:5000/ | status=200 | ok=true | ms=34
+2025-11-25T10:15:00.335Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=33
+2025-11-25T10:15:00.389Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=49
+2025-11-25T10:15:00.447Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=56
+2025-11-25T10:15:00.528Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=56
+--- Check @ 2025-11-25T10:20:00.593Z ---
+2025-11-25T10:20:00.595Z | http://localhost:5000/ | status=200 | ok=true | ms=29
+2025-11-25T10:20:00.635Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=30
+2025-11-25T10:20:00.680Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=41
+2025-11-25T10:20:00.726Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=59
+2025-11-25T10:20:00.789Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=65
+--- Check @ 2025-11-25T10:25:00.867Z ---
+2025-11-25T10:25:00.871Z | http://localhost:5000/ | status=200 | ok=true | ms=32
+2025-11-25T10:25:00.907Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=62
+2025-11-25T10:25:00.982Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=43
+2025-11-25T10:25:01.066Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=28
+2025-11-25T10:25:01.099Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=27
+--- Check @ 2025-11-25T10:30:01.165Z ---
+2025-11-25T10:30:01.167Z | http://localhost:5000/ | status=200 | ok=true | ms=32
+2025-11-25T10:30:01.207Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=37
+2025-11-25T10:30:01.250Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=36
+2025-11-25T10:30:01.297Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=21
+2025-11-25T10:30:01.325Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=27
+--- Check @ 2025-11-25T10:35:01.362Z ---
+2025-11-25T10:35:01.364Z | http://localhost:5000/ | status=200 | ok=true | ms=37
+2025-11-25T10:35:01.409Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=35
+2025-11-25T10:35:01.456Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=54
+2025-11-25T10:35:01.520Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=37
+2025-11-25T10:35:01.562Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=26
+--- Check @ 2025-11-25T10:40:01.597Z ---
+2025-11-25T10:40:01.600Z | http://localhost:5000/ | status=200 | ok=true | ms=45
+2025-11-25T10:40:01.660Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=34
+2025-11-25T10:40:01.704Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=37
+2025-11-25T10:40:01.769Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=42
+2025-11-25T10:40:01.816Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=33
+--- Check @ 2025-11-25T10:45:01.872Z ---
+2025-11-25T10:45:01.877Z | http://localhost:5000/ | status=200 | ok=true | ms=34
+2025-11-25T10:45:01.917Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=54
+2025-11-25T10:45:01.976Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=41
+2025-11-25T10:45:02.022Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=59
+2025-11-25T10:45:02.098Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=48
+--- Check @ 2025-11-25T10:50:02.156Z ---
+2025-11-25T10:50:02.160Z | http://localhost:5000/ | status=200 | ok=true | ms=42
+2025-11-25T10:50:02.235Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=34
+2025-11-25T10:50:02.292Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=35
+2025-11-25T10:50:02.339Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=49
+2025-11-25T10:50:02.394Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=43
+--- Check @ 2025-11-25T10:55:02.452Z ---
+2025-11-25T10:55:02.454Z | http://localhost:5000/ | status=200 | ok=true | ms=30
+2025-11-25T10:55:02.494Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=33
+2025-11-25T10:55:02.530Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=58
+2025-11-25T10:55:02.593Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=50
+2025-11-25T10:55:02.650Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=26
+--- Check @ 2025-11-25T11:00:02.701Z ---
+2025-11-25T11:00:02.733Z | http://localhost:5000/ | status=200 | ok=true | ms=268
+2025-11-25T11:00:03.017Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=229
+2025-11-25T11:00:03.271Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=115
+2025-11-25T11:00:03.401Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=71
+2025-11-25T11:00:03.489Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=89
+--- Check @ 2025-11-25T11:05:03.592Z ---
+2025-11-25T11:05:03.594Z | http://localhost:5000/ | status=200 | ok=true | ms=38
+2025-11-25T11:05:03.640Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=51
+2025-11-25T11:05:03.694Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=47
+2025-11-25T11:05:03.747Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=31
+2025-11-25T11:05:03.790Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=24
+--- Check @ 2025-11-25T11:10:03.823Z ---
+2025-11-25T11:10:03.826Z | http://localhost:5000/ | status=200 | ok=true | ms=35
+2025-11-25T11:10:03.889Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=26
+2025-11-25T11:10:03.924Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=49
+2025-11-25T11:10:03.992Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=30
+2025-11-25T11:10:04.027Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=21
+--- Check @ 2025-11-25T11:15:04.069Z ---
+2025-11-25T11:15:04.071Z | http://localhost:5000/ | status=200 | ok=true | ms=34
+2025-11-25T11:15:04.110Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=36
+2025-11-25T11:15:04.151Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=43
+2025-11-25T11:15:04.199Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=38
+2025-11-25T11:15:04.252Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=45
+--- Check @ 2025-11-25T11:20:04.315Z ---
+2025-11-25T11:20:04.318Z | http://localhost:5000/ | status=200 | ok=true | ms=28
+2025-11-25T11:20:04.362Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=59
+2025-11-25T11:20:04.428Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=53
+2025-11-25T11:20:04.492Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=26
+2025-11-25T11:20:04.562Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=21
+--- Check @ 2025-11-25T11:25:04.611Z ---
+2025-11-25T11:25:04.614Z | http://localhost:5000/ | status=200 | ok=true | ms=32
+2025-11-25T11:25:04.654Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=44
+2025-11-25T11:25:04.713Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=35
+2025-11-25T11:25:04.766Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=45
+2025-11-25T11:25:04.815Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=36
+--- Check @ 2025-11-25T11:30:04.856Z ---
+2025-11-25T11:30:04.858Z | http://localhost:5000/ | status=200 | ok=true | ms=33
+2025-11-25T11:30:04.903Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=52
+2025-11-25T11:30:04.965Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=32
+2025-11-25T11:30:05.009Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=36
+2025-11-25T11:30:05.069Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=37
+--- Check @ 2025-11-25T11:35:05.122Z ---
+2025-11-25T11:35:05.124Z | http://localhost:5000/ | status=200 | ok=true | ms=30
+2025-11-25T11:35:05.187Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=30
+2025-11-25T11:35:05.225Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=28
+2025-11-25T11:35:05.258Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=28
+2025-11-25T11:35:05.291Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=52
+--- Check @ 2025-11-25T11:40:05.369Z ---
+2025-11-25T11:40:05.371Z | http://localhost:5000/ | status=200 | ok=true | ms=30
+2025-11-25T11:40:05.405Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=31
+2025-11-25T11:40:05.447Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=51
+2025-11-25T11:40:05.506Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=27
+2025-11-25T11:40:05.548Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=30
+--- Check @ 2025-11-25T11:45:05.599Z ---
+2025-11-25T11:45:05.600Z | http://localhost:5000/ | status=200 | ok=true | ms=37
+2025-11-25T11:45:05.644Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=35
+2025-11-25T11:45:05.702Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=45
+2025-11-25T11:45:05.756Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=54
+2025-11-25T11:45:05.814Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=41
+--- Check @ 2025-11-25T11:50:05.876Z ---
+2025-11-25T11:50:05.881Z | http://localhost:5000/ | status=200 | ok=true | ms=36
+2025-11-25T11:50:05.924Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=48
+2025-11-25T11:50:05.991Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=42
+2025-11-25T11:50:06.074Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=42
+2025-11-25T11:50:06.129Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=47
+--- Check @ 2025-11-25T11:55:06.190Z ---
+2025-11-25T11:55:06.192Z | http://localhost:5000/ | status=200 | ok=true | ms=34
+2025-11-25T11:55:06.232Z | http://localhost:5000/api/creeks | status=500 | ok=false | ms=36
+2025-11-25T11:55:06.279Z | http://localhost:5000/api/lures | status=500 | ok=false | ms=28
+2025-11-25T11:55:06.313Z | http://localhost:5000/api/notifications | status=500 | ok=false | ms=26
+2025-11-25T11:55:06.344Z | http://localhost:5000/api/auth/whoami | status=404 | ok=false | ms=39
+Finished: 2025-11-25T21:30:15.680Z

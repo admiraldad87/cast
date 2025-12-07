@@ -1,0 +1,90 @@
+Validating database schema...
+[DB] Using local PostgreSQL driver
+Validating database schema...
+[DB] Skipping schema validation for local PostgreSQL (migrations already applied)
+✅ Price monitoring scheduler initialized
+📅 Price updates will run every 6 hours: 00:00, 06:00, 12:00, 18:00 EST
+🔔 Price alerts will be checked every hour
+2025-11-30 00:43:16.125 [INFO] NWS Weather Service initialized
+2025-11-30 00:43:16.127 [INFO] WordPress service initialized
+Starting server in DEVELOPMENT mode
+WebSocket server initialized on path: /ws
+WebSocket server initialized
+Weather alerts routes registered
+Redirect management routes registered
+Push notification routes registered
+✅ Bot detection and rate limiting middleware applied
+TikTok authentication disabled: missing environment variables
+Setting up Facebook diagnostics endpoints
+Setting up Facebook debugging routes
+Setting up Facebook URL debug endpoints
+Facebook URL debug endpoints configured
+Initializing fixed Google authentication...
+Using enhanced Facebook authentication with dynamic callback URLs
+Facebook authentication credentials not found - Facebook auth disabled
+TikTok authentication configured: NO
+✅ Admin baseline routes registered successfully
+Social Integration: API endpoints configured successfully
+✅ Forum and community routes loaded successfully
+Initializing creek cache...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+Creek cache will function with direct database access
+Starting creek cache refresh job (every hour)
+Creek cache job started successfully
+Initializing default badges for creek reports...
+Initializing default creek report badges...
+Switching to in-memory cache fallback
+Using memory cache as Redis fallback
+Redis connection ended
+Redis ping failed, switching to in-memory cache
+Using memory cache as Redis fallback
+Initializing background job scheduler...
+2025-11-30 00:43:16.365 [INFO] Scheduler initialized successfully
+2025-11-30 00:43:16.366 [INFO] Scheduled jobs: baselineCalculation, automaticTesting
+2025-11-30 00:43:16.368 [INFO] Next run for baselineCalculation: 12/1/2025
+2025-11-30 00:43:16.369 [INFO] Next run for automaticTesting: 11/29/2025
+2025-11-30 00:43:16.370 [INFO] Starting price scraper job (twice daily at midnight and 2:00 PM EST)
+2025-11-30 00:43:16.372 [INFO] Price scraper job started successfully
+2025-11-30 00:43:16.373 [INFO] Next price scraping run: 2025-11-30T10:00:00.000Z
+🚀 Starting automated lure price updater (every 6 hours)
+🔄 Starting automated lure price update...
+📅 Scheduled: Price updates at 00:00, 06:00, 12:00, 18:00 daily
+🚀 Weather alert monitoring started:
+   • Fast polling: Every 120 seconds for timely alerts
+   • Backup cron: Every 5 minutes as failsafe
+Trying to start server on port 5000...
+7:43:16 PM [express] Server started successfully on port 5000
+✅ Price update complete! Updated 0 prices, added 0 new lures
+Running scheduled weather alert check (backup)...
+🌦️ Starting weather alert check for all users...
+Checking weather alerts for 0 user-creek combinations
+✅ Weather alert check completed
+🌦️ Starting weather alert check for all users...
+Checking weather alerts for 0 user-creek combinations
+✅ Weather alert check completed
+JWT Auth: Request to GET /api/notifications
+JWT Auth: Authorization header missing
+JWT Auth: Token not found
+JWT Auth: No token provided, continuing as unauthenticated
+API request received: GET /api/notifications
+7:46:35 PM [express] GET /api/notifications 500 in 16ms :: {"error":"Failed to fetch notifications"}
+JWT Auth: Request to GET /api/creeks
+JWT Auth: Authorization header missing
+JWT Auth: Token not found
+JWT Auth: No token provided, continuing as unauthenticated
+API request received: GET /api/creeks
+Fetching fresh data for all creeks, completely bypassing cache
+7:46:35 PM [express] GET /api/creeks 500 in 8ms :: {"error":"Failed to fetch creeks"}
+JWT Auth: Request to GET /api/lures
+JWT Auth: Authorization header missing
+JWT Auth: Token not found
+JWT Auth: No token provided, continuing as unauthenticated
+API request received: GET /api/lures
+7:46:35 PM [express] GET /api/lures 500 in 184ms :: {"message":"Failed to fetch lures"}
+JWT Auth: Request to GET /
+JWT Auth: Authorization header missing
+JWT Auth: Token not found
+JWT Auth: No token provided, continuing as unauthenticated

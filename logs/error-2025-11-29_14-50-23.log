@@ -1,0 +1,42 @@
+Validating database schema...
+Validating database schema...
+SendGrid API key not found. Email functionality will be disabled.
+Twilio credentials not found in environment variables
+SendGrid API key not found in environment variables
+✅ Price monitoring scheduler initialized
+📅 Price updates will run every 6 hours: 00:00, 06:00, 12:00, 18:00 EST
+🔔 Price alerts will be checked every hour
+Twilio credentials not found in environment variables
+SendGrid API key not found in environment variables
+2025-11-29 19:11:24.110 [INFO] NWS Weather Service initialized
+2025-11-29 19:11:24.117 [INFO] WordPress service initialized
+file:///C:/Users/Andrew/Ourcasts/node_modules/openai/client.mjs:83
+            throw new Errors.OpenAIError("The OPENAI_API_KEY environment variable is missing or empty; either provide it, or instantiate the OpenAI client with an apiKey option, like new OpenAI({ apiKey: 'My API Key' }).");
+                  ^
+
+OpenAIError: The OPENAI_API_KEY environment variable is missing or empty; either provide it, or instantiate the OpenAI client with an apiKey option, like new OpenAI({ apiKey: 'My API Key' }).
+    at new OpenAI (file:///C:/Users/Andrew/Ourcasts/node_modules/openai/client.mjs:83:19)
+    at file:///C:/Users/Andrew/Ourcasts/dist/index.js:22360:14
+
+Node.js v24.11.1
+Validating database schema...
+Validating database schema...
+SendGrid API key not found. Email functionality will be disabled.
+Twilio credentials not found in environment variables
+SendGrid API key not found in environment variables
+✅ Price monitoring scheduler initialized
+📅 Price updates will run every 6 hours: 00:00, 06:00, 12:00, 18:00 EST
+🔔 Price alerts will be checked every hour
+Twilio credentials not found in environment variables
+SendGrid API key not found in environment variables
+2025-11-29 19:43:24.668 [INFO] NWS Weather Service initialized
+2025-11-29 19:43:24.680 [INFO] WordPress service initialized
+file:///C:/Users/Andrew/Ourcasts/node_modules/openai/client.mjs:83
+            throw new Errors.OpenAIError("The OPENAI_API_KEY environment variable is missing or empty; either provide it, or instantiate the OpenAI client with an apiKey option, like new OpenAI({ apiKey: 'My API Key' }).");
+                  ^
+
+OpenAIError: The OPENAI_API_KEY environment variable is missing or empty; either provide it, or instantiate the OpenAI client with an apiKey option, like new OpenAI({ apiKey: 'My API Key' }).
+    at new OpenAI (file:///C:/Users/Andrew/Ourcasts/node_modules/openai/client.mjs:83:19)
+    at file:///C:/Users/Andrew/Ourcasts/dist/index.js:22360:14
+
+Node.js v24.11.1

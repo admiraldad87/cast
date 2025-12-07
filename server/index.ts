@@ -1,5 +1,6 @@
+import 'dotenv/config';
 import express, { type Request, Response, NextFunction } from "express";
-import { registerRoutes } from "./routes";
+import { registerRoutes } from "./routes.js";
 import { calculateCreatorScores } from './scoring';
 import { CronJob } from 'cron';
 import { setupVite, serveStatic, log } from "./vite";
@@ -12,7 +13,6 @@ import passport from 'passport';
 import session from 'express-session';
 import createMemoryStore from 'memorystore';
 import { setupAuth } from './auth';
-import { setupJwtAuth } from './jwt-auth';
 import cookieParser from 'cookie-parser';
 import { initializeCreekCache } from './utils/creek-cache';
 import { startCreekCacheJob } from './cron/creek-cache-job';
@@ -32,8 +32,8 @@ import weatherAlertsAdminRoutes from './routes/admin-weather-monitoring';
 import adminRedirectsRoutes from './routes/admin-redirects';
 import pushNotificationRoutes from './routes/push-notifications';
 import { redirectMiddleware } from './middleware/redirect-middleware';
-import { db } from './db-fixed';
-import { verifyToken } from './jwt-auth';
+import { db } from './db';
+import { requireAuth } from './middleware/session-auth';
 import * as path from 'path';
 
 // Run scoring every 15 days at midnight
@@ -84,8 +84,13 @@ if (isProduction) {
   app.use(express.urlencoded({ extended: false }));
   app.use(cookieParser());
 
-  // Setup ONLY JWT authentication - remove all Passport conflicts
-  setupJwtAuth(app);
+  // Initialize session + Passport auth stack
+  setupAuth(app);
+  if (!(passport as any)._strategies?.local) {
+    console.warn('Local auth strategy missing at startup');
+  } else {
+    console.log('Local auth strategy registered');
+  }
 
   // Define a special handler for all API routes with higher priority
   // This ensures Express handles API requests before Vite gets a chance to
@@ -116,10 +121,21 @@ if (isProduction) {
 
   // Add critical API endpoints directly here to ensure they work
   // User endpoint for authentication status
-
+  app.get('/api/user', (req, res) => {
+    if (req.isAuthenticated && req.isAuthenticated()) {
+      return res.json(req.user);
+    }
+    return res.json({
+      id: -1,
+      username: 'guest',
+      isAdmin: false,
+      role: 'guest',
+      emailVerified: false
+    });
+  });
 
   // Collection follows endpoint - registered early to avoid catch-all issues
-  app.get('/api/collection-follows', verifyToken, async (req, res) => {
+  app.get('/api/collection-follows', requireAuth, async (req, res) => {
     try {
       const result = await db.execute(`
         SELECT 
@@ -145,7 +161,7 @@ if (isProduction) {
   });
 
   // Recent comments endpoint - registered early to avoid catch-all issues  
-  app.get('/api/comments/recent', verifyToken, async (req, res) => {
+  app.get('/api/comments/recent', requireAuth, async (req, res) => {
     try {
       const limit = parseInt(req.query.limit as string) || 10;
 
@@ -174,44 +190,44 @@ if (isProduction) {
     }
   });
 
-  // Login endpoint - DISABLED: Using JWT authentication instead
-  // app.post('/api/login', (req, res, next) => {
-  //   console.log("Login request received:", {
-  //     username: req.body.username,
-  //     hasPassword: !!req.body.password
-  //   });
+  // Session login endpoint for dev parity with production
+  app.post('/api/login', (req, res, next) => {
+    console.log('DEVELOPMENT Login request received:', {
+      username: req.body.username,
+      hasPassword: !!req.body.password
+    });
 
-  //   passport.authenticate("local", (err: any, user: any, info: any) => {
-  //     if (err) {
-  //       console.error("Authentication error:", err);
-  //       return res.status(500).json({ error: "Authentication error", message: err.message });
-  //     }
+    passport.authenticate('local', (err: any, user: any, info: any) => {
+      if (err) {
+        console.error('Authentication error:', err);
+        return res.status(500).json({ error: 'Authentication error', message: err.message });
+      }
 
-  //     if (!user) {
-  //       console.log("Authentication failed:", info?.message);
-  //       return res.status(401).json({ error: "Authentication failed", message: info?.message ?? "Invalid credentials" });
-  //     }
+      if (!user) {
+        console.log('Authentication failed:', info?.message);
+        return res.status(401).json({ error: 'Authentication failed', message: info?.message ?? 'Invalid credentials' });
+      }
 
-  //     req.logIn(user, (err: any) => {
-  //       if (err) {
-  //         console.error("Login error:", err);
-  //         return res.status(500).json({ error: "Login error", message: err.message });
-  //       }
+      req.logIn(user, (err: any) => {
+        if (err) {
+          console.error('Login error:', err);
+          return res.status(500).json({ error: 'Login error', message: err.message });
+        }
 
-  //       console.log("Login successful for user:", user.username);
-  //       return res.json({ 
-  //         ok: true,
-  //         user: {
-  //           id: user.id,
-  //           username: user.username,
-  //           email: user.email,
-  //           isAdmin: user.isAdmin,
-  //           avatarUrl: user.avatarUrl
-  //         }
-  //       });
-  //     });
-  //   })(req, res, next);
-  // });
+        console.log('Login successful for user:', user.username);
+        return res.json({
+          ok: true,
+          user: {
+            id: user.id,
+            username: user.username,
+            email: user.email,
+            isAdmin: user.isAdmin,
+            avatarUrl: user.avatarUrl
+          }
+        });
+      });
+    })(req, res, next);
+  });
 
   // Logout endpoint
   app.post('/api/logout', (req, res) => {

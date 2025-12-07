@@ -1,0 +1,14 @@
+SendGrid API key not found. Email functionality will be disabled.
+Twilio credentials not found in environment variables
+SendGrid API key not found in environment variables
+Twilio credentials not found in environment variables
+SendGrid API key not found in environment variables
+file:///C:/Users/Andrew/Ourcasts/dist/index.js:19130
+      throw new Error("YOUTUBE_API_KEY environment variable must be set");
+            ^
+
+Error: YOUTUBE_API_KEY environment variable must be set
+    at new YouTubeService (file:///C:/Users/Andrew/Ourcasts/dist/index.js:19130:13)
+    at file:///C:/Users/Andrew/Ourcasts/dist/index.js:19288:22
+
+Node.js v24.11.1
