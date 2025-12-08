@@ -4,7 +4,6 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { registerRoutes } from './routes';
-import { setupJwtAuth } from './jwt-auth';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 
@@ -38,9 +37,6 @@ export async function startProductionServer() {
   app.use(express.json({ limit: '50mb' }));
   app.use(express.urlencoded({ extended: true, limit: '50mb' }));
   app.use(cookieParser());
-
-  // Setup JWT authentication
-  setupJwtAuth(app);
 
   // Serve static files from client directory
   const clientPath = path.join(__dirname, 'client');

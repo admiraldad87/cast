@@ -11,7 +11,6 @@ import passport from "passport";
 import session from "express-session";
 import createMemoryStore from "memorystore";
 import { setupAuth } from "./auth";
-import { setupJwtAuth } from "./jwt-auth";
 import cookieParser from 'cookie-parser';
 import { initializeCreekCache } from './utils/creek-cache';
 import { startCreekCacheJob } from './cron/creek-cache-job';
@@ -46,9 +45,6 @@ export async function startProductionServer() {
   app.use(express.json());
   app.use(express.urlencoded({ extended: false }));
   app.use(cookieParser());
-
-  // Setup JWT authentication for consistency between environments
-  setupJwtAuth(app);
 
   // Set up session handling with secure cookies for production
   const MemoryStore = createMemoryStore(session);

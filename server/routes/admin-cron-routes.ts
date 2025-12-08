@@ -5,34 +5,19 @@
  */
 
 import { Router } from 'express';
-import { verifyToken } from '../jwt-auth.js';
+import { requireAdmin } from '../middleware/session-auth';
 import { getScheduledJobs, getNextRunTimes, triggerJob } from '../utils/scheduler.js';
 import { logger } from '../utils/logger.js';
 
 const router = Router();
 
-// JWT-based authentication middleware
-const requireAuth = (req: any, res: any, next: any) => {
-  const token = req.cookies?.jwt || req.headers.authorization?.split(' ')[1] || '';
-  
-  if (!token) {
-    return res.status(401).json({ message: 'Authentication required' });
-  }
-
-  try {
-    const decoded = verifyToken(token);
-    req.user = decoded;
-    next();
-  } catch (error) {
-    return res.status(401).json({ message: 'Invalid or expired token' });
-  }
-};
+router.use(requireAdmin);
 
 /**
  * GET /api/admin/cron/jobs
  * Get all active cron jobs with their details
  */
-router.get('/jobs', requireAuth, async (req, res) => {
+router.get('/jobs', async (req, res) => {
   try {
     // Check if user is admin
     if (!req.user?.isAdmin) {
@@ -75,7 +60,7 @@ router.get('/jobs', requireAuth, async (req, res) => {
  * POST /api/admin/cron/trigger/:jobName
  * Manually trigger a specific cron job
  */
-router.post('/trigger/:jobName', requireAuth, async (req, res) => {
+router.post('/trigger/:jobName', async (req, res) => {
   try {
     // Check if user is admin
     if (!req.user?.isAdmin) {
@@ -107,7 +92,7 @@ router.post('/trigger/:jobName', requireAuth, async (req, res) => {
  * GET /api/admin/cron/status
  * Get overall scheduler status
  */
-router.get('/status', requireAuth, async (req, res) => {
+router.get('/status', async (req, res) => {
   try {
     // Check if user is admin
     if (!req.user?.isAdmin) {

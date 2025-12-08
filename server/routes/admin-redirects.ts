@@ -2,20 +2,12 @@ import { Router } from 'express';
 import { db } from '../db-fixed';
 import { redirects, insertRedirectSchema } from '../../shared/schema-redirects';
 import { eq, desc, asc, sql } from 'drizzle-orm';
-import { verifyToken } from '../jwt-auth';
+import { requireAdmin } from '../middleware/session-auth';
 
 const router = Router();
 
-// Admin middleware - ensure user is authenticated and is admin
-const requireAdmin = (req: any, res: any, next: any) => {
-  if (!req.user || !req.user.isAdmin) {
-    return res.status(403).json({ error: 'Admin access required' });
-  }
-  next();
-};
-
 // Get all redirects with pagination and filtering
-router.get('/api/admin/redirects', verifyToken, requireAdmin, async (req, res) => {
+router.get('/api/admin/redirects', requireAdmin, async (req, res) => {
   try {
     const { page = 1, limit = 20, search = '', status = 'all' } = req.query;
     const offset = (Number(page) - 1) * Number(limit);
@@ -60,7 +52,7 @@ router.get('/api/admin/redirects', verifyToken, requireAdmin, async (req, res) =
 });
 
 // Get redirect statistics
-router.get('/api/admin/redirects/stats', verifyToken, requireAdmin, async (req, res) => {
+router.get('/api/admin/redirects/stats', requireAdmin, async (req, res) => {
   try {
     const stats = await db.select({
       total: sql<number>`count(*)`,
@@ -90,7 +82,7 @@ router.get('/api/admin/redirects/stats', verifyToken, requireAdmin, async (req, 
 });
 
 // Create new redirect
-router.post('/api/admin/redirects', verifyToken, requireAdmin, async (req, res) => {
+router.post('/api/admin/redirects', requireAdmin, async (req, res) => {
   try {
     const validation = insertRedirectSchema.safeParse(req.body);
     if (!validation.success) {
@@ -137,7 +129,7 @@ router.post('/api/admin/redirects', verifyToken, requireAdmin, async (req, res) 
 });
 
 // Update redirect
-router.put('/api/admin/redirects/:id', verifyToken, requireAdmin, async (req, res) => {
+router.put('/api/admin/redirects/:id', requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const validation = insertRedirectSchema.partial().safeParse(req.body);
@@ -199,7 +191,7 @@ router.put('/api/admin/redirects/:id', verifyToken, requireAdmin, async (req, re
 });
 
 // Toggle redirect status
-router.patch('/api/admin/redirects/:id/toggle', verifyToken, requireAdmin, async (req, res) => {
+router.patch('/api/admin/redirects/:id/toggle', requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -227,7 +219,7 @@ router.patch('/api/admin/redirects/:id/toggle', verifyToken, requireAdmin, async
 });
 
 // Delete redirect
-router.delete('/api/admin/redirects/:id', verifyToken, requireAdmin, async (req, res) => {
+router.delete('/api/admin/redirects/:id', requireAdmin, async (req, res) => {
   try {
     const { id } = req.params;
 
@@ -249,7 +241,7 @@ router.delete('/api/admin/redirects/:id', verifyToken, requireAdmin, async (req,
 });
 
 // Bulk operations
-router.post('/api/admin/redirects/bulk', verifyToken, requireAdmin, async (req, res) => {
+router.post('/api/admin/redirects/bulk', requireAdmin, async (req, res) => {
   try {
     const { action, ids } = req.body;
 

@@ -1,11 +1,11 @@
 import type { Express } from "express";
 import { db } from "@db/index";
 import { sql } from "drizzle-orm";
-import { verifyToken } from "../jwt-auth";
+import { requireAuth } from "../middleware/session-auth";
 
 export function registerSimpleApiEndpoints(app: Express) {
   // GET /api/comments - Get all comments
-  app.get("/api/comments", verifyToken, async (req, res) => {
+  app.get("/api/comments", requireAuth, async (req, res) => {
     try {
       const page = parseInt(req.query.page as string) || 1;
       const limit = parseInt(req.query.limit as string) || 20;
@@ -37,7 +37,7 @@ export function registerSimpleApiEndpoints(app: Express) {
   });
 
   // POST /api/comments - Create a new comment
-  app.post("/api/comments", verifyToken, async (req, res) => {
+  app.post("/api/comments", requireAuth, async (req, res) => {
     try {
       if (!req.user) {
         return res.status(401).json({ error: "Authentication required" });

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db } from "../db";
-import { verifyToken } from '../jwt-auth';
+import { requireAuth } from '../middleware/session-auth';
 import { eq, and, sql } from "drizzle-orm";
 import pg from 'pg';
 const { Pool } = pg;
@@ -13,7 +13,7 @@ const pool = new Pool({
 });
 
 // Get user's price alerts
-router.get('/api/lure-price-alerts', verifyToken, async (req, res) => {
+router.get('/api/lure-price-alerts', requireAuth, async (req, res) => {
   try {
     const userId = req.user?.id;
     if (!userId) {
@@ -44,7 +44,7 @@ router.get('/api/lure-price-alerts', verifyToken, async (req, res) => {
 });
 
 // Create a new price alert
-router.post('/api/lure-price-alerts', verifyToken, async (req, res) => {
+router.post('/api/lure-price-alerts', requireAuth, async (req, res) => {
   try {
     const userId = req.user?.id;
     if (!userId) {
@@ -86,7 +86,7 @@ router.post('/api/lure-price-alerts', verifyToken, async (req, res) => {
 });
 
 // Update a price alert
-router.put('/api/lure-price-alerts/:alertId', verifyToken, async (req, res) => {
+router.put('/api/lure-price-alerts/:alertId', requireAuth, async (req, res) => {
   try {
     const userId = req.user?.id;
     const { alertId } = req.params;
@@ -123,7 +123,7 @@ router.put('/api/lure-price-alerts/:alertId', verifyToken, async (req, res) => {
 });
 
 // Delete a price alert
-router.delete('/api/lure-price-alerts/:alertId', verifyToken, async (req, res) => {
+router.delete('/api/lure-price-alerts/:alertId', requireAuth, async (req, res) => {
   try {
     const userId = req.user?.id;
     const { alertId } = req.params;

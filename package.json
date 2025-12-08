@@ -16,7 +16,6 @@
     "dev:logged": "powershell -File scripts/start-dev-logged.ps1"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.37.0",
     "@google-cloud/storage": "^7.17.0",
     "@hookform/resolvers": "^3.9.1",
     "@neondatabase/serverless": "^1.0.1",

@@ -2,13 +2,54 @@ import { Router } from 'express';
 import { isAuthenticated, isAdmin } from '../middleware/auth';
 import { db } from '../db';
 import { users, comments, userCastLikes } from '@shared/schema';
-import { casts, creators, creeks, creekFavorites, notifications } from '@db/schema';
+import { casts, creators, creeks, creekFavorites, notifications, routeSeoSettings, blogs, blogCategories, siteNotifications } from '@db/schema';
 import { sql, eq, gte, and, count, desc } from 'drizzle-orm';
 import { getWeatherAlertJobStatus } from '../cron/weather-alert-job';
 import { WeatherAlertMonitor } from '../services/weather-alert-monitor';
 import { getWeatherApiStats } from './weather-alerts';
+import { logger } from '../utils/logger';
 
 const router = Router();
+
+const isMissingRelationError = (error: unknown) => {
+  const code = (error as any)?.code;
+  const message = ((error as any)?.message || '').toString().toLowerCase();
+  return code === '42P01' || message.includes('does not exist');
+};
+
+const reportDashboardIssue = (label: string, error: unknown) => {
+  if (isMissingRelationError(error)) {
+    logger.warn(`[admin-dashboard] ${label} skipped – relation missing: ${(error as any)?.message}`);
+  } else {
+    logger.error(`[admin-dashboard] ${label} query failed`, error);
+  }
+};
+
+const safeCountQuery = async (label: string, query: () => Promise<{ count: number }[]>): Promise<number> => {
+  try {
+    const result = await query();
+    return result?.[0]?.count || 0;
+  } catch (error) {
+    reportDashboardIssue(label, error);
+    return 0;
+  }
+};
+
+const safeListQuery = async <T>(label: string, query: () => Promise<T>, fallback: T): Promise<T> => {
+  try {
+    return await query();
+  } catch (error) {
+    reportDashboardIssue(label, error);
+    return fallback;
+  }
+};
+
+const fieldHasValue = (value: unknown) => {
+  if (typeof value === 'string') {
+    return value.trim().length > 0;
+  }
+  return value !== null && value !== undefined;
+};
 
 // Get comprehensive dashboard statistics
 router.get('/dashboard/comprehensive', isAuthenticated, isAdmin, async (req, res) => {
@@ -23,80 +64,94 @@ router.get('/dashboard/comprehensive', isAuthenticated, isAdmin, async (req, res
 
     // Overview metrics
     const [
-      totalUsersResult,
-      totalCastsResult,
-      totalCreeksResult,
-      activeUsers24hResult,
-      castsToday,
-      commentsToday,
-      likesToday
+      totalUsersCount,
+      totalCastsCount,
+      totalCreeksCount,
+      activeUsers24hCount,
+      castsTodayCount,
+      commentsTodayCount,
+      likesTodayCount
     ] = await Promise.all([
-      db.select({ count: count() }).from(users),
-      db.select({ count: count() }).from(casts),
-      db.select({ count: count() }).from(creeks),
-      db.select({ count: count() }).from(users).where(gte(users.updatedAt, yesterday)),
-      db.select({ count: count() }).from(casts).where(gte(casts.createdAt, yesterday)),
-      db.select({ count: count() }).from(comments).where(gte(comments.createdAt, yesterday)),
-      db.select({ count: count() }).from(userCastLikes).where(gte(userCastLikes.createdAt, yesterday))
+      safeCountQuery('totalUsers', () => db.select({ count: count() }).from(users)),
+      safeCountQuery('totalCasts', () => db.select({ count: count() }).from(casts)),
+      safeCountQuery('totalCreeks', () => db.select({ count: count() }).from(creeks)),
+      safeCountQuery('activeUsers24h', () => db.select({ count: count() }).from(users).where(gte(users.updatedAt, yesterday))),
+      safeCountQuery('castsToday', () => db.select({ count: count() }).from(casts).where(gte(casts.createdAt, yesterday))),
+      safeCountQuery('commentsToday', () => db.select({ count: count() }).from(comments).where(gte(comments.createdAt, yesterday))),
+      safeCountQuery('likesToday', () => db.select({ count: count() }).from(userCastLikes).where(gte(userCastLikes.createdAt, yesterday)))
     ]);
 
     // User metrics
-    const [newUsers7d, activeUsers, creatorUsers, adminUsers] = await Promise.all([
-      db.select({ count: count() }).from(users).where(gte(users.createdAt, weekAgo)),
-      db.select({ count: count() }).from(users).where(gte(users.updatedAt, weekAgo)),
-      db.select({ count: count() }).from(creators),
-      db.select({ count: count() }).from(users).where(sql`is_admin = true`)
+    const [newUsers7dCount, activeUsersWeekCount, creatorUsersCount, adminUsersCount] = await Promise.all([
+      safeCountQuery('newUsers7d', () => db.select({ count: count() }).from(users).where(gte(users.createdAt, weekAgo))),
+      safeCountQuery('activeUsers7d', () => db.select({ count: count() }).from(users).where(gte(users.updatedAt, weekAgo))),
+      safeCountQuery('creatorUsers', () => db.select({ count: count() }).from(creators)),
+      safeCountQuery('adminUsers', () => db.select({ count: count() }).from(users).where(sql`is_admin = true`))
     ]);
 
     // Content metrics - using available columns
-    const [featuredCasts, pendingApprovals] = await Promise.all([
-      db.select({ count: count() }).from(casts),
-      db.select({ count: count() }).from(casts).where(sql`views < 10`) // Approximate "pending" based on low views
+    const [featuredCastsCount, pendingApprovalsCount] = await Promise.all([
+      safeCountQuery('featuredCasts', () => db.select({ count: count() }).from(casts)),
+      safeCountQuery('pendingApprovals', () => db.select({ count: count() }).from(casts).where(sql`views < 10`)) // Approximate "pending" based on low views
     ]);
 
     // Creek metrics - using available columns
-    const [activeCreeks, favoriteCreeks] = await Promise.all([
-      db.select({ count: count() }).from(creeks),
-      db.select({ count: count() }).from(creekFavorites)
+    const [activeCreeksCount, favoriteCreeksCount] = await Promise.all([
+      safeCountQuery('activeCreeks', () => db.select({ count: count() }).from(creeks)),
+      safeCountQuery('favoriteCreeks', () => db.select({ count: count() }).from(creekFavorites))
     ]);
 
     // User growth trend (last 30 days)
-    const userGrowthTrend = await db
-      .select({
-        date: sql<string>`DATE(created_at)`,
-        users: count()
-      })
-      .from(users)
-      .where(gte(users.createdAt, new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)))
-      .groupBy(sql`DATE(created_at)`)
-      .orderBy(sql`DATE(created_at)`);
+    const userGrowthTrend = await safeListQuery(
+      'userGrowthTrend',
+      () =>
+        db
+          .select({
+            date: sql<string>`DATE(created_at)`,
+            users: count()
+          })
+          .from(users)
+          .where(gte(users.createdAt, new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)))
+          .groupBy(sql`DATE(created_at)`)
+          .orderBy(sql`DATE(created_at)`),
+      []
+    );
 
     // Content trend (last 30 days)
-    const contentTrend = await Promise.all([
-      db
-        .select({
-          date: sql<string>`DATE(created_at)`,
-          casts: count()
-        })
-        .from(casts)
-        .where(gte(casts.createdAt, new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)))
-        .groupBy(sql`DATE(created_at)`)
-        .orderBy(sql`DATE(created_at)`),
-      
-      db
-        .select({
-          date: sql<string>`DATE(created_at)`,
-          comments: count()
-        })
-        .from(comments)
-        .where(gte(comments.createdAt, new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)))
-        .groupBy(sql`DATE(created_at)`)
-        .orderBy(sql`DATE(created_at)`)
+    const [castsTrend, commentsTrend] = await Promise.all([
+      safeListQuery(
+        'contentTrend.casts',
+        () =>
+          db
+            .select({
+              date: sql<string>`DATE(created_at)`,
+              casts: count()
+            })
+            .from(casts)
+            .where(gte(casts.createdAt, new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)))
+            .groupBy(sql`DATE(created_at)`)
+            .orderBy(sql`DATE(created_at)`),
+        []
+      ),
+      safeListQuery(
+        'contentTrend.comments',
+        () =>
+          db
+            .select({
+              date: sql<string>`DATE(created_at)`,
+              comments: count()
+            })
+            .from(comments)
+            .where(gte(comments.createdAt, new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)))
+            .groupBy(sql`DATE(created_at)`)
+            .orderBy(sql`DATE(created_at)`),
+        []
+      )
     ]);
 
     // Merge content trends
-    const combinedContentTrend = contentTrend[0].map(castDay => {
-      const commentDay = contentTrend[1].find(c => c.date === castDay.date);
+    const combinedContentTrend = castsTrend.map(castDay => {
+      const commentDay = commentsTrend.find(c => c.date === castDay.date);
       return {
         date: castDay.date,
         casts: castDay.casts,
@@ -104,18 +159,209 @@ router.get('/dashboard/comprehensive', isAuthenticated, isAdmin, async (req, res
       };
     });
 
+    // SEO & marketing metrics sourced from actual tables
+    const seoSettingsData = await safeListQuery(
+      'seoSettings',
+      () =>
+        db
+          .select({
+            id: routeSeoSettings.id,
+            metaDescription: routeSeoSettings.metaDescription,
+            ogImage: routeSeoSettings.ogImage,
+            twitterImage: routeSeoSettings.twitterImage,
+            structuredData: routeSeoSettings.structuredData,
+            isActive: routeSeoSettings.isActive
+          })
+          .from(routeSeoSettings),
+      []
+    );
+
+    const seoCoverage = [
+      {
+        metric: 'Active routes',
+        count: seoSettingsData.filter(setting => !!setting.isActive).length
+      },
+      {
+        metric: 'Meta description',
+        count: seoSettingsData.filter(setting => fieldHasValue(setting.metaDescription)).length
+      },
+      {
+        metric: 'Open Graph image',
+        count: seoSettingsData.filter(setting => fieldHasValue(setting.ogImage)).length
+      },
+      {
+        metric: 'Twitter image',
+        count: seoSettingsData.filter(setting => fieldHasValue(setting.twitterImage)).length
+      },
+      {
+        metric: 'Structured data',
+        count: seoSettingsData.filter(setting => fieldHasValue(setting.structuredData)).length
+      }
+    ];
+
+    const completenessBuckets: Record<string, number> = {
+      '0 fields': 0,
+      '1 field': 0,
+      '2 fields': 0,
+      '3 fields': 0,
+      '4 fields': 0
+    };
+
+    seoSettingsData.forEach(setting => {
+      const filledFields = [
+        setting.metaDescription,
+        setting.ogImage,
+        setting.twitterImage,
+        setting.structuredData
+      ].filter(fieldHasValue).length;
+      const key = `${filledFields} field${filledFields === 1 ? '' : 's'}`;
+      if (completenessBuckets[key] !== undefined) {
+        completenessBuckets[key] += 1;
+      }
+    });
+
+    const seoCompleteness = Object.entries(completenessBuckets).map(([label, routes]) => ({
+      label,
+      routes
+    }));
+
+    const blogPublishingTrend = await safeListQuery(
+      'blogPublishingTrend',
+      () =>
+        db
+          .select({
+            date: sql<string>`DATE(published_at)`,
+            published: count()
+          })
+          .from(blogs)
+          .where(and(eq(blogs.status, 'published'), gte(blogs.publishedAt, twoWeeksAgo)))
+          .groupBy(sql`DATE(published_at)`)
+          .orderBy(sql`DATE(published_at)`),
+      []
+    );
+
+    const blogStatusBreakdown = await safeListQuery(
+      'blogStatusBreakdown',
+      () =>
+        db
+          .select({
+            status: blogs.status,
+            count: count()
+          })
+          .from(blogs)
+          .groupBy(blogs.status),
+      []
+    );
+
+    const blogCategoriesList = await safeListQuery(
+      'blogCategories',
+      () =>
+        db
+          .select({ id: blogCategories.id, name: blogCategories.name })
+          .from(blogCategories),
+      []
+    );
+
+    const publishedByCategory = await safeListQuery(
+      'publishedByCategory',
+      () =>
+        db
+          .select({
+            categoryId: blogs.categoryId,
+            count: count()
+          })
+          .from(blogs)
+          .where(eq(blogs.status, 'published'))
+          .groupBy(blogs.categoryId),
+      []
+    );
+
+    const draftsByCategory = await safeListQuery(
+      'draftsByCategory',
+      () =>
+        db
+          .select({
+            categoryId: blogs.categoryId,
+            count: count()
+          })
+          .from(blogs)
+          .where(eq(blogs.status, 'draft'))
+          .groupBy(blogs.categoryId),
+      []
+    );
+
+    const categoryNameMap = new Map(blogCategoriesList.map(category => [category.id, category.name]));
+    const categoryKeys = new Set<number | null>();
+    publishedByCategory.forEach(entry => categoryKeys.add(entry.categoryId ?? null));
+    draftsByCategory.forEach(entry => categoryKeys.add(entry.categoryId ?? null));
+
+    const blogCategoryPerformance = Array.from(categoryKeys).map(categoryId => {
+      const label = categoryId ? categoryNameMap.get(categoryId) || 'Uncategorized' : 'Uncategorized';
+      return {
+        category: label,
+        published: publishedByCategory.find(entry => entry.categoryId === categoryId)?.count || 0,
+        drafts: draftsByCategory.find(entry => entry.categoryId === categoryId)?.count || 0
+      };
+    }).sort((a, b) => b.published - a.published || b.drafts - a.drafts);
+
+    const siteNotificationRows = await safeListQuery(
+      'notificationCampaigns',
+      () =>
+        db
+          .select({
+            id: siteNotifications.id,
+            priority: siteNotifications.priority,
+            active: siteNotifications.active,
+            startDate: siteNotifications.startDate,
+            endDate: siteNotifications.endDate
+          })
+          .from(siteNotifications),
+      []
+    );
+
+    const priorityBuckets = [
+      { label: 'High', match: (value: number) => value >= 2 },
+      { label: 'Medium', match: (value: number) => value === 1 },
+      { label: 'Low', match: (value: number) => value <= 0 }
+    ];
+
+    const notificationCampaigns = priorityBuckets.map(bucket => {
+      const campaigns = siteNotificationRows.filter(row => bucket.match(row.priority ?? 0));
+      const active = campaigns.filter(row => {
+        const starts = row.startDate ? new Date(row.startDate) : null;
+        const ends = row.endDate ? new Date(row.endDate) : null;
+        const hasStarted = !starts || starts <= now;
+        const notEnded = !ends || ends >= now;
+        return row.active && hasStarted && notEnded;
+      }).length;
+      const scheduled = campaigns.filter(row => {
+        const starts = row.startDate ? new Date(row.startDate) : null;
+        return (!row.active || (starts && starts > now)) && starts && starts > now;
+      }).length;
+      return {
+        priority: bucket.label,
+        active,
+        scheduled
+      };
+    });
+
     // Recent activity (last 50 activities)
-    const recentActivity = await db
-      .select({
-        id: notifications.id,
-        type: notifications.type,
-        message: notifications.message,
-        userId: notifications.userId,
-        createdAt: notifications.createdAt
-      })
-      .from(notifications)
-      .orderBy(desc(notifications.createdAt))
-      .limit(50);
+    const recentActivity = await safeListQuery(
+      'recentActivity',
+      () =>
+        db
+          .select({
+            id: notifications.id,
+            type: notifications.type,
+            message: notifications.message,
+            userId: notifications.userId,
+            createdAt: notifications.createdAt
+          })
+          .from(notifications)
+          .orderBy(desc(notifications.createdAt))
+          .limit(50),
+      []
+    );
 
     // Get weather alert status with proper error handling
     let weatherJobStatus;
@@ -140,9 +386,9 @@ router.get('/dashboard/comprehensive', isAuthenticated, isAdmin, async (req, res
     }
 
     // Calculate engagement rate (simplified)
-    const totalUsers = totalUsersResult[0]?.count || 0;
-    const totalCasts = totalCastsResult[0]?.count || 0;
-    const engagementRate = totalUsers > 0 ? Math.round((totalCasts / totalUsers) * 100) / 100 : 0;
+    const engagementRate = totalUsersCount > 0
+      ? Math.round((totalCastsCount / totalUsersCount) * 100) / 100
+      : 0;
 
     // System metrics (mock data for now - can be enhanced with real monitoring)
     const systemMetrics = {
@@ -179,38 +425,38 @@ router.get('/dashboard/comprehensive', isAuthenticated, isAdmin, async (req, res
     // Build comprehensive response
     const dashboardStats = {
       overview: {
-        totalUsers: totalUsers,
-        totalCasts: totalCasts,
-        totalCreeks: totalCreeksResult[0]?.count || 0,
+        totalUsers: totalUsersCount,
+        totalCasts: totalCastsCount,
+        totalCreeks: totalCreeksCount,
         totalLures: 150, // Placeholder - add lures table query if needed
-        activeUsers24h: activeUsers24hResult[0]?.count || 0,
+        activeUsers24h: activeUsers24hCount,
         engagementRate,
         weatherAlertsActive: 0, // Can be enhanced with actual weather alerts
         systemHealth: systemMetrics.serverUptime
       },
       userMetrics: {
-        newUsers7d: newUsers7d[0]?.count || 0,
-        activeUsers: activeUsers[0]?.count || 0,
+        newUsers7d: newUsers7dCount,
+        activeUsers: activeUsersWeekCount,
         premiumUsers: 0, // Placeholder
-        creatorUsers: creatorUsers[0]?.count || 0,
-        adminUsers: adminUsers[0]?.count || 0,
+        creatorUsers: creatorUsersCount,
+        adminUsers: adminUsersCount,
         userGrowthTrend: userGrowthTrend.map(row => ({
           date: row.date,
           users: row.users
         }))
       },
       contentMetrics: {
-        castsToday: castsToday[0]?.count || 0,
-        commentsToday: commentsToday[0]?.count || 0,
-        likesToday: likesToday[0]?.count || 0,
-        featuredCasts: featuredCasts[0]?.count || 0,
-        pendingApprovals: pendingApprovals[0]?.count || 0,
+        castsToday: castsTodayCount,
+        commentsToday: commentsTodayCount,
+        likesToday: likesTodayCount,
+        featuredCasts: featuredCastsCount,
+        pendingApprovals: pendingApprovalsCount,
         contentTrend: combinedContentTrend
       },
       creekMetrics: {
-        totalCreeks: totalCreeksResult[0]?.count || 0,
-        activeCreeks: activeCreeks[0]?.count || 0,
-        favoriteCreeks: favoriteCreeks[0]?.count || 0,
+        totalCreeks: totalCreeksCount,
+        activeCreeks: activeCreeksCount,
+        favoriteCreeks: favoriteCreeksCount,
         weatherAlerts: 0, // Can be enhanced with actual alerts
         reportsToday: 0, // Placeholder - add creek reports query if needed
         alertsByState: {} // Can be enhanced with state-wise alerts
@@ -223,7 +469,21 @@ router.get('/dashboard/comprehensive', isAuthenticated, isAdmin, async (req, res
         user: 'System', // Can be enhanced with user lookup
         timestamp: activity.createdAt ? new Date(activity.createdAt).toLocaleString() : 'Unknown',
         severity: 'info' as const
-      }))
+      })),
+      marketingMetrics: {
+        seoCoverage,
+        seoCompleteness,
+        blogPublishingTrend: blogPublishingTrend.map(entry => ({
+          date: entry.date,
+          published: entry.published
+        })),
+        blogStatusBreakdown: blogStatusBreakdown.map(entry => ({
+          status: entry.status || 'unspecified',
+          count: entry.count
+        })),
+        blogCategoryPerformance,
+        notificationCampaigns
+      }
     };
 
     console.log('Dashboard statistics compiled successfully');

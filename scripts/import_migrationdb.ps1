@@ -30,7 +30,7 @@ function Run-SqlFile {
                 "-f", $FilePath
         )
 
-        $env:PGCLIENTENCODING = "WIN1252"
+        $env:PGCLIENTENCODING = "UTF8"
         if ($DbPassword -and $DbPassword.Trim() -ne "") {
                 $env:PGPASSWORD = $DbPassword
         }
@@ -94,7 +94,8 @@ $filesInOrder = @(
         "bass_coins_balance.sql",
         "bass_coins_feature_rewards.sql",
         "bass_coins_transactions.sql",
-        "notifications.sql"
+        "notifications.sql",
+        "lure_sources_seed.sql"
 )
 
 if (-not $DbPassword -and $env:PGPASSWORD) {

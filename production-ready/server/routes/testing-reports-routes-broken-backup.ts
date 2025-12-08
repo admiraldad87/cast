@@ -3,7 +3,7 @@ import { promises as fs } from "fs";
 import path from "path";
 import { globalDeduplicator } from "../utils/bug-deduplication.js";
 import Anthropic from '@anthropic-ai/sdk';
-import { verifyToken } from "../jwt-auth";
+import { requireAdmin } from "../middleware/session-auth";
 
 const router = Router();
 
@@ -155,16 +155,8 @@ Format your response as JSON with keys: prompt, codeExample, steps, testingSteps
   }
 }
 
-// Admin middleware
-function requireAdmin(req: any, res: any, next: any) {
-  if (!req.user?.isAdmin) {
-    return res.status(403).json({ error: "Admin permission required" });
-  }
-  next();
-}
-
 // Get all testing reports from the testing-reports directory
-router.get("/reports", verifyToken, requireAdmin, async (req, res) => {
+router.get("/reports", requireAdmin, async (req, res) => {
   try {
     const reportsDir = path.join(process.cwd(), "testing-reports");
 

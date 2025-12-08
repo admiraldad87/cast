@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { db } from "@db/index";
 import { eq, desc, sql, and } from "drizzle-orm";
-import { verifyToken } from "../jwt-auth";
+import { requireAuth } from "../middleware/session-auth";
 
 // Import from the actual database schema files
 import { users } from "@db/schema";
@@ -9,7 +9,7 @@ import { creators, creatorFollowers } from "@db/schema";
 
 export function registerFollowRoutes(app: Express) {
   // GET /api/follows - Get list of users the current user follows
-  app.get("/api/follows", verifyToken, async (req, res) => {
+  app.get("/api/follows", requireAuth, async (req, res) => {
     try {
       if (!req.user) {
         return res.status(401).json({ error: "Authentication required" });
@@ -36,7 +36,7 @@ export function registerFollowRoutes(app: Express) {
   });
 
   // GET /api/followers - Get list of users following the current user
-  app.get("/api/followers", verifyToken, async (req, res) => {
+  app.get("/api/followers", requireAuth, async (req, res) => {
     try {
       if (!req.user) {
         return res.status(401).json({ error: "Authentication required" });
@@ -63,7 +63,7 @@ export function registerFollowRoutes(app: Express) {
   });
 
   // GET /api/following - Get list of users the current user is following (alias for /api/follows)
-  app.get("/api/following", verifyToken, async (req, res) => {
+  app.get("/api/following", requireAuth, async (req, res) => {
     try {
       if (!req.user) {
         return res.status(401).json({ error: "Authentication required" });
@@ -90,7 +90,7 @@ export function registerFollowRoutes(app: Express) {
   });
 
   // GET /api/user/followers - Get followers for the current user (same as /api/followers)
-  app.get("/api/user/followers", verifyToken, async (req, res) => {
+  app.get("/api/user/followers", requireAuth, async (req, res) => {
     try {
       if (!req.user) {
         return res.status(401).json({ error: "Authentication required" });
@@ -117,7 +117,7 @@ export function registerFollowRoutes(app: Express) {
   });
 
   // GET /api/user/following - Get users the current user is following
-  app.get("/api/user/following", verifyToken, async (req, res) => {
+  app.get("/api/user/following", requireAuth, async (req, res) => {
     try {
       if (!req.user) {
         return res.status(401).json({ error: "Authentication required" });
@@ -144,7 +144,7 @@ export function registerFollowRoutes(app: Express) {
   });
 
   // POST /api/users/follow - Follow a user
-  app.post("/api/users/follow", verifyToken, async (req, res) => {
+  app.post("/api/users/follow", requireAuth, async (req, res) => {
     try {
       if (!req.user) {
         return res.status(401).json({ error: "Authentication required" });
@@ -197,7 +197,7 @@ export function registerFollowRoutes(app: Express) {
   });
 
   // POST /api/users/unfollow - Unfollow a user
-  app.post("/api/users/unfollow", verifyToken, async (req, res) => {
+  app.post("/api/users/unfollow", requireAuth, async (req, res) => {
     try {
       if (!req.user) {
         return res.status(401).json({ error: "Authentication required" });
@@ -233,7 +233,7 @@ export function registerFollowRoutes(app: Express) {
   });
 
   // GET /api/users/:userId/followers - Get followers for a specific user
-  app.get("/api/users/:userId/followers", verifyToken, async (req, res) => {
+  app.get("/api/users/:userId/followers", requireAuth, async (req, res) => {
     try {
       const { userId } = req.params;
 
@@ -258,7 +258,7 @@ export function registerFollowRoutes(app: Express) {
   });
 
   // GET /api/users/:userId/following - Get users a specific user is following
-  app.get("/api/users/:userId/following", verifyToken, async (req, res) => {
+  app.get("/api/users/:userId/following", requireAuth, async (req, res) => {
     try {
       const { userId } = req.params;
 
@@ -283,7 +283,7 @@ export function registerFollowRoutes(app: Express) {
   });
 
   // GET /api/follow-counts/:userId - Get follow counts for a user
-  app.get("/api/follow-counts/:userId", verifyToken, async (req, res) => {
+  app.get("/api/follow-counts/:userId", requireAuth, async (req, res) => {
     try {
       const { userId } = req.params;
 

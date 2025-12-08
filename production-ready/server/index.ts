@@ -12,7 +12,6 @@ import passport from 'passport';
 import session from 'express-session';
 import createMemoryStore from 'memorystore';
 import { setupAuth } from './auth';
-import { setupJwtAuth } from './jwt-auth';
 import cookieParser from 'cookie-parser';
 import { initializeCreekCache } from './utils/creek-cache';
 import { startCreekCacheJob } from './cron/creek-cache-job';
@@ -30,7 +29,7 @@ import lurePriceRoutes from './routes/lure-price-routes';
 import weatherAlertsRoutes from './routes/weather-alerts';
 import weatherAlertsAdminRoutes from './routes/admin-weather-monitoring';
 import { db } from './db-fixed';
-import { verifyToken } from './jwt-auth';
+import { requireAuth } from './middleware/session-auth';
 
 // Run scoring every 15 days at midnight
 new CronJob('0 0 */15 * *', calculateCreatorScores, null, true);
@@ -70,9 +69,6 @@ if (isProduction) {
   app.use(express.json());
   app.use(express.urlencoded({ extended: false }));
   app.use(cookieParser());
-
-  // Setup JWT authentication (more consistent between environments)
-  setupJwtAuth(app);
 
   // Set up session handling
   const MemoryStore = createMemoryStore(session);
@@ -148,7 +144,7 @@ if (isProduction) {
   });
 
   // Collection follows endpoint - registered early to avoid catch-all issues
-  app.get('/api/collection-follows', verifyToken, async (req, res) => {
+  app.get('/api/collection-follows', requireAuth, async (req, res) => {
     try {
       const result = await db.execute(`
         SELECT 
@@ -174,7 +170,7 @@ if (isProduction) {
   });
 
   // Recent comments endpoint - registered early to avoid catch-all issues  
-  app.get('/api/comments/recent', verifyToken, async (req, res) => {
+  app.get('/api/comments/recent', requireAuth, async (req, res) => {
     try {
       const limit = parseInt(req.query.limit as string) || 10;
       

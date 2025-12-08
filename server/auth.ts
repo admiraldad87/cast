@@ -3,55 +3,19 @@ import { IVerifyOptions, Strategy as LocalStrategy } from "passport-local";
 import { type Express, Request } from "express";
 import session from "express-session";
 import createMemoryStore from "memorystore";
-import { scrypt, randomBytes, timingSafeEqual } from "crypto";
-import { promisify } from "util";
+import { randomBytes } from "crypto";
 import { users, type User } from "@db/schema";
 import { db } from "@db";
 import { eq, and, or, isNull } from "drizzle-orm";
 import { Strategy as TikTokStrategy } from "passport-tiktok-auth";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import { Strategy as FacebookStrategy } from "passport-facebook";
+import { createLegacyHash, verifyLegacyHash } from "./utils/password-utils";
 
-const scryptAsync = promisify(scrypt);
-
-// Simplified crypto implementation with detailed logging
+// Simplified crypto implementation with shared helpers
 export const crypto = {
-  hash: async (password: string) => {
-    const salt = randomBytes(16).toString('hex');
-    const key = (await scryptAsync(password, salt, 32)) as Buffer;
-    const hashedPassword = `${key.toString('hex')}.${salt}`;
-    console.log('Generated hash:', {
-      password,
-      salt,
-      hashedKey: key.toString('hex'),
-      fullHash: hashedPassword
-    });
-    return hashedPassword;
-  },
-
-  verify: async (password: string, storedHash: string) => {
-    console.log('Verifying password:', { 
-      password,
-      storedHash
-    });
-
-    const [storedKey, salt] = storedHash.split('.');
-    if (!storedKey || !salt) {
-      console.log('Invalid hash format');
-      return false;
-    }
-
-    const keyBuffer = (await scryptAsync(password, salt, 32)) as Buffer;
-    const keyHex = keyBuffer.toString('hex');
-
-    console.log('Verification comparison:', {
-      storedKey,
-      generatedKey: keyHex,
-      match: storedKey === keyHex
-    });
-
-    return storedKey === keyHex;
-  }
+  hash: (password: string) => createLegacyHash(password),
+  verify: (password: string, storedHash: string) => verifyLegacyHash(password, storedHash)
 };
 
 declare global {

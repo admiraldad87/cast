@@ -9,20 +9,11 @@ import {
   type PlatformFeature 
 } from '@shared/schema';
 import { eq, asc, desc } from 'drizzle-orm';
-import { verifyToken } from '../jwt-auth';
+import { requireAdmin } from '../middleware/session-auth';
 
 const router = Router();
 
-// Middleware to check admin access
-const requireAdmin = (req: any, res: any, next: any) => {
-  if (!req.user || !req.user.isAdmin) {
-    return res.status(403).json({ error: 'Admin access required' });
-  }
-  next();
-};
-
 // Apply authentication and admin check to all routes
-router.use(verifyToken);
 router.use(requireAdmin);
 
 // FEATURE CATEGORIES CRUD

@@ -3,7 +3,7 @@ import { promises as fs } from "fs";
 import path from "path";
 import { globalDeduplicator } from "../utils/bug-deduplication.js";
 import Anthropic from '@anthropic-ai/sdk';
-import { verifyToken } from "../jwt-auth";
+import { requireAdmin } from "../middleware/session-auth";
 
 const router = Router();
 
@@ -109,16 +109,8 @@ async function deduplicateBug(bug: any): Promise<any> {
   }
 }
 
-// Middleware to require admin access
-function requireAdmin(req: any, res: any, next: any) {
-  if (!req.user?.isAdmin) {
-    return res.status(403).json({ error: "Admin permission required" });
-  }
-  next();
-}
-
 // Get all testing reports from the testing-reports directory
-router.get("/reports", verifyToken, requireAdmin, async (req, res) => {
+router.get("/reports", requireAdmin, async (req, res) => {
   try {
     const reportsDir = path.join(process.cwd(), "testing-reports");
 
@@ -208,7 +200,7 @@ router.get("/reports", verifyToken, requireAdmin, async (req, res) => {
 });
 
 // Get execution status
-router.get("/execution-status", verifyToken, requireAdmin, async (req, res) => {
+router.get("/execution-status", requireAdmin, async (req, res) => {
   try {
     const statusFile = path.join(process.cwd(), "testing-reports", "execution-status.json");
 
@@ -231,7 +223,7 @@ router.get("/execution-status", verifyToken, requireAdmin, async (req, res) => {
 });
 
 // Get detailed report by ID
-router.get("/reports/:reportId", verifyToken, requireAdmin, async (req, res) => {
+router.get("/reports/:reportId", requireAdmin, async (req, res) => {
   try {
     const { reportId } = req.params;
     const reportsDir = path.join(process.cwd(), "testing-reports");
@@ -248,7 +240,7 @@ router.get("/reports/:reportId", verifyToken, requireAdmin, async (req, res) => 
 });
 
 // Run manual test endpoint
-router.post("/run-manual-test", verifyToken, requireAdmin, async (req, res) => {
+router.post("/run-manual-test", requireAdmin, async (req, res) => {
   try {
     const { testType, instructions, timestamp } = req.body;
     
@@ -308,7 +300,7 @@ router.post("/run-manual-test", verifyToken, requireAdmin, async (req, res) => {
 });
 
 // Add note to bug
-router.post("/bug-note", verifyToken, requireAdmin, async (req, res) => {
+router.post("/bug-note", requireAdmin, async (req, res) => {
   try {
     const { bugId, reportFilename, note, timestamp } = req.body;
     
@@ -349,7 +341,7 @@ router.post("/bug-note", verifyToken, requireAdmin, async (req, res) => {
 });
 
 // Mark bug as fixed
-router.post("/mark-fixed", verifyToken, requireAdmin, async (req, res) => {
+router.post("/mark-fixed", requireAdmin, async (req, res) => {
   try {
     const { bugId, reportFilename, fixNotes, timestamp } = req.body;
     

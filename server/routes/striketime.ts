@@ -11,15 +11,9 @@ import {
 } from '../../shared/schema.js';
 import { creeks } from '../../db/schema.js';
 import { eq, and, sql, desc, asc, isNotNull } from 'drizzle-orm';
-import OpenAI from 'openai';
 // Authentication middleware - we'll use the auth check from the main server
 
 const router = express.Router();
-
-// Initialize OpenAI client
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY
-});
 
 // Solunar calculation helper
 function calculateSolunarTimes(latitude: number, longitude: number, date: Date) {
@@ -71,7 +65,7 @@ function formatTime(hour: number): string {
   return `${displayHour}:${m.toString().padStart(2, '0')} ${period}`;
 }
 
-// Generate AI-powered forecast text using OpenAI
+// Generate forecast text (simplified - no AI)
 async function generateForecastText(
   creek: any, 
   weatherConditions: string, 
@@ -80,53 +74,13 @@ async function generateForecastText(
   alerts: any[],
   lureRecommendations: any[]
 ): Promise<string> {
-  try {
-    console.log('Starting OpenAI forecast generation for creek:', creek.name);
-    // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
-    const response = await Promise.race([
-      openai.chat.completions.create({
-        model: "gpt-4o",
-        messages: [
-          {
-            role: "system",
-            content: "You are an expert fishing guide and solunar analyst creating personalized fishing forecasts. Generate engaging, professional forecasts that combine scientific solunar data with practical fishing advice. Be encouraging and specific about timing, techniques, and lure choices."
-          },
-          {
-            role: "user",
-            content: `Create a fishing forecast for ${creek.name} today with these conditions:
-
-Fishing Score: ${fishingScore}/10
-Weather: ${weatherConditions}
-Moon Phase: ${solunarTimes.moonPhase}
-Solunar Quality: ${solunarTimes.quality}
-Major Feeding Times: ${solunarTimes.major.map(t => `${t.start}-${t.end}`).join(', ')}
-Minor Feeding Times: ${solunarTimes.minor.map(t => `${t.start}-${t.end}`).join(', ')}
-
-${creek.baselineDepth ? 
-  `Water Conditions: Baseline depth ${creek.baselineDepth}ft` : 
-  'Water Conditions: Normal levels expected'}
-
-${alerts.length > 0 ? `Weather Alerts: ${alerts.map(a => a.event).join(', ')}` : 'No weather alerts'}
-
-Top Lure Recommendations: ${lureRecommendations.map(l => `${l.name} ${l.brand ? `by ${l.brand}` : ''} (${l.primaryColor}/${l.secondaryColor})${l.price ? ` - $${l.price}` : ''}${l.priceInfo ? ` - lowest: $${l.priceInfo.price}` : ''}`).join(', ')}
-
-Write a 3-4 sentence engaging forecast that mentions the best times, recommended techniques, and why today's conditions are favorable or challenging. Include specific lure suggestions and timing advice.`
-          }
-        ],
-        max_tokens: 300,
-        temperature: 0.7
-      }),
-      new Promise((_, reject) => 
-        setTimeout(() => reject(new Error('OpenAI request timeout')), 15000)
-      )
-    ]) as any;
-
-    return response.choices[0].message.content || "Excellent fishing opportunities await today! Prime feeding times and optimal conditions make this a perfect day to get on the water.";
-  } catch (error) {
-    console.error('OpenAI forecast generation error:', error);
-    // Fallback to simplified forecast if OpenAI fails
-    return `${fishingScore >= 7 ? 'Excellent' : fishingScore >= 5 ? 'Good' : 'Fair'} fishing conditions at ${creek.name} today! Prime strike time is ${solunarTimes.major[0].start} during the major feeding period. ${solunarTimes.moonPhase} moon phase creates ${solunarTimes.quality} solunar activity. Focus on ${lureRecommendations[0]?.name || 'proven lures'} in ${lureRecommendations[0]?.primaryColor || 'natural'} colors.`;
-  }
+  // Simple forecast generation without AI
+  const quality = fishingScore >= 7 ? 'Excellent' : fishingScore >= 5 ? 'Good' : 'Fair';
+  const majorTime = solunarTimes.major?.[0]?.start || 'early morning';
+  const topLure = lureRecommendations?.[0]?.name || 'proven lures';
+  const color = lureRecommendations?.[0]?.primaryColor || 'natural';
+  
+  return `${quality} fishing conditions at ${creek.name} today! Prime strike time is ${majorTime} during the major feeding period. ${solunarTimes.moonPhase} moon phase creates ${solunarTimes.quality} solunar activity. Focus on ${topLure} in ${color} colors.`;
 }
 
 // Get top 5 lures with pricing and tracker data for area

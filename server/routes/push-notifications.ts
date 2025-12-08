@@ -2,7 +2,7 @@ import express from 'express';
 import { db } from '../db-fixed';
 import { sql } from 'drizzle-orm';
 import webpush from 'web-push';
-import { verifyToken } from '../jwt-auth';
+import { requireAuth } from '../middleware/session-auth';
 
 const router = express.Router();
 
@@ -25,7 +25,7 @@ router.get('/vapid-key', (_req, res) => {
 });
 
 // Subscribe to push notifications
-router.post('/subscribe', verifyToken, async (req, res) => {
+router.post('/subscribe', requireAuth, async (req, res) => {
   try {
     const { subscription } = req.body;
     
@@ -64,7 +64,7 @@ router.post('/subscribe', verifyToken, async (req, res) => {
 });
 
 // Unsubscribe from push notifications
-router.post('/unsubscribe', verifyToken, async (req, res) => {
+router.post('/unsubscribe', requireAuth, async (req, res) => {
   try {
     const { endpoint } = req.body;
     
@@ -85,7 +85,7 @@ router.post('/unsubscribe', verifyToken, async (req, res) => {
 });
 
 // Test push notification
-router.post('/test', verifyToken, async (req, res) => {
+router.post('/test', requireAuth, async (req, res) => {
   try {
     if (!req.user || req.user.id <= 0) {
       return res.status(401).json({ error: 'Unauthorized' });

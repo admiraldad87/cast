@@ -19,25 +19,7 @@ import {
   insertLurePriceSchema,
   insertLureReviewSchema
 } from "../../shared/schema";
-import { verifyToken } from "../jwt-auth";
-
-// JWT-based authentication middleware
-const requireAuth = (req: any, res: any, next: any) => {
-  if (!req.user) {
-    return res.status(401).json({ error: 'Authentication required' });
-  }
-  next();
-};
-
-const requireAdmin = (req: any, res: any, next: any) => {
-  if (!req.user) {
-    return res.status(401).json({ error: 'Authentication required' });
-  }
-  if (!req.user.isAdmin) {
-    return res.status(403).json({ error: 'Admin permission required' });
-  }
-  next();
-};
+import { requireAuth, requireAdmin } from "../middleware/session-auth";
 
 const router = Router();
 
@@ -49,7 +31,7 @@ const pool = new Pool({
 // ===== ADMIN LURE SOURCE MANAGEMENT =====
 
 // Get all lure sources (admin only)
-router.get('/admin/lure-sources', verifyToken, requireAdmin, async (req, res) => {
+router.get('/admin/lure-sources', requireAdmin, async (req, res) => {
   try {
     const sources = await db.select().from(lureSources).orderBy(desc(lureSources.createdAt));
     res.json(sources);
@@ -60,7 +42,7 @@ router.get('/admin/lure-sources', verifyToken, requireAdmin, async (req, res) =>
 });
 
 // Create new lure source (admin only)
-router.post('/admin/lure-sources', verifyToken, requireAdmin, async (req, res) => {
+router.post('/admin/lure-sources', requireAdmin, async (req, res) => {
   try {
     const validatedData = insertLureSourceSchema.parse(req.body);
     const [newSource] = await db.insert(lureSources).values(validatedData).returning();
@@ -193,7 +175,7 @@ router.get('/admin/test', requireAdmin, async (req, res) => {
 });
 
 // Get single lure for editing (admin only) - MUST come before /admin/lures
-router.get('/admin/lures/:id', verifyToken, requireAdmin, async (req, res) => {
+router.get('/admin/lures/:id', requireAdmin, async (req, res) => {
   try {
     const lureId = parseInt(req.params.id);
     if (isNaN(lureId)) {
@@ -231,7 +213,7 @@ router.get('/admin/lures/:id', verifyToken, requireAdmin, async (req, res) => {
 });
 
 // Get all lures for admin management with pagination and sorting
-router.get('/admin/lures', verifyToken, requireAdmin, async (req, res) => {
+router.get('/admin/lures', requireAdmin, async (req, res) => {
   console.log('🔍 Admin lures endpoint called with auth:', req.user?.username, req.user?.isAdmin);
   try {
     console.log('Admin lures endpoint reached - fetching real data from database');
@@ -311,7 +293,7 @@ router.post('/admin/lures', requireAdmin, async (req, res) => {
 });
 
 // Update lure (admin only) - Fixed with proper auth
-router.put('/admin/lures/:id', verifyToken, requireAdmin, async (req, res) => {
+router.put('/admin/lures/:id', requireAdmin, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     if (isNaN(id)) {
@@ -651,7 +633,7 @@ router.get('/lures/:id/price-history', async (req, res) => {
 });
 
 // Create price alert (authenticated users)
-router.post('/lures/:id/price-alerts', verifyToken, requireAuth, async (req, res) => {
+router.post('/lures/:id/price-alerts', requireAuth, async (req, res) => {
   try {
     const lureId = parseInt(req.params.id);
     const { targetPrice } = req.body;
@@ -739,7 +721,7 @@ const upload = multer({
 });
 
 // Upload image for lures (admin only)
-router.post('/admin/media/upload-image', verifyToken, requireAdmin, upload.single('image'), async (req: any, res: any) => {
+router.post('/admin/media/upload-image', requireAdmin, upload.single('image'), async (req: any, res: any) => {
   try {
     console.log('Image upload request received:', req.file);
     
@@ -771,24 +753,8 @@ router.post('/admin/media/upload-image', verifyToken, requireAdmin, upload.singl
   }
 });
 
-// Delete lure (admin only) - Support both JWT and session auth
-router.delete('/admin/lures/:id', (req, res, next) => {
-  // First try JWT authentication
-  verifyToken(req, res, () => {
-    // If JWT auth succeeded, use JWT middleware
-    if (req.user) {
-      return requireAdmin(req, res, next);
-    }
-    
-    // If no JWT user, check session authentication
-    if (req.isAuthenticated && req.isAuthenticated() && req.user && (req.user as any).isAdmin) {
-      return next();
-    }
-    
-    // No valid authentication found
-    return res.status(403).json({ error: 'Admin permission required' });
-  });
-}, async (req, res) => {
+// Delete lure (admin only)
+router.delete('/admin/lures/:id', requireAdmin, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     console.log(`Attempting to delete lure with ID: ${id}`);

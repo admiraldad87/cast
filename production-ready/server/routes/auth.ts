@@ -5,7 +5,7 @@ import { db } from '@db';
 import { users } from '@db/schema';
 import { EmailService } from '../utils/email-service';
 import { addHours } from 'date-fns';
-import { crypto } from '../jwt-auth';
+import { crypto } from '../auth';
 import { z } from 'zod';
 import { checkPermission } from '../middleware/check-permission';
 

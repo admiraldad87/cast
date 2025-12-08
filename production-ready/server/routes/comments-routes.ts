@@ -1,11 +1,11 @@
 import type { Express } from "express";
 import { db } from "@db/index";
 import { eq, desc, sql } from "drizzle-orm";
-import { verifyToken } from "../jwt-auth";
+import { requireAuth } from "../middleware/session-auth";
 
 export function registerCommentRoutes(app: Express) {
   // GET /api/comments - Get all comments with user and cast information
-  app.get("/api/comments", verifyToken, async (req, res) => {
+  app.get("/api/comments", requireAuth, async (req, res) => {
     try {
       const page = parseInt(req.query.page as string) || 1;
       const limit = parseInt(req.query.limit as string) || 20;
@@ -37,7 +37,7 @@ export function registerCommentRoutes(app: Express) {
   });
 
   // GET /api/comments/recent - Get recent comments
-  app.get("/api/comments/recent", verifyToken, async (req, res) => {
+  app.get("/api/comments/recent", requireAuth, async (req, res) => {
     try {
       const limit = parseInt(req.query.limit as string) || 10;
 
@@ -66,7 +66,7 @@ export function registerCommentRoutes(app: Express) {
   });
 
   // POST /api/comments - Create a new comment
-  app.post("/api/comments", verifyToken, async (req, res) => {
+  app.post("/api/comments", requireAuth, async (req, res) => {
     try {
       if (!req.user) {
         return res.status(401).json({ error: "Authentication required" });
@@ -128,7 +128,7 @@ export function registerCommentRoutes(app: Express) {
   });
 
   // GET /api/casts/:castId/comments - Get comments for a specific cast
-  app.get("/api/casts/:castId/comments", verifyToken, async (req, res) => {
+  app.get("/api/casts/:castId/comments", requireAuth, async (req, res) => {
     try {
       const { castId } = req.params;
       const page = parseInt(req.query.page as string) || 1;
@@ -162,7 +162,7 @@ export function registerCommentRoutes(app: Express) {
   });
 
   // DELETE /api/comments/:commentId - Delete a comment (only by author or admin)
-  app.delete("/api/comments/:commentId", verifyToken, async (req, res) => {
+  app.delete("/api/comments/:commentId", requireAuth, async (req, res) => {
     try {
       if (!req.user) {
         return res.status(401).json({ error: "Authentication required" });

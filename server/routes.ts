@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { type Server } from "http";
 import { createServer, type Server as HTTPServer } from "http";
 import path from "path";
-import { db } from "./db-fixed";
+import { db } from "./db";
 import { storage } from "./storage";
 import { sendPushNotification, broadcastNotification } from "./utils/websocket-manager";
 import { EmailService, getApplicationUrl } from "./utils/email-service";
@@ -23,7 +23,7 @@ import tournamentCreatorRoutes from "./routes/tournament-creator-routes";
 import themesRoutes from "./routes/themes";
 import adminRoutes from "./routes/admin-routes";
 import { eq, or, sql } from "drizzle-orm";
-import bcrypt from 'bcrypt';
+import { verifyPassword } from './utils/password-utils';
 import jwt from 'jsonwebtoken';
 import { randomBytes } from 'crypto';
 import countyRoutes from "./routes/county-routes";
@@ -60,7 +60,7 @@ import { registerTripRoutes } from "./routes/trip-routes";
 import featureManagementRoutes from "./routes/feature-management-routes";
 // Removed problematic import - will load dynamically
 import { faqs, insertFaqSchema } from '@shared/schema';
-import { verifyToken } from './jwt-auth';
+import { requireAuth } from './middleware/session-auth';
 import { setupSocialIntegration } from "./auth/social-integration.js";
 
 // Import our newly created API routes
@@ -822,298 +822,6 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
 
-  // Standalone authentication endpoints
-  app.post('/api/register', async (req, res) => {
-    try {
-      const { email, username, password } = req.body;
-
-      if (!email || !username || !password) {
-        return res.status(400).json({ message: 'Email, username, and password are required' });
-      }
-
-      // Check if user already exists
-      const existingUser = await db.select()
-        .from(users)
-        .where(or(eq(users.email, email), eq(users.username, username)))
-        .limit(1);
-
-      if (existingUser.length > 0) {
-        const field = existingUser[0].email === email ? 'email' : 'username';
-        return res.status(400).json({ message: `A user with this ${field} already exists` });
-      }
-
-      // Hash password
-      const hashedPassword = await bcrypt.hash(password, 10);
-
-      // Create user
-      const [newUser] = await db.insert(users)
-        .values({
-          email,
-          username,
-          password: hashedPassword,
-          emailVerified: false,
-          role: 'user'
-        })
-        .returning();
-
-      // Generate JWT token
-      const token = jwt.sign(
-        { 
-          userId: newUser.id, 
-          email: newUser.email,
-          username: newUser.username 
-        },
-        JWT_SECRET,
-        { expiresIn: '7d' }
-      );
-
-      // DISABLE AUTOMATIC COOKIE SETTING during registration
-      // Frontend will handle token storage in localStorage only
-      // res.cookie('auth-token', token, {
-      //   httpOnly: true,
-      //   secure: process.env.NODE_ENV === 'production',
-      //   sameSite: 'strict',
-      //   maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
-      // });
-
-      // Return user data (without password)
-      const { password: _, ...userWithoutPassword } = newUser;
-      res.json({
-        message: 'Registration successful',
-        user: userWithoutPassword,
-        token
-      });
-
-    } catch (error) {
-      console.error('Registration error:', error);
-      res.status(500).json({ message: 'Internal server error during registration' });
-    }
-  });
-
-  app.post('/api/login', async (req, res) => {
-    try {
-      console.log('Main /api/login endpoint called:', { 
-        email: req.body?.email ? '[PRESENT]' : undefined,
-        username: req.body?.username ? '[PRESENT]' : undefined,
-        hasPassword: !!req.body?.password,
-        rememberMe: req.body?.rememberMe,
-        bodyKeys: Object.keys(req.body || {})
-      });
-      
-      const { email, username, password, rememberMe } = req.body;
-
-      // Accept either email or username
-      const loginIdentifier = email || username;
-
-      if (!loginIdentifier || !password) {
-        console.log('Login failed: Missing credentials', { loginIdentifier: !!loginIdentifier, password: !!password });
-        return res.status(400).json({ message: 'Email/username and password are required' });
-      }
-
-      // Find user by either email or username
-      const [user] = await db.select()
-        .from(users)
-        .where(or(eq(users.email, loginIdentifier), eq(users.username, loginIdentifier)))
-        .limit(1);
-
-      if (!user) {
-        return res.status(401).json({ message: 'Invalid credentials' });
-      }
-
-      // Verify password
-      const isValidPassword = await bcrypt.compare(password, user.password);
-      if (!isValidPassword) {
-        return res.status(401).json({ message: 'Invalid credentials' });
-      }
-
-      // Generate JWT token with all user fields
-      const expiresIn = rememberMe ? '30d' : '7d';
-      const token = jwt.sign(
-        { 
-          userId: user.id,
-          id: user.id,
-          email: user.email,
-          username: user.username,
-          isAdmin: user.is_admin || user.isAdmin || false,
-          avatarUrl: user.avatarUrl,
-          emailVerified: user.emailVerified
-        },
-        JWT_SECRET,
-        { expiresIn }
-      );
-
-      // DISABLE AUTOMATIC COOKIE SETTING - only return token in response
-      // const maxAge = rememberMe ? 30 * 24 * 60 * 60 * 1000 : 7 * 24 * 60 * 60 * 1000;
-      // res.cookie('auth-token', token, {
-      //   httpOnly: true,
-      //   secure: process.env.NODE_ENV === 'production',
-      //   sameSite: 'strict',
-      //   maxAge
-      // });
-
-      // Return user data (without password)
-      const { password: _, ...userWithoutPassword } = user;
-      res.json({
-        message: 'Login successful',
-        user: userWithoutPassword,
-        token
-      });
-
-    } catch (error) {
-      console.error('Login error:', error);
-      res.status(500).json({ message: 'Internal server error during login' });
-    }
-  });
-
-  app.post('/api/forgot-password', async (req, res) => {
-    try {
-      const { email } = req.body;
-
-      if (!email) {
-        return res.status(400).json({ message: 'Email is required' });
-      }
-
-      // Find user by email
-      const [user] = await db.select()
-        .from(users)
-        .where(eq(users.email, email))
-        .limit(1);
-
-      // Always return success to prevent email enumeration
-      if (!user) {
-        return res.json({ message: 'If an account with that email exists, reset instructions have been sent' });
-      }
-
-      // Generate reset token
-      const resetToken = randomBytes(32).toString('hex');
-      const resetTokenExpires = new Date(Date.now() + 3600000); // 1 hour
-
-      // TODO: Store reset token in database with expiry
-      // TODO: Send email with reset link
-
-      res.json({ message: 'If an account with that email exists, reset instructions have been sent' });
-
-    } catch (error) {
-      console.error('Forgot password error:', error);
-      res.status(500).json({ message: 'Internal server error' });
-    }
-  });
-
-  app.post('/api/auth/logout', async (req, res) => {
-    try {
-      console.log('Processing logout request - clearing all authentication cookies');
-      
-      // Clear ALL cookie names that JWT middleware checks for
-      const cookieOptions = {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict' as const,
-        path: '/'
-      };
-      
-      // Clear all possible cookie names
-      res.clearCookie('auth-token', cookieOptions);
-      res.clearCookie('token', cookieOptions);
-      res.clearCookie('fishing-app-jwt-token', cookieOptions);
-      
-      console.log('Successfully cleared all authentication cookies');
-      res.json({ success: true, message: 'Logout successful' });
-    } catch (error) {
-      console.error('Logout error:', error);
-      res.status(500).json({ success: false, message: 'Logout failed' });
-    }
-  });
-
-  // Alternative logout endpoint
-  app.post('/api/logout', async (req, res) => {
-    try {
-      console.log('Processing logout request - clearing all authentication cookies');
-      
-      // Clear ALL cookie names that JWT middleware checks for
-      const cookieOptions = {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict' as const,
-        path: '/'
-      };
-      
-      // Clear all possible cookie names
-      res.clearCookie('auth-token', cookieOptions);
-      res.clearCookie('token', cookieOptions);
-      res.clearCookie('fishing-app-jwt-token', cookieOptions);
-      
-      console.log('Successfully cleared all authentication cookies');
-      res.json({ success: true, message: 'Logout successful' });
-    } catch (error) {
-      console.error('Logout error:', error);
-      res.status(500).json({ success: false, message: 'Logout failed' });
-    }
-  });
-
-  // MAIN User endpoint for authentication status - JWT only
-  app.get('/api/user', async (req, res) => {
-    try {
-      console.log('API /user endpoint called - checking JWT authentication');
-      console.log('req.user present:', !!req.user);
-      console.log('req.user.id:', req.user?.id);
-      console.log('req.isAuthenticated():', req.isAuthenticated?.());
-      
-      // Check JWT authentication only
-      if (!req.user || !req.user.id || req.user.id === -1) {
-        console.log('User not authenticated via JWT, returning 401');
-        return res.status(401).json({ message: 'Not authenticated' });
-      }
-
-      // Return user data (without password)
-      const user = {
-        id: req.user.id,
-        username: req.user.username,
-        email: req.user.email,
-        isAdmin: req.user.isAdmin,
-        avatarUrl: req.user.avatarUrl,
-        emailVerified: req.user.emailVerified
-      };
-
-      console.log('Returning authenticated user:', { id: user.id, username: user.username });
-      res.json(user);
-    } catch (error) {
-      console.error('Error fetching user:', error);
-      res.status(500).json({ message: 'Internal server error' });
-    }
-  });
-
-  // JWT Login endpoint for API token access
-  app.post('/api/jwt-login', async (req, res) => {
-    const { username, password } = req.body;
-    
-    if (!username || !password) {
-      return res.status(400).json({ error: 'Username and password required' });
-    }
-    
-    try {
-      const { loginUser } = await import('./jwt-auth');
-      const result = await loginUser(username, password);
-      
-      if (result.success) {
-        res.json({
-          success: true,
-          token: result.token,
-          user: result.user
-        });
-      } else {
-        res.status(401).json({
-          success: false,
-          error: result.message
-        });
-      }
-    } catch (error: any) {
-      console.error('JWT login error:', error);
-      res.status(500).json({
-        success: false,
-        error: 'Authentication error'
-      });
-    }
-  });
   
   // Register lure slug API routes for SEO-friendly URLs - moved to end to avoid conflicts
   
@@ -2386,7 +2094,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   });
 
   // Collection unfollow endpoint (POST method)
-  app.post("/api/collections/unfollow", verifyToken, async (req, res) => {
+  app.post("/api/collections/unfollow", requireAuth, async (req, res) => {
     try {
       if (!req.user?.id || req.user.id === -1) {
         return res.status(401).json({
@@ -2599,7 +2307,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   });
 
   // Tournament creation endpoint
-  app.post("/api/tournaments", verifyToken, async (req, res) => {
+  app.post("/api/tournaments", requireAuth, async (req, res) => {
     try {
       if (!req.user?.id) {
         return res.status(401).json({
@@ -10227,9 +9935,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Register creator profile routes
   app.use('/', creatorProfileRoutes);
   // Authentication profile endpoint with proper security
-  app.get('/api/auth/profile', verifyToken, async (req, res) => {
+  app.get('/api/auth/profile', requireAuth, async (req, res) => {
     try {
-      // verifyToken middleware should have already validated the token
+      // requireAuth middleware should have already validated the session
       // If we reach here without a valid user, return 401
       if (!req.user || req.user.id === -1 || req.user.username === 'guest') {
         return res.status(401).json({
@@ -10260,7 +9968,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   });
 
   // BASS Coins balance endpoint
-  app.get('/api/bass-coins/balance', verifyToken, async (req, res) => {
+  app.get('/api/bass-coins/balance', requireAuth, async (req, res) => {
     try {
       if (!req.user?.id || req.user.id === -1) {
         return res.status(401).json({
@@ -11081,7 +10789,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
 
 
   // Tournament participation endpoints
-  app.post('/api/tournaments/:id/join', verifyToken, async (req, res) => {
+  app.post('/api/tournaments/:id/join', requireAuth, async (req, res) => {
     try {
       const tournamentId = parseInt(req.params.id);
       const userId = req.user?.id;
@@ -11127,7 +10835,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
 
-  app.post('/api/tournaments/:id/leave', verifyToken, async (req, res) => {
+  app.post('/api/tournaments/:id/leave', requireAuth, async (req, res) => {
     try {
       const tournamentId = parseInt(req.params.id);
       const userId = req.user?.id;
@@ -11176,7 +10884,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   });
 
   // BASS coins transaction endpoints
-  app.post('/api/bass-coins/transfer', verifyToken, async (req, res) => {
+  app.post('/api/bass-coins/transfer', requireAuth, async (req, res) => {
     try {
       const fromUserId = req.user?.id;
       const { toUserId, amount, description } = req.body;
@@ -11225,7 +10933,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
 
-  app.post('/api/bass-coins/purchase', verifyToken, async (req, res) => {
+  app.post('/api/bass-coins/purchase', requireAuth, async (req, res) => {
     try {
       const userId = req.user?.id;
       const { amount, paymentMethod } = req.body;
@@ -11263,7 +10971,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
 
-  app.get('/api/bass-coins/history', verifyToken, async (req, res) => {
+  app.get('/api/bass-coins/history', requireAuth, async (req, res) => {
     try {
       const userId = req.user?.id;
 

@@ -49,7 +49,7 @@ import mediaLibraryRoutes from "./routes/media-library-routes";
 import adminDashboardRoutes from "./routes/admin-dashboard-comprehensive";
 // Removed problematic import - will load dynamically
 import { faqs, insertFaqSchema } from '@shared/schema';
-import { verifyToken } from './jwt-auth';
+import { requireAuth, requireAdmin } from './middleware/session-auth';
 
 // Import our newly created API routes
 import popularCreeksRoutes from './routes/popular-creeks';
@@ -547,39 +547,6 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
 
-  // JWT Login endpoint for API token access
-  app.post('/api/jwt-login', async (req, res) => {
-    const { username, password } = req.body;
-    
-    if (!username || !password) {
-      return res.status(400).json({ error: 'Username and password required' });
-    }
-    
-    try {
-      const { loginUser } = await import('./jwt-auth');
-      const result = await loginUser(username, password);
-      
-      if (result.success) {
-        res.json({
-          success: true,
-          token: result.token,
-          user: result.user
-        });
-      } else {
-        res.status(401).json({
-          success: false,
-          error: result.message
-        });
-      }
-    } catch (error: any) {
-      console.error('JWT login error:', error);
-      res.status(500).json({
-        success: false,
-        error: 'Authentication error'
-      });
-    }
-  });
-  
   // Register lure slug API routes for SEO-friendly URLs
   const lureSlugRoutes = await import('./routes/lure-slug-api');
   app.use('/api', lureSlugRoutes.default);
@@ -1838,7 +1805,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   });
 
   // Collection unfollow endpoint (POST method)
-  app.post("/api/collections/unfollow", verifyToken, async (req, res) => {
+  app.post("/api/collections/unfollow", requireAuth, async (req, res) => {
     try {
       if (!req.user?.id || req.user.id === -1) {
         return res.status(401).json({
@@ -2051,7 +2018,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   });
 
   // Tournament creation endpoint
-  app.post("/api/tournaments", verifyToken, async (req, res) => {
+  app.post("/api/tournaments", requireAuth, async (req, res) => {
     try {
       if (!req.user?.id) {
         return res.status(401).json({
@@ -5174,24 +5141,6 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     } catch (error) {
       console.error("Error checking Bass Coins milestones:", error);
     }
-  }
-
-  // Admin routes
-  // Update the requireAdmin middleware with comprehensive session debugging
-  function requireAdmin(
-    req: Express.Request,
-    res: Express.Response,
-    next: Express.NextFunction,
-  ) {
-    if (!req.user) {
-      return res.status(403).send("Forbidden - Not authenticated");
-    }
-
-    if (!req.user.isAdmin) {
-      return res.status(403).send("Forbidden - Not authorized");
-    }
-
-    next();
   }
 
   // Admin: User Management
@@ -9535,9 +9484,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Register creator profile routes
   app.use('/', creatorProfileRoutes);
   // Authentication profile endpoint with proper security
-  app.get('/api/auth/profile', verifyToken, async (req, res) => {
+  app.get('/api/auth/profile', requireAuth, async (req, res) => {
     try {
-      // verifyToken middleware should have already validated the token
+      // requireAuth middleware should have already validated the session
       // If we reach here without a valid user, return 401
       if (!req.user || req.user.id === -1 || req.user.username === 'guest') {
         return res.status(401).json({
@@ -9568,7 +9517,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   });
 
   // BASS Coins balance endpoint
-  app.get('/api/bass-coins/balance', verifyToken, async (req, res) => {
+  app.get('/api/bass-coins/balance', requireAuth, async (req, res) => {
     try {
       if (!req.user?.id || req.user.id === -1) {
         return res.status(401).json({
@@ -10305,7 +10254,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
 
 
   // Tournament participation endpoints
-  app.post('/api/tournaments/:id/join', verifyToken, async (req, res) => {
+  app.post('/api/tournaments/:id/join', requireAuth, async (req, res) => {
     try {
       const tournamentId = parseInt(req.params.id);
       const userId = req.user?.id;
@@ -10351,7 +10300,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
 
-  app.post('/api/tournaments/:id/leave', verifyToken, async (req, res) => {
+  app.post('/api/tournaments/:id/leave', requireAuth, async (req, res) => {
     try {
       const tournamentId = parseInt(req.params.id);
       const userId = req.user?.id;
@@ -10400,7 +10349,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   });
 
   // BASS coins transaction endpoints
-  app.post('/api/bass-coins/transfer', verifyToken, async (req, res) => {
+  app.post('/api/bass-coins/transfer', requireAuth, async (req, res) => {
     try {
       const fromUserId = req.user?.id;
       const { toUserId, amount, description } = req.body;
@@ -10449,7 +10398,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
 
-  app.post('/api/bass-coins/purchase', verifyToken, async (req, res) => {
+  app.post('/api/bass-coins/purchase', requireAuth, async (req, res) => {
     try {
       const userId = req.user?.id;
       const { amount, paymentMethod } = req.body;
@@ -10487,7 +10436,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
   });
 
-  app.get('/api/bass-coins/history', verifyToken, async (req, res) => {
+  app.get('/api/bass-coins/history', requireAuth, async (req, res) => {
     try {
       const userId = req.user?.id;
 

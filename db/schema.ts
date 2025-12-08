@@ -23,12 +23,17 @@ export const users = pgTable("users", {
   email: text("email").unique().notNull(),
   avatarUrl: text("avatar_url"),
   createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
   isAdmin: boolean("is_admin").default(false),
   emailVerified: boolean("email_verified").default(false),
   verificationToken: text("verification_token"),
   passwordResetToken: text("password_reset_token"),
   passwordResetExpires: timestamp("password_reset_expires"),
+  role: text("role").default("user"),
   firstCollectionBonusReceived: boolean("first_collection_bonus_received").default(false),
+  // SMS and notification fields
+  phoneNumber: text("phone_number"),
+  phoneVerified: boolean("phone_verified").default(false),
   // Social login fields
   tiktokId: text("tiktok_id"),
   tiktokUsername: text("tiktok_username"),
@@ -36,6 +41,18 @@ export const users = pgTable("users", {
   tiktokRefreshToken: text("tiktok_refresh_token"),
   tiktokProfileUrl: text("tiktok_profile_url"),
   tiktokVerified: boolean("tiktok_verified").default(false),
+  // Google Authentication
+  googleId: text("google_id"),
+  googleProfileUrl: text("google_profile_url"),
+  // Facebook Authentication
+  facebookId: text("facebook_id"),
+  facebookProfileUrl: text("facebook_profile_url"),
+  // Admin memos for user records
+  memos: text("memos"),
+  // User theme preference
+  themeId: integer("theme_id"),
+  // Leaderboard settings
+  excludeFromLeaderboard: boolean("exclude_from_leaderboard").default(false),
 });
 
 // Add relations for users
