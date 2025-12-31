@@ -184,15 +184,36 @@ router.get('/admin/lures/:id', requireAdmin, async (req, res) => {
 
     const result = await db.execute(sql`
       SELECT 
-        id, name, brand, model, description, image_url as "imageUrl",
-        price, size, weight, length, color, color_description as "colorDescription",
-        pattern, hook_size as "hookSize", material, manufacturer,
-        buy_url as "buyUrl", article_url as "articleUrl",
-        availability_status as "availabilityStatus",
-        featured, is_active as "isActive",
-        average_rating as "averageRating", review_count as "reviewCount",
-        view_count as "viewCount", created_at as "createdAt",
-        updated_at as "updatedAt", slug
+        id,
+        name,
+        -- Prefer brand name from lure_brands; fall back to manufacturer
+        COALESCE(
+          (SELECT name FROM lure_brands WHERE id = brand_id),
+          manufacturer
+        ) AS brand,
+        description,
+        image_url AS "imageUrl",
+        price,
+        size,
+        weight,
+        length,
+        color,
+        color_description AS "colorDescription",
+        pattern,
+        hook_size AS "hookSize",
+        material,
+        manufacturer,
+        buy_url AS "buyUrl",
+        article_url AS "articleUrl",
+        availability_status AS "availabilityStatus",
+        featured,
+        is_active AS "isActive",
+        average_rating AS "averageRating",
+        review_count AS "reviewCount",
+        view_count AS "viewCount",
+        created_at AS "createdAt",
+        updated_at AS "updatedAt",
+        slug
       FROM lures 
       WHERE id = ${lureId}
     `);
@@ -221,44 +242,77 @@ router.get('/admin/lures', requireAdmin, async (req, res) => {
     const page = parseInt(req.query.page as string) || 1;
     const limit = parseInt(req.query.limit as string) || 50;
     const search = req.query.search as string;
-    const sortBy = req.query.sortBy as string || 'id';
+    // Default sort: alphabetical by name unless explicitly sorting by something else
+    let sortBy = req.query.sortBy as string;
+    if (!sortBy) {
+      sortBy = 'name';
+    }
     const sortOrder = req.query.sortOrder as string || 'ASC';
     const offset = (page - 1) * limit;
 
+    // Only require brand expression if sorting or searching by brand
+    const brandExpr = `COALESCE((SELECT name FROM lure_brands WHERE id = brand_id), manufacturer, 'brandless')`;
+
     // Build search condition
-    let searchCondition = sql``;
+    let searchCondition = '';
     if (search) {
-      searchCondition = sql`WHERE (name ILIKE ${`%${search}%`} OR brand ILIKE ${`%${search}%`} OR description ILIKE ${`%${search}%`})`;
+      searchCondition = `WHERE (name ILIKE '%${search}%' OR ${brandExpr} ILIKE '%${search}%' OR description ILIKE '%${search}%')`;
     }
 
     // Build sort condition
     const validSortColumns = ['id', 'name', 'brand', 'created_at', 'view_count', 'average_rating'];
-    const sortColumn = validSortColumns.includes(sortBy) ? sortBy : 'id';
+    // If sorting by brand, use brandExpr, otherwise use the column directly
+    let sortColumn: string;
+    if (sortBy === 'brand') {
+      sortColumn = brandExpr;
+    } else if (validSortColumns.includes(sortBy)) {
+      sortColumn = sortBy;
+    } else {
+      sortColumn = 'name';
+    }
     const sortDirection = sortOrder.toUpperCase() === 'DESC' ? 'DESC' : 'ASC';
-    
-    const result = await db.execute(sql`
+
+    // Always select brandExpr as brand, but only use it for sorting if needed
+    const sqlQuery = `
       SELECT 
-        id, name, brand, model, description, image_url as "imageUrl",
-        price, size, weight, length, color, color_description as "colorDescription",
-        pattern, hook_size as "hookSize", material, manufacturer,
-        buy_url as "buyUrl", article_url as "articleUrl",
-        availability_status as "availabilityStatus",
-        featured, is_active as "isActive",
-        average_rating as "averageRating", review_count as "reviewCount",
-        view_count as "viewCount", created_at as "createdAt",
-        updated_at as "updatedAt", slug
+        id,
+        name,
+        ${brandExpr} AS brand,
+        description,
+        image_url AS "imageUrl",
+        price,
+        size,
+        weight,
+        length,
+        color,
+        color_description AS "colorDescription",
+        pattern,
+        hook_size AS "hookSize",
+        material,
+        manufacturer,
+        buy_url AS "buyUrl",
+        article_url AS "articleUrl",
+        availability_status AS "availabilityStatus",
+        featured,
+        is_active AS "isActive",
+        average_rating AS "averageRating",
+        review_count AS "reviewCount",
+        view_count AS "viewCount",
+        created_at AS "createdAt",
+        updated_at AS "updatedAt",
+        slug
       FROM lures 
       ${searchCondition}
-      ORDER BY ${sql.raw(sortColumn)} ${sql.raw(sortDirection)}
+      ORDER BY ${sortColumn} ${sortDirection}
       LIMIT ${limit} OFFSET ${offset}
-    `);
+    `;
+    const result = await db.execute(sqlQuery);
 
     // Get total count for pagination
-    const countResult = await db.execute(sql`
-      SELECT COUNT(*) as total FROM lures ${searchCondition}
-    `);
+    const countQuery = `SELECT COUNT(*) as total FROM lures ${searchCondition}`;
+    const countResult = await db.execute(countQuery);
     const total = countResult.rows[0]?.total || 0;
-    
+
     console.log(`Successfully fetched ${result.rows.length} lures from database (page ${page})`);
     res.json({
       data: result.rows,
@@ -403,24 +457,22 @@ router.get('/lures', async (req, res) => {
     const total = parseInt(countResult.rows[0].total);
     const totalPages = Math.ceil(total / limit);
 
-    // Get lures with proper field mapping
+    // Get lures with proper field mapping using current schema
     const luresQuery = sql`
       SELECT 
-        id, name, 
-        COALESCE(brand, manufacturer) as brand,
-        model, type, description, 
-        image_url as "imageUrl",
-        weight, length, color as colors,
-        water_type as "waterType", 
-        depth_range as "depthRange",
-        best_seasons as "bestSeasons",
-        target_species as "targetSpecies",
-        retrieval_tips as "retrievalTips",
-        best_conditions as "bestConditions",
-        effectiveness_rating as "effectivenessRating",
-        is_verified as "isVerified",
-        created_at as "createdAt",
-        updated_at as "updatedAt"
+        id,
+        name,
+        COALESCE(
+          (SELECT name FROM lure_brands WHERE id = brand_id),
+          manufacturer
+        ) AS brand,
+        description,
+        image_url AS "imageUrl",
+        weight,
+        length,
+        color AS colors,
+        created_at AS "createdAt",
+        updated_at AS "updatedAt"
       FROM lures 
       ${whereConditions}
       ${orderByClause}

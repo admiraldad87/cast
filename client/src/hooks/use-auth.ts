@@ -21,7 +21,7 @@ export function useAuth() {
 
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      return apiRequest('/api/auth/logout', {
+      return apiRequest('/api/logout', {
         method: 'POST',
       });
     },

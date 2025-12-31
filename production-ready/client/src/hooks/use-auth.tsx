@@ -36,16 +36,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const fetchUser = async () => {
     try {
       console.log("Fetching user from API endpoint: /api/user");
-      
-      // Include JWT token in the request if it exists
-      const token = localStorage.getItem('auth_token');
-      const headers: HeadersInit = {};
-      if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-      }
-      
       const response = await fetch("/api/user", {
-        headers,
         credentials: "include",
       });
       
@@ -71,74 +62,42 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  // Check for JWT token on startup and load user if present
+  // Check authentication status on startup using session-based auth
   useEffect(() => {
-    const token = localStorage.getItem('auth_token');
-    
-    if (token) {
-      console.log("Found JWT token on startup, attempting to authenticate");
-      // Use loginWithJWT instead of fetchUser for more reliable token-based auth
-      loginWithJWT(token).catch(error => {
-        console.error("Auto-login failed:", error);
-        setIsLoading(false);
-      });
-    } else {
-      console.log("No JWT token found on startup");
+    // Check if user was recently logged out (prevent immediate re-login)
+    const loggedOut = sessionStorage.getItem('logged_out');
+    if (loggedOut) {
+      console.log("User recently logged out, skipping auto-authentication");
       setIsLoading(false);
+      return;
     }
+
+    console.log("Checking current user via /api/user on startup");
+    fetchUser();
   }, []);
 
   // JWT-specific login method
   const loginWithJWT = async (token: string) => {
-    console.log("Making login request using JWT authentication");
-    setIsLoading(true);
-    
-    try {
-      console.log("Making JWT login request to /api/auth/login");
-      // Store the token in localStorage
-      localStorage.setItem('auth_token', token);
-      
-      // Make a direct request with the token header to get user data
-      const response = await fetch("/api/user", {
-        headers: {
-          "Authorization": `Bearer ${token}`
-        },
-        credentials: "include"
-      });
-      
-      if (!response.ok) {
-        throw new Error("Failed to authenticate with token");
-      }
-      
-      const userData = await response.json();
-      if (!userData) {
-        throw new Error("No user data returned from authentication");
-      }
-      
-      // Directly set the user in state
-      setUser(userData);
-      console.log("JWT login successful, user authenticated:", userData.username);
-      return userData;
-    } catch (error) {
-      console.error("JWT login error:", error);
-      // Clean up on failure
-      localStorage.removeItem('auth_token');
-      setUser(null);
-      throw error;
-    } finally {
-      setIsLoading(false);
-    }
+    // Legacy helper kept for compatibility; with session auth,
+    // we just refresh the user state from the server.
+    console.log("loginWithJWT called, using session-based auth instead");
+    await fetchUser();
   };
 
   const login = async (credentials: { username: string; password: string }) => {
     setIsLoading(true);
     try {
-      const response = await fetch("/api/auth/login", {
+      // Use the unified session-based login endpoint
+      const response = await fetch("/api/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(credentials),
+        body: JSON.stringify({
+          username: credentials.username,
+          password: credentials.password,
+          rememberMe: false
+        }),
         credentials: "include",
       });
 
@@ -147,18 +106,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         throw new Error(error.message || "Login failed");
       }
 
-      // Get token from the response
       const data = await response.json();
-      if (data.token) {
-        // Use our JWT login if the API provides a token
-        await loginWithJWT(data.token);
-      } else {
-        // Fall back to traditional fetch if no token
-        const userData = await fetchUser();
-        if (!userData) {
-          throw new Error("User data not found after login");
-        }
-      }
+      const userData = data.user ?? data;
+      setUser(userData);
+      console.log("Login successful, user authenticated:", userData.username);
+
+      // Fetch fresh user data to ensure all components see updated state
+      await fetchUser();
     } catch (error) {
       console.error("Login error:", error);
       throw error;
@@ -170,20 +124,26 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const logout = async () => {
     setIsLoading(true);
     try {
-      // Clear JWT token from localStorage
+      console.log("Starting logout process...");
+
+      // Set logout flag to prevent immediate re-login
+      sessionStorage.setItem('logged_out', 'true');
+
+      // Clear any legacy localStorage tokens used by JWT auth
       localStorage.removeItem('auth_token');
-      
-      const response = await fetch("/api/auth/logout", {
+      localStorage.removeItem('fishing-app-jwt-token');
+
+      // Clear user state immediately
+      setUser(null);
+
+      // Call logout endpoint to clear HTTP-only cookies
+      await fetch("/api/logout", {
         method: "POST",
         credentials: "include",
+        headers: {
+          'Content-Type': 'application/json'
+        }
       });
-
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Logout failed");
-      }
-
-      setUser(null);
     } catch (error) {
       console.error("Logout error:", error);
       // Even if the server request fails, clear local state

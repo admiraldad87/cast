@@ -1,0 +1,8 @@
+
+CREATE TABLE IF NOT EXISTS featured_casts (
+  id SERIAL PRIMARY KEY,
+  cast_id INTEGER NOT NULL REFERENCES casts(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW()
+);

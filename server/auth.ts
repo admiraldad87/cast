@@ -10,12 +10,14 @@ import { eq, and, or, isNull } from "drizzle-orm";
 import { Strategy as TikTokStrategy } from "passport-tiktok-auth";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import { Strategy as FacebookStrategy } from "passport-facebook";
-import { createLegacyHash, verifyLegacyHash } from "./utils/password-utils";
+import { createLegacyHash, verifyLegacyHash, verifyPassword } from "./utils/password-utils";
 
 // Simplified crypto implementation with shared helpers
+// - hash: still uses legacy scrypt-based hashes for new passwords created via this module
+// - verify: supports both legacy hashes and bcrypt hashes via verifyPassword
 export const crypto = {
   hash: (password: string) => createLegacyHash(password),
-  verify: (password: string, storedHash: string) => verifyLegacyHash(password, storedHash)
+  verify: (password: string, storedHash: string) => verifyPassword(password, storedHash)
 };
 
 declare global {

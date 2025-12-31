@@ -4,36 +4,10 @@ import { userNotificationPreferences, users } from '@shared/schema';
 import { eq } from 'drizzle-orm';
 import { logger } from '../utils/logger';
 import { z } from 'zod';
-// Import the correct JWT authentication middleware
-import jwt from 'jsonwebtoken';
-import { Request, Response, NextFunction } from 'express';
+import { requireAuth } from '../middleware/session-auth';
 import { smsService } from '../services/sms-service';
 import { emailService } from '../services/email-service';
 import { notificationService } from '../services/notification-service';
-
-// Create authenticateJWT middleware
-const authenticateJWT = (req: Request, res: Response, next: NextFunction) => {
-  // Check if user is already authenticated by previous middleware
-  if (req.user) {
-    return next();
-  }
-  
-  // Authentication logic from jwt-auth.ts
-  const token = req.cookies?.jwt || req.headers.authorization?.split(' ')[1] || '';
-  
-  if (!token) {
-    return res.status(401).json({ error: 'Authentication required' });
-  }
-  
-  try {
-    const secret = process.env.JWT_SECRET || 'default_secret';
-    const decoded = jwt.verify(token, secret);
-    req.user = decoded as Express.User;
-    next();
-  } catch (error) {
-    return res.status(401).json({ error: 'Invalid or expired token' });
-  }
-};
 
 const router = express.Router();
 
@@ -54,7 +28,7 @@ const updatePreferencesSchema = z.object({
 });
 
 // Get notification preferences
-router.get('/preferences', authenticateJWT, async (req, res) => {
+router.get('/preferences', requireAuth, async (req, res) => {
   try {
     const userId = req.user?.id;
     
@@ -102,7 +76,7 @@ router.get('/preferences', authenticateJWT, async (req, res) => {
 });
 
 // Update notification preferences
-router.put('/preferences', authenticateJWT, async (req, res) => {
+router.put('/preferences', requireAuth, async (req, res) => {
   try {
     const userId = req.user?.id;
     
@@ -171,7 +145,7 @@ router.put('/preferences', authenticateJWT, async (req, res) => {
 });
 
 // Get all notifications for a user
-router.get('/', authenticateJWT, async (req, res) => {
+router.get('/', requireAuth, async (req, res) => {
   try {
     const userId = req.user?.id;
     
@@ -186,22 +160,29 @@ router.get('/', authenticateJWT, async (req, res) => {
     
     // Get user's notifications from the database
     // Using direct query instead of db.query builder due to schema compatibility
-    const { rows: notificationsData } = await db.execute(`
-      SELECT * FROM notifications 
-      WHERE user_id = $1
-      ORDER BY created_at DESC
-      LIMIT $2 OFFSET $3
-    `, [userId, limit, offset]);
-    
+    const { rows: notificationsData } = await db.execute(
+      `SELECT * FROM notifications 
+       WHERE user_id = $1
+       ORDER BY created_at DESC
+       LIMIT $2 OFFSET $3`,
+      [userId, limit, offset]
+    );
+
     return res.json(notificationsData);
   } catch (error) {
     logger.error('Error getting notifications:', error);
+    // If notifications table is missing in a local/dev environment,
+    // degrade gracefully by returning an empty list instead of a 500.
+    const pgError = error as any;
+    if (pgError?.code === '42P01') {
+      return res.json([]);
+    }
     return res.status(500).json({ error: 'Failed to get notifications' });
   }
 });
 
 // Mark notification as read
-router.patch('/:id/read', authenticateJWT, async (req, res) => {
+router.patch('/:id/read', requireAuth, async (req, res) => {
   try {
     const userId = req.user?.id;
     const notificationId = parseInt(req.params.id);
@@ -234,7 +215,7 @@ router.patch('/:id/read', authenticateJWT, async (req, res) => {
 });
 
 // Mark all notifications as read
-router.post('/mark-all-read', authenticateJWT, async (req, res) => {
+router.post('/mark-all-read', requireAuth, async (req, res) => {
   try {
     const userId = req.user?.id;
     
@@ -270,7 +251,7 @@ const smsTestSchema = z.object({
 });
 
 // Send a test SMS notification (admin only)
-router.post('/test-sms', authenticateJWT, async (req, res) => {
+router.post('/test-sms', requireAuth, async (req, res) => {
   try {
     const userId = req.user?.id;
     const isAdmin = req.user?.isAdmin || false;
@@ -347,7 +328,7 @@ const emailTestSchema = z.object({
 });
 
 // Send a test email notification (admin only)
-router.post('/test-email', authenticateJWT, async (req, res) => {
+router.post('/test-email', requireAuth, async (req, res) => {
   try {
     const userId = req.user?.id;
     const isAdmin = req.user?.isAdmin || false;
@@ -417,7 +398,7 @@ router.post('/test-email', authenticateJWT, async (req, res) => {
 });
 
 // Check SMS service status (admin only)
-router.get('/sms-status', authenticateJWT, async (req, res) => {
+router.get('/sms-status', requireAuth, async (req, res) => {
   try {
     const userId = req.user?.id;
     const isAdmin = req.user?.isAdmin || false;
@@ -457,7 +438,7 @@ router.get('/sms-status', authenticateJWT, async (req, res) => {
 });
 
 // Check email service status (admin only)
-router.get('/email-status', authenticateJWT, async (req, res) => {
+router.get('/email-status', requireAuth, async (req, res) => {
   try {
     const userId = req.user?.id;
     const isAdmin = req.user?.isAdmin || false;

@@ -290,13 +290,37 @@ if (isProduction) {
     next();
   });
 
+  // Global error visibility: log any 4xx/5xx responses with details
+  app.use((req, res, next) => {
+    const start = Date.now();
+    res.on('finish', () => {
+      if (res.statusCode >= 400) {
+        const duration = Date.now() - start;
+        const payload = {
+          method: req.method,
+          path: req.originalUrl,
+          status: res.statusCode,
+          durationMs: duration,
+        };
+        console.error('[HTTP_ERROR]', JSON.stringify(payload));
+      }
+    });
+    next();
+  });
+
   (async () => {
     // Create a single HTTP server instance
     const server = createServer(app);
 
     // Initialize WebSocket server (must happen before registering routes)
-    initializeWebSocketServer(server);
-    console.log('WebSocket server initialized');
+      // Optionally initialize WebSocket server (e.g., for mobile clients only)
+      const enableWebSockets = process.env.ENABLE_WEBSOCKETS === 'true';
+      if (enableWebSockets) {
+        initializeWebSocketServer(server);
+        console.log('WebSocket server initialized');
+      } else {
+        console.log('WebSocket server disabled for this environment');
+      }
 
     // Register weather alerts routes
     app.use('/api/weather', weatherAlertsRoutes);

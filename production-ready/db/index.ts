@@ -12,7 +12,7 @@ if (!connectionString) {
   );
 }
 
-const isLocalConnection = /localhost|127\.0\.0\.1/i.test(connectionString);
+const isLocalConnection = /localhost|127\.0\.0\.1|0\.0\.0\.0/i.test(connectionString);
 
 export const db = isLocalConnection
   ? (() => {

@@ -1,30 +1,12 @@
 
-// CommonJS/ES Module compatible database connection
-import { neonConfig } from '@neondatabase/serverless';
-import { drizzle } from 'drizzle-orm/neon-serverless';
-import ws from "ws";
+// CommonJS/ES Module compatible database connection using node-postgres
+import pg from 'pg';
+import { drizzle } from 'drizzle-orm/node-postgres';
 import * as schema from "@shared/schema";
 import * as fs from 'fs';
 import * as path from 'path';
 
-// Use dynamic import for better CommonJS compatibility
-let Pool: any;
-
-async function initializePool() {
-  try {
-    // Try ES module import first
-    const neonModule = await import('@neondatabase/serverless');
-    Pool = neonModule.Pool;
-  } catch (error) {
-    console.error('Failed to import Pool from @neondatabase/serverless:', error);
-    throw new Error('Unable to import database Pool - check if @neondatabase/serverless is installed');
-  }
-}
-
-// Initialize pool immediately
-await initializePool();
-
-neonConfig.webSocketConstructor = ws;
+const { Pool } = pg;
 
 if (!process.env.DATABASE_URL) {
   throw new Error(

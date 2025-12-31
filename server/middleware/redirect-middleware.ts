@@ -72,7 +72,11 @@ export const redirectMiddleware = async (req: Request, res: Response, next: Next
 
     // No redirect found, continue to next middleware
     next();
-  } catch (error) {
+  } catch (error: any) {
+    if (error && (error as any).code === '42P01') {
+      console.warn('Redirects table not found; skipping redirect check for this request.');
+      return next();
+    }
     console.error('Error in redirect middleware:', error);
     // Don't let redirect errors break the application
     next();

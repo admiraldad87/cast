@@ -1,0 +1,2 @@
+/# Netlify rewrite: route /seo/* to /api/seo/* so crawlers and external callers
+/seo/*    /api/seo/:splat    200

@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/seo/:path*",
+      "destination": "/api/seo/:path*"
+    }
+  ]
+}

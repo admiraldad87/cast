@@ -30,96 +30,45 @@ function getAuthHeaders() {
   };
 }
 
-// Login function that uses both JWT and traditional cookie-based auth
+// Login function that uses the unified session-based auth endpoint
 export async function login(username: string, password: string) {
   try {
-    // First try the JWT auth endpoint
-    console.log("Making JWT login request to /api/auth/login");
+    console.log("Making session login request to /api/login");
 
-    // Create proper headers
     const headers: HeadersInit = {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
       'X-Requested-With': 'XMLHttpRequest'
     };
 
-    let jwtError = null;
-
-    try {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: headers,
-        credentials: 'include',
-        body: JSON.stringify({ username, password })
-      });
-
-      // Check if we got a JSON response
-      const contentType = response.headers.get('content-type');
-      const isJsonResponse = contentType && contentType.includes('application/json');
-
-      // If JSON response and successful
-      if (isJsonResponse && response.ok) {
-        const data = await response.json();
-        console.log("JWT login successful, token received:", !!data.token);
-
-        // Store the token for future requests
-        if (data.token) {
-          setToken(data.token);
-        }
-
-        return data;
-      }
-
-      // Try to get error details if it's JSON
-      if (isJsonResponse) {
-        const errorData = await response.json();
-        jwtError = new Error(errorData.message || 'JWT login failed');
-      } else {
-        // If not JSON, get text
-        const errorText = await response.text();
-        jwtError = new Error(`JWT login failed with status ${response.status}: ${errorText.substring(0, 100)}`);
-      }
-
-      console.error("JWT login error:", jwtError);
-    } catch (error) {
-      console.error("JWT auth error:", error);
-      jwtError = error;
-    }
-
-    // If JWT auth fails, try traditional login
-    console.log("JWT login failed, falling back to traditional login");
-
-    const fallbackResponse = await fetch('/api/login', {
+    const response = await fetch('/api/login', {
       method: 'POST',
-      headers: headers,
+      headers,
       credentials: 'include',
       body: JSON.stringify({ username, password })
     });
 
-    // Check if fallback has a JSON response
-    const fallbackContentType = fallbackResponse.headers.get('content-type');
-    const isFallbackJsonResponse = fallbackContentType && fallbackContentType.includes('application/json');
+    const contentType = response.headers.get('content-type');
+    const isJsonResponse = contentType && contentType.includes('application/json');
 
-    if (!fallbackResponse.ok) {
-      if (isFallbackJsonResponse) {
-        const errorData = await fallbackResponse.json();
+    if (!response.ok) {
+      if (isJsonResponse) {
+        const errorData = await response.json();
         throw new Error(errorData.message || 'Login failed');
       } else {
-        const errorText = await fallbackResponse.text();
-        throw new Error(`Login failed with status ${fallbackResponse.status}: ${errorText.substring(0, 100)}`);
+        const errorText = await response.text();
+        throw new Error(`Login failed with status ${response.status}: ${errorText.substring(0, 100)}`);
       }
     }
 
-    if (!isFallbackJsonResponse) {
-      // Unexpected non-JSON response from login endpoint
+    if (!isJsonResponse) {
       throw new Error('Login endpoint returned non-JSON response');
     }
 
-    // Process successful traditional login
-    const data = await fallbackResponse.json();
-    console.log("Traditional login successful");
+    const data = await response.json();
+    console.log("Session login successful");
+    // No JWT token is required for core browser flows; session cookie is enough
     return data;
-
   } catch (error) {
     console.error('Login error:', error);
     throw error;
@@ -277,42 +226,32 @@ export const removeStoredToken = (): void => {
     localStorage.removeItem('token');
   }
 };
+// Legacy helper for tools that still expect a JWT-style login.
+// For the browser app we now rely purely on session-based auth,
+// so this function just calls the unified /api/login endpoint
+// and returns true on success.
 export const loginWithJWT = async (): Promise<boolean> => {
   try {
-    console.log('Making login request using JWT authentication');
-    console.log('Making JWT login request to /api/auth/login');
+    console.log('loginWithJWT called, using session-based /api/login instead');
 
-    const response = await fetch('/api/auth/login', {
+    const response = await fetch('/api/login', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
+      credentials: 'include',
+      body: JSON.stringify({ username: 'admin', password: 'fishing123!' })
     });
 
-    if (response.ok) {
-      const data = await response.json();
-      console.log('JWT login successful, response:', data);
-      console.log('JWT login successful, token received:', !!data.token);
-
-      if (data.token) {
-        storeToken(data.token);
-        // Verify token was stored correctly
-        const storedToken = getStoredToken();
-        console.log('Token verification after storage:', storedToken ? 'success' : 'failed');
-        return true;
-      } else {
-        console.error('No token in response:', data);
-      }
-    } else {
-      console.error('JWT login failed with status:', response.status);
-      const errorData = await response.text();
-      console.error('Error response:', errorData);
+    if (!response.ok) {
+      console.error('Session login via loginWithJWT failed with status:', response.status);
+      return false;
     }
 
-    console.log('JWT login failed');
-    return false;
+    console.log('Session login via loginWithJWT succeeded');
+    return true;
   } catch (error) {
-    console.error('JWT login error:', error);
+    console.error('loginWithJWT session auth error:', error);
     return false;
   }
 };

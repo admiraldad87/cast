@@ -1,8 +1,7 @@
-import { drizzle as drizzleNeon } from "drizzle-orm/neon-serverless";
 import { drizzle as drizzleNode } from "drizzle-orm/node-postgres";
-import { Pool } from "pg";
-import ws from "ws";
-import * as schema from "./schema";
+import pg from 'pg';
+const { Pool } = pg;
+import * as schema from "../shared/schema";
 
 const connectionString = process.env.DATABASE_URL;
 
@@ -12,15 +11,11 @@ if (!connectionString) {
   );
 }
 
-const isLocalConnection = /localhost|127\.0\.0\.1/i.test(connectionString);
+const isLocalConnection = /localhost|127\.0\.0\.1|0\.0\.0\.0/i.test(connectionString);
+const sslOptions = isLocalConnection ? false : { rejectUnauthorized: false };
 
-export const db = isLocalConnection
-  ? (() => {
-      console.log('[DB] Using local PostgreSQL driver');
-      const pool = new Pool({ connectionString, ssl: false });
-      return drizzleNode(pool, { schema });
-    })()
-  : (() => {
-      console.log('[DB] Using Neon serverless driver');
-      return drizzleNeon(connectionString, { schema, ws });
-    })();
+console.log('[DB] Using node-postgres driver only');
+console.log('[DB] Connection string in use:', connectionString);
+const pool = new Pool({ connectionString, ssl: sslOptions });
+
+export const db = drizzleNode(pool, { schema });

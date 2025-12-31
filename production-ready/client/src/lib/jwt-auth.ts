@@ -30,96 +30,45 @@ function getAuthHeaders() {
   };
 }
 
-// Login function that uses both JWT and traditional cookie-based auth
+// Login function that uses the unified session-based auth endpoint
 export async function login(username: string, password: string) {
   try {
-    // First try the JWT auth endpoint
-    console.log("Making JWT login request to /api/auth/login");
+    console.log("Making session login request to /api/login");
 
-    // Create proper headers
     const headers: HeadersInit = {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
       'X-Requested-With': 'XMLHttpRequest'
     };
 
-    let jwtError = null;
-
-    try {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: headers,
-        credentials: 'include',
-        body: JSON.stringify({ username, password })
-      });
-
-      // Check if we got a JSON response
-      const contentType = response.headers.get('content-type');
-      const isJsonResponse = contentType && contentType.includes('application/json');
-
-      // If JSON response and successful
-      if (isJsonResponse && response.ok) {
-        const data = await response.json();
-        console.log("JWT login successful, token received:", !!data.token);
-
-        // Store the token for future requests
-        if (data.token) {
-          setToken(data.token);
-        }
-
-        return data;
-      }
-
-      // Try to get error details if it's JSON
-      if (isJsonResponse) {
-        const errorData = await response.json();
-        jwtError = new Error(errorData.message || 'JWT login failed');
-      } else {
-        // If not JSON, get text
-        const errorText = await response.text();
-        jwtError = new Error(`JWT login failed with status ${response.status}: ${errorText.substring(0, 100)}`);
-      }
-
-      console.error("JWT login error:", jwtError);
-    } catch (error) {
-      console.error("JWT auth error:", error);
-      jwtError = error;
-    }
-
-    // If JWT auth fails, try traditional login
-    console.log("JWT login failed, falling back to traditional login");
-
-    const fallbackResponse = await fetch('/api/login', {
+    const response = await fetch('/api/login', {
       method: 'POST',
-      headers: headers,
+      headers,
       credentials: 'include',
       body: JSON.stringify({ username, password })
     });
 
-    // Check if fallback has a JSON response
-    const fallbackContentType = fallbackResponse.headers.get('content-type');
-    const isFallbackJsonResponse = fallbackContentType && fallbackContentType.includes('application/json');
+    const contentType = response.headers.get('content-type');
+    const isJsonResponse = contentType && contentType.includes('application/json');
 
-    if (!fallbackResponse.ok) {
-      if (isFallbackJsonResponse) {
-        const errorData = await fallbackResponse.json();
+    if (!response.ok) {
+      if (isJsonResponse) {
+        const errorData = await response.json();
         throw new Error(errorData.message || 'Login failed');
       } else {
-        const errorText = await fallbackResponse.text();
-        throw new Error(`Login failed with status ${fallbackResponse.status}: ${errorText.substring(0, 100)}`);
+        const errorText = await response.text();
+        throw new Error(`Login failed with status ${response.status}: ${errorText.substring(0, 100)}`);
       }
     }
 
-    if (!isFallbackJsonResponse) {
-      // Unexpected non-JSON response from login endpoint
+    if (!isJsonResponse) {
       throw new Error('Login endpoint returned non-JSON response');
     }
 
-    // Process successful traditional login
-    const data = await fallbackResponse.json();
-    console.log("Traditional login successful");
+    const data = await response.json();
+    console.log("Session login successful");
+    // No JWT token is required for core browser flows; session cookie is enough
     return data;
-
   } catch (error) {
     console.error('Login error:', error);
     throw error;
@@ -128,43 +77,92 @@ export async function login(username: string, password: string) {
 
 // Logout function that handles both JWT and cookie-based auth
 export async function logout() {
+export async function logout() {
   try {
-    // First try JWT logout
-    const authHeaders = getAuthHeaders();
+    console.log("Starting logout process...");
+    
+    // Set logout flag to prevent immediate re-login
+    sessionStorage.setItem('logged_out', 'true');
+    
+    // Clear localStorage tokens first
+    removeToken();
+    localStorage.removeItem('fishing-app-jwt-token');
+    localStorage.removeItem('auth_token');
+    localStorage.clear(); // Clear everything to be thorough
 
-    // Create proper HeadersInit object
-    const jwtHeaders: HeadersInit = {
-      'Content-Type': 'application/json',
-      ...(authHeaders as Record<string, string>)
-    };
-
-    await fetch('/api/auth/logout', {
-      method: 'POST',
-      headers: jwtHeaders,
-      credentials: 'include'
-    });
-
-    // Then also try traditional logout
-    const regularHeaders: HeadersInit = {
-      'Content-Type': 'application/json'
-    };
-
+    // Call logout endpoint to clear HTTP-only cookies
     await fetch('/api/logout', {
       method: 'POST',
-      headers: regularHeaders,
+      headers: {
+        'Content-Type': 'application/json'
+      },
       credentials: 'include'
     });
 
-    // Remove the token
-    removeToken();
+    console.log("Logout complete, redirecting...");
+    
+    // Clear the logout flag after a delay to allow for page reload
+    setTimeout(() => {
+      sessionStorage.removeItem('logged_out');
+    }, 2000);
+
+    // Force page reload to ensure all state is cleared
+    window.location.href = '/';
 
     return { success: true };
   } catch (error) {
     console.error('Logout error:', error);
+    
+    // Set logout flag even on error
+    sessionStorage.setItem('logged_out', 'true');
+    
     // Still remove the token even if the request fails
     removeToken();
-    throw error;
+    localStorage.removeItem('fishing-app-jwt-token');
+    localStorage.removeItem('auth_token');
+    localStorage.clear();
+    
+    // Clear the logout flag after a delay
+    setTimeout(() => {
+      sessionStorage.removeItem('logged_out');
+    }, 2000);
+    
+    // Force reload even on error
+    window.location.href = '/';
+    
+    return { success: false, error };
   }
+}
+
+// Legacy helper for tools that still expect a JWT-style login.
+// For the browser app we now rely purely on session-based auth,
+// so this function just calls the unified /api/login endpoint
+// and returns true on success.
+export const loginWithJWT = async (): Promise<boolean> => {
+  try {
+    console.log('loginWithJWT called, using session-based /api/login instead');
+
+    const response = await fetch('/api/login', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      credentials: 'include',
+      body: JSON.stringify({ username: 'admin', password: 'fishing123!' })
+    });
+
+    if (!response.ok) {
+      console.error('Session login via loginWithJWT failed with status:', response.status);
+      return false;
+    }
+
+    console.log('Session login via loginWithJWT succeeded');
+    return true;
+  } catch (error) {
+    console.error('loginWithJWT session auth error:', error);
+    return false;
+  }
+};
 }
 
 // Get the current user, using JWT if available

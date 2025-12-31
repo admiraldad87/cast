@@ -98,6 +98,21 @@ export default function MainLayout({ children }: MainLayoutProps) {
       
       {/* Mobile Bottom Navigation */}
       <MobileBottomNav />
+      
+      {/* Footer */}
+      <footer className="bg-gray-50 border-t border-gray-200 py-4 px-4 text-center text-sm text-gray-600">
+        <div className="max-w-7xl mx-auto">
+          <p className="flex items-center justify-center gap-2">
+            <span>Powered by</span>
+            <span className="font-semibold text-blue-600">OurCasts AI</span>
+            <span>&</span>
+            <span className="font-semibold text-green-600">GitHub Copilot</span>
+          </p>
+          <p className="mt-1 text-xs text-gray-500">
+            Built with ❤️ by the OurCasts team
+          </p>
+        </div>
+      </footer>
     </div>
   );
 }

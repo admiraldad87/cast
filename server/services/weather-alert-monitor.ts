@@ -238,7 +238,11 @@ export class WeatherAlertMonitor {
         longitude: row.longitude,
         username: row.username
       }));
-    } catch (error) {
+    } catch (error: any) {
+      if (error && (error as any).code === '42P01') {
+        console.warn('creek_favorites table not found; skipping weather alert favorites lookup. This is expected if favorites have not been migrated yet.');
+        return [];
+      }
       console.error('Error fetching user favorite creeks:', error);
       return [];
     }

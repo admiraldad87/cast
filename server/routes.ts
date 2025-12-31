@@ -48,6 +48,7 @@ import { registerCreatorImportRoutes } from "./routes/creator-import-routes";
 import nwsWeatherRoutes from "./routes/nws-weather-routes";
 import weatherAlertsRoutes from "./routes/weather-alerts";
 import weatherAlertsAdminRoutes from "./routes/admin-weather-monitoring";
+import scraperNotificationsRoutes from "./routes/admin/scraper-notifications";
 import weatherAlertsEnhancedRoutes from "./routes/weather-alerts-enhanced";
 import wordpressRoutes from "./routes/wordpress";
 import { registerFollowRoutes } from "./routes/follows-routes";
@@ -100,6 +101,9 @@ import {
   awardTypes,
   awards
 } from "@db/schema";
+
+// Drizzle instance wired to @db/schema (casts, creators, etc.)
+import { db as contentDb } from "@db";
 
 import {
   tutorials,
@@ -346,6 +350,27 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   // Apply bot detection middleware globally (with selective rate limiting)
   app.use(botDetectionMiddleware);
   console.log('✅ Bot detection and rate limiting middleware applied');
+
+  // Development helper: accept Bearer JWT as session for local testing
+  if (process.env.NODE_ENV !== 'production') {
+    app.use((req, _res, next) => {
+      try {
+        const authHeader = (req.headers && (req.headers as any).authorization) || '';
+        if (authHeader && typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
+          const token = authHeader.split(' ')[1];
+          const payload = jwt.verify(token, JWT_SECRET) as any;
+          if (payload && payload.id) {
+            (req as any).user = payload;
+            // ensure req.isAuthenticated() works for session-based checks
+            (req as any).isAuthenticated = () => true;
+          }
+        }
+      } catch (e) {
+        // ignore verification errors in dev helper
+      }
+      next();
+    });
+  }
   
   // Use the new modular authentication system if the new module is available
   setupAuthentication(app).catch(error => {
@@ -410,6 +435,45 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   
   // Register creator routes
   app.use(creatorRoutes);
+
+  // Development-only JWT login helper for local testing
+  if (process.env.NODE_ENV !== 'production') {
+    app.post('/api/jwt-login', (req, res) => {
+      const { username, password } = req.body || {};
+      // Simple dev-only credentials — matches client test helper
+      if (username === 'admin' && password === 'admin135!') {
+        const user = { id: 1, username: 'admin', isAdmin: true };
+        const token = jwt.sign(user, JWT_SECRET, { expiresIn: '1h' });
+
+        // If passport/session is available, log the user in so session-based admin routes work
+        try {
+          if (typeof (req as any).login === 'function') {
+            (req as any).login(user, (err: any) => {
+              if (err) {
+                console.error('Dev login (req.login) failed:', err);
+              }
+              return res.json({ success: true, token, user });
+            });
+            return;
+          }
+        } catch (e) {
+          console.error('Error during dev req.login:', e);
+        }
+
+        // Fallback: set session passport user directly if session exists
+        if (req.session) {
+          try {
+            (req.session as any).passport = { user };
+          } catch (e) {
+            console.error('Failed to set session passport for dev login:', e);
+          }
+        }
+
+        return res.json({ success: true, token, user });
+      }
+      return res.status(401).json({ error: 'Invalid credentials' });
+    });
+  }
   
   // Apply more permissive rate limiting for API endpoints that should be bot-friendly
   app.use('/api/casts', apiEndpointBotMiddleware);
@@ -443,6 +507,9 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   
   // Register comprehensive admin dashboard routes
   app.use('/api/admin', adminDashboardRoutes);
+  
+  // Register scraper notifications routes
+  app.use('/api/admin/scraper-notifications', scraperNotificationsRoutes);
   
   // Register admin baseline management routes
   try {
@@ -3346,8 +3413,8 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
 
   app.get("/api/creators/stats", async (_req, res) => {
     try {
-      // Get all casts with their creator IDs
-      const allCasts = await db.query.casts.findMany({
+      // Get all casts with their creator IDs (using contentDb/@db schema)
+      const allCasts = await contentDb.query.casts.findMany({
         with: {
           creator: true,
         },
@@ -3382,46 +3449,59 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         }
       });
       
-      // Fetch actual like counts from userCastLikes table
+      // Fetch actual like counts from userCastLikes table, if it exists
       const castIds = allCasts.map(cast => cast.id);
       if (castIds.length > 0) {
-        // Get the like counts for all casts
-        const likeCounts = await db
-          .select({
-            castId: userCastLikes.castId,
-            likeCount: sql<number>`count(*)`.as('like_count')
-          })
-          .from(userCastLikes)
-          .where(inArray(userCastLikes.castId, castIds))
-          .groupBy(userCastLikes.castId);
+        try {
+          const likeCounts = await db
+            .select({
+              castId: userCastLikes.castId,
+              likeCount: sql<number>`count(*)`.as('like_count')
+            })
+            .from(userCastLikes)
+            .where(inArray(userCastLikes.castId, castIds))
+            .groupBy(userCastLikes.castId);
           
-        // Map like counts to their respective creators
-        likeCounts.forEach(likeData => {
-          const cast = allCasts.find(c => c.id === likeData.castId);
-          if (cast && cast.creatorId && stats[cast.creatorId]) {
-            stats[cast.creatorId].totalLikes += Number(likeData.likeCount);
+          likeCounts.forEach(likeData => {
+            const cast = allCasts.find(c => c.id === likeData.castId);
+            if (cast && cast.creatorId && stats[cast.creatorId]) {
+              stats[cast.creatorId].totalLikes += Number(likeData.likeCount);
+            }
+          });
+        } catch (error: any) {
+          if (error && (error as any).code === '42P01') {
+            console.warn('user_cast_likes table not found; skipping like aggregation in creator stats.');
+          } else {
+            throw error;
           }
-        });
+        }
       }
       
-      // Fetch collection counts from the collectionItems table
+      // Fetch collection counts from the collectionItems table, if it exists
       if (castIds.length > 0) {
-        const collectionCounts = await db
-          .select({
-            castId: collectionItems.castId,
-            collectionCount: sql<number>`count(*)`.as('collection_count')
-          })
-          .from(collectionItems)
-          .where(inArray(collectionItems.castId, castIds))
-          .groupBy(collectionItems.castId);
+        try {
+          const collectionCounts = await db
+            .select({
+              castId: collectionItems.castId,
+              collectionCount: sql<number>`count(*)`.as('collection_count')
+            })
+            .from(collectionItems)
+            .where(inArray(collectionItems.castId, castIds))
+            .groupBy(collectionItems.castId);
           
-        // Map collection counts to their respective creators
-        collectionCounts.forEach(collectionData => {
-          const cast = allCasts.find(c => c.id === collectionData.castId);
-          if (cast && cast.creatorId && stats[cast.creatorId]) {
-            stats[cast.creatorId].timesCollected += Number(collectionData.collectionCount);
+          collectionCounts.forEach(collectionData => {
+            const cast = allCasts.find(c => c.id === collectionData.castId);
+            if (cast && cast.creatorId && stats[cast.creatorId]) {
+              stats[cast.creatorId].timesCollected += Number(collectionData.collectionCount);
+            }
+          });
+        } catch (error: any) {
+          if (error && (error as any).code === '42P01') {
+            console.warn('collection_items table not found; skipping collection aggregation in creator stats.');
+          } else {
+            throw error;
           }
-        });
+        }
       }
 
       res.json(stats);
@@ -3937,7 +4017,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         console.log("[DEBUG] Looking up creator by channel name:", channelName);
         
         // First try to find creator by exact channel_name
-        creator = await db.query.creators.findFirst({
+        creator = await contentDb.query.creators.findFirst({
           where: eq(creators.creator_channel_name, channelName),
           columns: {
             id: true,
@@ -3960,7 +4040,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         // If not found by exact channel name, try to find by channel name without spaces (for URLs)
         if (!creator) {
           console.log("[DEBUG] Creator not found by exact match, trying URL-friendly versions");
-          const creatorsWithChannelNames = await db.query.creators.findMany({
+          const creatorsWithChannelNames = await contentDb.query.creators.findMany({
             columns: {
               id: true,
               creator_channel_name: true,
@@ -3986,7 +4066,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
             
             if (urlFriendlyName === searchTerm) {
               // If found, fetch the complete creator record with the owner relation
-              creator = await db.query.creators.findFirst({
+              creator = await contentDb.query.creators.findFirst({
                 where: eq(creators.id, c.id),
                 with: {
                   owner: true
@@ -4001,7 +4081,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         // As a fallback, try username
         if (!creator) {
           console.log("[DEBUG] Still not found, trying username as fallback");
-          creator = await db.query.creators.findFirst({
+          creator = await contentDb.query.creators.findFirst({
             where: eq(creators.username, channelName),
             with: {
               owner: true
@@ -4014,7 +4094,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       else if (isNaN(parseInt(idOrUsername))) {
         console.log("[DEBUG] Looking up by channel name or username without @ prefix");
         // Try to find by channel name first
-        creator = await db.query.creators.findFirst({
+        creator = await contentDb.query.creators.findFirst({
           where: eq(creators.creator_channel_name, idOrUsername),
           with: {
             owner: true
@@ -4041,7 +4121,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         
         console.log("[DEBUG] Looking up by creator ID:", creatorId);
         // Find creator by ID
-        creator = await db.query.creators.findFirst({
+        creator = await contentDb.query.creators.findFirst({
           where: eq(creators.id, creatorId),
           with: {
             owner: true
@@ -4086,6 +4166,20 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         }
       } else {
         creatorWithOwner.owner = null;
+      }
+
+      // Ensure follower count is accurate by aggregating from creator_followers
+      try {
+        const [followerAggregate] = await contentDb
+          .select({ count: sql<number>`count(*)`.as('count') })
+          .from(creatorFollowers)
+          .where(eq(creatorFollowers.creatorId, creatorWithOwner.id));
+
+        const followerCount = followerAggregate?.count ?? 0;
+        (creatorWithOwner as any).followers = followerCount;
+        (creatorWithOwner as any).followerCount = followerCount;
+      } catch (aggError) {
+        console.warn('[DEBUG] Failed to aggregate follower count for creator', creatorWithOwner.id, aggError);
       }
 
       console.log("[DEBUG] Returning creator data:", { 
@@ -4405,7 +4499,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         console.log("[DEBUG] Looking up creator casts by channel name:", channelName);
         
         // First try to find creator by exact channel_name
-        let creator = await db.query.creators.findFirst({
+        let creator = await contentDb.query.creators.findFirst({
           where: eq(creators.creator_channel_name, channelName),
           columns: { id: true, creator_channel_name: true }
         });
@@ -4415,7 +4509,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         // If not found by exact channel name, try to find by channel name without spaces (for URLs)
         if (!creator) {
           console.log("[DEBUG] Creator not found by exact match, trying URL-friendly versions");
-          const creatorsWithChannelNames = await db.query.creators.findMany({
+          const creatorsWithChannelNames = await contentDb.query.creators.findMany({
             columns: { id: true, creator_channel_name: true }
           });
           
@@ -4445,7 +4539,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         
         // As a fallback, try username
         if (!creator) {
-          creator = await db.query.creators.findFirst({
+          creator = await contentDb.query.creators.findFirst({
             where: eq(creators.username, channelName),
             columns: { id: true }
           });
@@ -4460,15 +4554,16 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       // Check if it's a channel name or username without @ prefix
       else if (isNaN(parseInt(idOrUsername))) {
         // Try to find by channel name first
-        let creator = await db.query.creators.findFirst({
+        let creator = await contentDb.query.creators.findFirst({
           where: eq(creators.creator_channel_name, idOrUsername),
           columns: { id: true }
         });
         
-        // If not found, try username as fallback
+        // If not found, try username as fallback (case-insensitive via lowercasing input)
         if (!creator) {
-          creator = await db.query.creators.findFirst({
-            where: eq(creators.username, idOrUsername),
+          const usernameSearch = idOrUsername.toLowerCase();
+          creator = await contentDb.query.creators.findFirst({
+            where: eq(creators.username, usernameSearch),
             columns: { id: true }
           });
         }
@@ -4486,7 +4581,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         }
       }
 
-      const creatorCasts = await db.query.casts.findMany({
+      const creatorCasts = await contentDb.query.casts.findMany({
         where: eq(casts.creatorId, creatorId),
         with: {
           creator: true,
@@ -4494,7 +4589,11 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         orderBy: (casts, { desc }) => [desc(casts.createdAt)],
       });
       
-      res.json(creatorCasts);
+      // Ensure likes is always a number (never null/undefined) in API response
+      res.json(creatorCasts.map(cast => ({
+        ...cast,
+        likes: typeof cast.likes === 'number' && !isNaN(cast.likes) ? cast.likes : 0
+      })));
     } catch (error) {
       console.error("Error fetching creator casts:", error);
       res.status(500).json({ error: "Server error fetching creator casts" });
@@ -4513,7 +4612,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         console.log("[DEBUG] Looking up creator comments by channel name:", channelName);
         
         // First try to find creator by exact channel_name
-        let creator = await db.query.creators.findFirst({
+        let creator = await contentDb.query.creators.findFirst({
           where: eq(creators.creator_channel_name, channelName),
           columns: { id: true, creator_channel_name: true }
         });
@@ -4523,7 +4622,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         // If not found by exact channel name, try to find by channel name without spaces (for URLs)
         if (!creator) {
           console.log("[DEBUG] Creator not found by exact match, trying URL-friendly versions");
-          const creatorsWithChannelNames = await db.query.creators.findMany({
+          const creatorsWithChannelNames = await contentDb.query.creators.findMany({
             columns: { id: true, creator_channel_name: true, userId: true }
           });
           
@@ -4554,7 +4653,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         
         // As a fallback, try username
         if (!creator) {
-          creator = await db.query.creators.findFirst({
+          creator = await contentDb.query.creators.findFirst({
             where: eq(creators.username, channelName),
             columns: { id: true }
           });
@@ -4569,14 +4668,14 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       // Check if it's a channel name or username without @ prefix
       else if (isNaN(parseInt(idOrUsername))) {
         // Try to find by channel name first
-        let creator = await db.query.creators.findFirst({
+        let creator = await contentDb.query.creators.findFirst({
           where: eq(creators.creator_channel_name, idOrUsername),
           columns: { id: true }
         });
         
         // If not found, try username as fallback
         if (!creator) {
-          creator = await db.query.creators.findFirst({
+          creator = await contentDb.query.creators.findFirst({
             where: eq(creators.username, idOrUsername),
             columns: { id: true }
           });
@@ -4596,7 +4695,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       }
       
       // First get all casts by this creator
-      const creatorCasts = await db.select({ id: casts.id })
+      const creatorCasts = await contentDb.select({ id: casts.id })
         .from(casts)
         .where(eq(casts.creatorId, creatorId));
       
@@ -5010,7 +5109,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
     }
 
     try {
-      const [creator] = await db.query.creators.findMany({
+      const [creator] = await contentDb.query.creators.findMany({
         where: eq(creators.userId, req.user.id),
         with: {
           casts: {
@@ -5064,7 +5163,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         const generatedUsername = nameSource.toLowerCase().replace(/[^a-z0-9]/g, '');
         
         // Check if username already exists
-        const existingUsername = await db.query.creators.findFirst({
+        const existingUsername = await contentDb.query.creators.findFirst({
           where: eq(creators.username, generatedUsername),
           columns: { id: true }
         });
@@ -5111,7 +5210,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       // If username is explicitly provided and different from existing
       if (req.body.username && req.body.username !== existingCreator.username) {
         // Check if the new username already exists
-        const existingUsername = await db.query.creators.findFirst({
+        const existingUsername = await contentDb.query.creators.findFirst({
           where: and(
             eq(creators.username, req.body.username),
             ne(creators.id, existingCreator.id)
@@ -5134,7 +5233,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
         const generatedUsername = req.body.creator_channel_name.toLowerCase().replace(/[^a-z0-9]/g, '');
         
         // Check if username already exists
-        const existingUsername = await db.query.creators.findFirst({
+        const existingUsername = await contentDb.query.creators.findFirst({
           where: eq(creators.username, generatedUsername),
           columns: { id: true }
         });
@@ -9013,7 +9112,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       }
       
       // Get the cast to verify ownership (users can't award their own casts)
-      const cast = await db.query.casts.findFirst({
+      const cast = await contentDb.query.casts.findFirst({
         where: eq(casts.id, castId),
         with: {
           creator: true  // Include creator information
@@ -9188,7 +9287,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
       let creatorId: number | null = null;
       
       if (resourceType === 'cast') {
-        resource = await db.query.casts.findFirst({
+        resource = await contentDb.query.casts.findFirst({
           where: eq(casts.id, resourceId),
           with: {
             creator: true
@@ -10061,6 +10160,7 @@ export async function registerRoutes(app: Express, server?: Server): Promise<voi
   app.use('/api/themes', themesRoutes);
   app.use('/api/notifications', notificationRoutes);
   app.use('/api/seo', seoRoutes); // Add SEO management routes
+  app.use('/seo', seoRoutes); // Compatibility mount: expose same handlers at /seo
   app.use('/api/cms', cmsRoutes); // Add custom CMS integration
   app.use('/api/admin/features', featureManagementRoutes); // Feature management system
   app.use('/', countyRoutes); // Add county filtering routes

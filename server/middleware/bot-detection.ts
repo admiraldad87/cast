@@ -126,6 +126,11 @@ export const regularUserRateLimit = rateLimit({
  */
 export const botDetectionMiddleware = (req: Request, res: Response, next: NextFunction) => {
   try {
+    // In non-production environments, disable rate limiting to avoid blocking local/dev usage
+    if (process.env.NODE_ENV !== 'production') {
+      return next();
+    }
+
     const userAgent = req.get('User-Agent') || '';
     
     // Add bot detection info to request for logging
@@ -184,6 +189,11 @@ export const botDetectionMiddleware = (req: Request, res: Response, next: NextFu
  */
 export const apiEndpointBotMiddleware = (req: Request, res: Response, next: NextFunction) => {
   try {
+    // In non-production environments, disable rate limiting to avoid blocking local/dev usage
+    if (process.env.NODE_ENV !== 'production') {
+      return next();
+    }
+
     const userAgent = req.get('User-Agent') || '';
     
     // Add bot detection info to request for logging

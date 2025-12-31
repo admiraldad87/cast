@@ -14,6 +14,7 @@ const QUICK_LINKS = [
   { label: 'Dashboard', href: '/admin' },
   { label: 'Users', href: '/admin/users' },
   { label: 'Lures', href: '/admin/lures' },
+  { label: 'Database', href: '/admin/database' },
   { label: 'Creeks', href: '/admin/creek-management' },
   { label: 'Theme', href: '/admin/theme' },
   { label: 'Reports', href: '/admin/testing-reports' }

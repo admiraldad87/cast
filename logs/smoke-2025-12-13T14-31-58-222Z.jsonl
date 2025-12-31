@@ -1,0 +1,5 @@
+{"time":"2025-12-13T14:31:58.243Z","url":"http://localhost:5000/","error":"fetch failed","ok":false}
+{"time":"2025-12-13T14:31:58.425Z","url":"http://localhost:5000/api/creeks","error":"fetch failed","ok":false}
+{"time":"2025-12-13T14:31:58.436Z","url":"http://localhost:5000/api/lures","error":"fetch failed","ok":false}
+{"time":"2025-12-13T14:31:58.443Z","url":"http://localhost:5000/api/notifications","error":"fetch failed","ok":false}
+{"time":"2025-12-13T14:31:58.451Z","url":"http://localhost:5000/api/auth/whoami","error":"fetch failed","ok":false}

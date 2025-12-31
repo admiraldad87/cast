@@ -48,6 +48,7 @@ import MediaManager from "@/pages/admin/media-library";
 import PermissionsMatrix from "@/pages/admin/permissions";
 import AdminBassCoinsPage from "@/pages/admin/bass-coins";
 import AdminMenu from "@/pages/admin/menu";
+import { DatabaseAdminPage } from "@/pages/admin/database-admin";
 import AdminCreators from "@/pages/admin/creators";
 import CreatorTypes from "@/pages/admin/creator-types";
 import CreatorLevels from "@/pages/admin/creator-levels";
@@ -658,6 +659,16 @@ function Router() {
         component={() => (
           <ProtectedRoute
             component={FeatureManagement}
+            requireAdmin
+            layout={AdminLayout}
+          />
+        )}
+      />
+      <Route
+        path="/admin/database"
+        component={() => (
+          <ProtectedRoute
+            component={DatabaseAdminPage}
             requireAdmin
             layout={AdminLayout}
           />

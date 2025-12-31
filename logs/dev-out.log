@@ -1,0 +1,1028 @@
+
+> rest-express@1.0.0 dev
+> tsx server/index.ts
+
+[DB] Using node-postgres driver only
+[DB] Connection string in use: postgres://ourcasts:QWasZX123!@127.0.0.1:5432/ourcasts_restore
+SendGrid client initialized
+✅ Price monitoring scheduler initialized
+📅 Price updates will run every 6 hours: 00:00, 06:00, 12:00, 18:00 EST
+🔔 Price alerts will be checked every hour
+SendGrid client initialized
+2025-12-16 01:32:34.692 [INFO] NWS Weather Service initialized
+Validating database schema...
+2025-12-16 01:32:34.762 [INFO] WordPress service initialized
+Starting server in DEVELOPMENT mode
+Google authentication credentials not available - Google auth disabled
+Facebook authentication credentials not available - Facebook auth disabled
+TikTok authentication credentials not available - TikTok auth disabled
+TikTok authentication not configured - routes not added
+Google authentication not configured - routes not added
+WebSocket server disabled for this environment
+Weather alerts routes registered
+Switching to in-memory cache fallback
+Using memory cache as Redis fallback
+Redis connection ended
+Redis ping failed, switching to in-memory cache
+Using memory cache as Redis fallback
+✅ Bot detection and rate limiting middleware applied
+TikTok authentication disabled: missing environment variables
+Setting up Facebook diagnostics endpoints
+Setting up Facebook debugging routes
+Setting up Facebook URL debug endpoints
+Facebook URL debug endpoints configured
+Initializing fixed Google authentication...
+Using enhanced Facebook authentication with dynamic callback URLs
+Facebook authentication credentials not found - Facebook auth disabled
+TikTok authentication configured: NO
+✅ Admin baseline routes registered successfully
+Social Integration: API endpoints configured successfully
+Existing columns in users table: id, youtube_token_expiry, created_at, tiktok_verified, password_reset_expires, phone_verified, tiktok_token_expiry, theme_id, first_collection_bonus_received, onboarding_completed, exclude_from_leaderboard, updated_at, email_verified, is_admin, youtube_refresh_token, tiktok_profile_url, phone_number, memos, google_id, google_profile_url, role, facebook_id, facebook_profile_url, username, password, email, avatar_url, verification_token, password_reset_token, tiktok_id, tiktok_username, tiktok_access_token, tiktok_refresh_token, youtube_id, youtube_username, youtube_access_token
+All required columns exist in database schema
+✅ Forum and community routes loaded successfully
+API routes registered
+Initializing creek cache...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Creek cache initialized with lazy loading strategy
+Starting creek cache refresh job (every hour)
+Creek cache job started successfully
+Initializing default badges for creek reports...
+Initializing default creek report badges...
+All default badges already exist. No new badges created.
+Initializing background job scheduler...
+2025-12-16 01:32:37.328 [INFO] Scheduler initialized successfully
+2025-12-16 01:32:37.329 [INFO] Scheduled jobs: baselineCalculation, automaticTesting
+2025-12-16 01:32:37.331 [INFO] Next run for baselineCalculation: 1/1/2026
+2025-12-16 01:32:37.333 [INFO] Next run for automaticTesting: 12/15/2025
+Skipping background cron jobs in development mode
+Development mode: SIGINT handler disabled for testing
+Trying to start server on port 5000...
+Port 3000 in use, trying next port...
+Port 3001 in use, trying next port...
+Port 3002 in use, trying next port...
+Found available port: 3003
+Starting server on alternative port 3003...
+8:32:37 PM [express] Server started successfully on port 3003
+Running scheduled creek cache refresh: 2025-12-16T02:00:00.491Z
+2025-12-16 02:00:00.646 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+2025-12-16 02:00:01.528 [INFO] Running scheduled automatic testing
+2025-12-16 02:00:01.533 [INFO] Running automatic test: cast_creation (1/8)
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+2025-12-16 02:30:00.080 [INFO] Running scheduled automatic testing
+2025-12-16 02:30:00.084 [INFO] Running automatic test: user_authentication (2/8)
+2025-12-16 03:00:00.014 [INFO] Running scheduled automatic testing
+2025-12-16 03:00:00.015 [INFO] Running automatic test: tournament_management (3/8)
+🔔 Checking price alerts...
+🔍 Checking active price alerts...
+Running scheduled creek cache refresh: 2025-12-16T03:00:00.293Z
+2025-12-16 03:00:00.294 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+2025-12-16 03:30:00.035 [INFO] Running scheduled automatic testing
+2025-12-16 03:30:00.037 [INFO] Running automatic test: lure_tracking (4/8)
+Running scheduled creek cache refresh: 2025-12-16T04:00:00.020Z
+2025-12-16 04:00:00.025 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+🔔 Checking price alerts...
+🔍 Checking active price alerts...
+2025-12-16 04:00:00.179 [INFO] Running scheduled automatic testing
+2025-12-16 04:00:00.180 [INFO] Running automatic test: creek_reports (5/8)
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+2025-12-16 04:30:00.011 [INFO] Running scheduled automatic testing
+2025-12-16 04:30:00.014 [INFO] Running automatic test: payment_processing (6/8)
+🎣 Starting scheduled price monitoring job...
+🚀 Starting comprehensive price monitoring...
+Calculating creator scores...
+2025-12-16 05:00:00.405 [INFO] Running scheduled automatic testing
+2025-12-16 05:00:00.407 [INFO] Running automatic test: admin_dashboard (7/8)
+🔔 Checking price alerts...
+🔍 Checking active price alerts...
+Running scheduled creek cache refresh: 2025-12-16T05:00:00.551Z
+2025-12-16 05:00:00.552 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+Found 17 creators
+Creator scoring history table exists: Result {
+  command: 'SELECT',
+  rowCount: 0,
+  oid: null,
+  rows: [],
+  fields: [
+    Field {
+      name: 'id',
+      tableID: 37348,
+      columnID: 1,
+      dataTypeID: 23,
+      dataTypeSize: 4,
+      dataTypeModifier: -1,
+      format: 'text'
+    },
+    Field {
+      name: 'creator_id',
+      tableID: 37348,
+      columnID: 2,
+      dataTypeID: 23,
+      dataTypeSize: 4,
+      dataTypeModifier: -1,
+      format: 'text'
+    },
+    Field {
+      name: 'internal_rating',
+      tableID: 37348,
+      columnID: 3,
+      dataTypeID: 1700,
+      dataTypeSize: -1,
+      dataTypeModifier: 327686,
+      format: 'text'
+    },
+    Field {
+      name: 'content_quality_score',
+      tableID: 37348,
+      columnID: 4,
+      dataTypeID: 1700,
+      dataTypeSize: -1,
+      dataTypeModifier: 327686,
+      format: 'text'
+    },
+    Field {
+      name: 'engagement_rate',
+      tableID: 37348,
+      columnID: 5,
+      dataTypeID: 1700,
+      dataTypeSize: -1,
+      dataTypeModifier: 327686,
+      format: 'text'
+    },
+    Field {
+      name: 'total_likes',
+      tableID: 37348,
+      columnID: 6,
+      dataTypeID: 23,
+      dataTypeSize: 4,
+      dataTypeModifier: -1,
+      format: 'text'
+    },
+    Field {
+      name: 'total_views',
+      tableID: 37348,
+      columnID: 7,
+      dataTypeID: 23,
+      dataTypeSize: 4,
+      dataTypeModifier: -1,
+      format: 'text'
+    },
+    Field {
+      name: 'calculated_at',
+      tableID: 37348,
+      columnID: 8,
+      dataTypeID: 1114,
+      dataTypeSize: 8,
+      dataTypeModifier: -1,
+      format: 'text'
+    }
+  ],
+  _parsers: [
+    [Function: parseInteger],
+    [Function: parseInteger],
+    [Function: noParse],
+    [Function: noParse],
+    [Function: noParse],
+    [Function: parseInteger],
+    [Function: parseInteger],
+    [Function (anonymous)]
+  ],
+  _types: { getTypeParser: [Function: getTypeParser] },
+  RowCtor: null,
+  rowAsArray: false,
+  _prebuiltEmptyResultObject: {
+    id: null,
+    creator_id: null,
+    internal_rating: null,
+    content_quality_score: null,
+    engagement_rate: null,
+    total_likes: null,
+    total_views: null,
+    calculated_at: null
+  }
+}
+Processing creator ID: 9
+Found 0 casts for creator 9
+Metrics for creator 9: {
+  totalLikes: 0,
+  totalViews: 0,
+  totalClickThroughs: 0,
+  commentCount: 0,
+  followerCount: '0'
+}
+Scores for creator 9: { contentQualityScore: 0, internalRating: 0 }
+Processing creator ID: 11
+Starting price update for 24 lures...
+Updating price for lure "Rapala Original Floater" from source 7...
+Found 0 casts for creator 11
+Metrics for creator 11: {
+  totalLikes: 0,
+  totalViews: 0,
+  totalClickThroughs: 0,
+  commentCount: 0,
+  followerCount: '0'
+}
+Scores for creator 11: { contentQualityScore: 0, internalRating: 0 }
+Processing creator ID: 13
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+Found 0 casts for creator 13
+Metrics for creator 13: {
+  totalLikes: 0,
+  totalViews: 0,
+  totalClickThroughs: 0,
+  commentCount: 0,
+  followerCount: '0'
+}
+Scores for creator 13: { contentQualityScore: 0, internalRating: 0 }
+Processing creator ID: 12
+Found 0 casts for creator 12
+Metrics for creator 12: {
+  totalLikes: 0,
+  totalViews: 0,
+  totalClickThroughs: 0,
+  commentCount: 0,
+  followerCount: '0'
+}
+Scores for creator 12: { contentQualityScore: 0, internalRating: 0 }
+Processing creator ID: 1
+Found 0 casts for creator 1
+Metrics for creator 1: {
+  totalLikes: 0,
+  totalViews: 0,
+  totalClickThroughs: 0,
+  commentCount: 0,
+  followerCount: '0'
+}
+Scores for creator 1: { contentQualityScore: 0, internalRating: 0 }
+Processing creator ID: 17
+Found 0 casts for creator 17
+Metrics for creator 17: {
+  totalLikes: 0,
+  totalViews: 0,
+  totalClickThroughs: 0,
+  commentCount: 0,
+  followerCount: '0'
+}
+Scores for creator 17: { contentQualityScore: 0, internalRating: 0 }
+Processing creator ID: 19
+Found 0 casts for creator 19
+Metrics for creator 19: {
+  totalLikes: 0,
+  totalViews: 0,
+  totalClickThroughs: 0,
+  commentCount: 0,
+  followerCount: '0'
+}
+Scores for creator 19: { contentQualityScore: 0, internalRating: 0 }
+Processing creator ID: 7
+Found 0 casts for creator 7
+Metrics for creator 7: {
+  totalLikes: 0,
+  totalViews: 0,
+  totalClickThroughs: 0,
+  commentCount: 0,
+  followerCount: '0'
+}
+Scores for creator 7: { contentQualityScore: 0, internalRating: 0 }
+Processing creator ID: 6
+Found 0 casts for creator 6
+Metrics for creator 6: {
+  totalLikes: 0,
+  totalViews: 0,
+  totalClickThroughs: 0,
+  commentCount: 0,
+  followerCount: '0'
+}
+Scores for creator 6: { contentQualityScore: 0, internalRating: 0 }
+Processing creator ID: 14
+Found 0 casts for creator 14
+Metrics for creator 14: {
+  totalLikes: 0,
+  totalViews: 0,
+  totalClickThroughs: 0,
+  commentCount: 0,
+  followerCount: '0'
+}
+Scores for creator 14: { contentQualityScore: 0, internalRating: 0 }
+Processing creator ID: 5
+Found 0 casts for creator 5
+Metrics for creator 5: {
+  totalLikes: 0,
+  totalViews: 0,
+  totalClickThroughs: 0,
+  commentCount: 0,
+  followerCount: '0'
+}
+Scores for creator 5: { contentQualityScore: 0, internalRating: 0 }
+Processing creator ID: 18
+Found 0 casts for creator 18
+Metrics for creator 18: {
+  totalLikes: 0,
+  totalViews: 0,
+  totalClickThroughs: 0,
+  commentCount: 0,
+  followerCount: '0'
+}
+Scores for creator 18: { contentQualityScore: 0, internalRating: 0 }
+Processing creator ID: 20
+Found 0 casts for creator 20
+Metrics for creator 20: {
+  totalLikes: 0,
+  totalViews: 0,
+  totalClickThroughs: 0,
+  commentCount: 0,
+  followerCount: '0'
+}
+Scores for creator 20: { contentQualityScore: 0, internalRating: 0 }
+Processing creator ID: 8
+Found 0 casts for creator 8
+Metrics for creator 8: {
+  totalLikes: 0,
+  totalViews: 0,
+  totalClickThroughs: 0,
+  commentCount: 0,
+  followerCount: '0'
+}
+Scores for creator 8: { contentQualityScore: 0, internalRating: 0 }
+Processing creator ID: 15
+Found 0 casts for creator 15
+Metrics for creator 15: {
+  totalLikes: 0,
+  totalViews: 0,
+  totalClickThroughs: 0,
+  commentCount: 0,
+  followerCount: '0'
+}
+Scores for creator 15: { contentQualityScore: 0, internalRating: 0 }
+Processing creator ID: 10
+Found 0 casts for creator 10
+Metrics for creator 10: {
+  totalLikes: 0,
+  totalViews: 0,
+  totalClickThroughs: 0,
+  commentCount: 0,
+  followerCount: '0'
+}
+Scores for creator 10: { contentQualityScore: 0, internalRating: 0 }
+Processing creator ID: 16
+Found 0 casts for creator 16
+Metrics for creator 16: {
+  totalLikes: 0,
+  totalViews: 0,
+  totalClickThroughs: 0,
+  commentCount: 0,
+  followerCount: '0'
+}
+Scores for creator 16: { contentQualityScore: 0, internalRating: 0 }
+Creator scoring calculation completed successfully
+Updating price for lure "Strike King KVD Jerkbait" from source 7...
+Updating price for lure "Booyah Pad Crasher" from source 7...
+Updating price for lure "Hit Stick" from source 9...
+Updating price for lure "Frittside™" from source 9...
+Updating price for lure "Fusion19™ Bucktail Jigs" from source 9...
+Updating price for lure "Dredger" from source 9...
+Updating price for lure "Digger" from source 9...
+Updating price for lure "Flicker Shad®" from source 9...
+Updating price for lure "Flicker Minnow™" from source 9...
+Updating price for lure "Fusion19™ Swimbait Jighead" from source 9...
+Updating price for lure "Finisher" from source 9...
+Updating price for lure "Froggin' Haul of Fame™" from source 9...
+Updating price for lure "Crankbait Haul of Fame™" from source 9...
+Updating price for lure "Swimbait Haul of Fame™" from source 9...
+Updating price for lure "Topwater Haul of Fame™" from source 9...
+Updating price for lure "Catch and Cook Fillet Kit" from source 9...
+Updating price for lure "Angler Essential Plier Kit" from source 9...
+Updating price for lure "Swigs for Bigs™ Drink Set" from source 9...
+Updating price for lure "Swigs for Bigs™ Flicker Shad® Drink Set" from source 9...
+Updating price for lure "Short Sleeve Distressed Logo T-Shirt" from source 9...
+Updating price for lure "Short Sleeve Splitter T-Shirt" from source 9...
+Updating price for lure "Short Sleeve Striper T-Shirt" from source 9...
+Updating price for lure "Splitter Rope Hat" from source 9...
+Price update completed successfully
+✅ Price monitoring completed successfully in 111s
+2025-12-16 05:30:00.020 [INFO] Running scheduled automatic testing
+2025-12-16 05:30:00.022 [INFO] Running automatic test: mobile_responsiveness (0/8)
+2025-12-16 06:00:00.019 [INFO] Running scheduled automatic testing
+2025-12-16 06:00:00.021 [INFO] Running automatic test: cast_creation (1/8)
+🔔 Checking price alerts...
+🔍 Checking active price alerts...
+Running scheduled creek cache refresh: 2025-12-16T06:00:00.127Z
+2025-12-16 06:00:00.128 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+2025-12-16 06:30:00.017 [INFO] Running scheduled automatic testing
+2025-12-16 06:30:00.017 [INFO] Running automatic test: user_authentication (2/8)
+🔔 Checking price alerts...
+🔍 Checking active price alerts...
+Running scheduled creek cache refresh: 2025-12-16T07:00:00.071Z
+2025-12-16 07:00:00.071 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+2025-12-16 07:00:00.079 [INFO] Running scheduled automatic testing
+2025-12-16 07:00:00.080 [INFO] Running automatic test: tournament_management (3/8)
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+2025-12-16 07:30:00.006 [INFO] Running scheduled automatic testing
+2025-12-16 07:30:00.007 [INFO] Running automatic test: lure_tracking (4/8)
+2025-12-16 08:00:00.023 [INFO] Running scheduled automatic testing
+2025-12-16 08:00:00.023 [INFO] Running automatic test: creek_reports (5/8)
+🔔 Checking price alerts...
+🔍 Checking active price alerts...
+Running scheduled creek cache refresh: 2025-12-16T08:00:00.049Z
+2025-12-16 08:00:00.051 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+2025-12-16 08:30:00.033 [INFO] Running scheduled automatic testing
+2025-12-16 08:30:00.033 [INFO] Running automatic test: payment_processing (6/8)
+2025-12-16 09:00:00.005 [INFO] Running scheduled automatic testing
+2025-12-16 09:00:00.007 [INFO] Running automatic test: admin_dashboard (7/8)
+🔔 Checking price alerts...
+🔍 Checking active price alerts...
+Running scheduled creek cache refresh: 2025-12-16T09:00:00.030Z
+2025-12-16 09:00:00.030 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+2025-12-16 09:30:00.017 [INFO] Running scheduled automatic testing
+2025-12-16 09:30:00.018 [INFO] Running automatic test: mobile_responsiveness (0/8)
+Running scheduled creek cache refresh: 2025-12-16T10:00:00.069Z
+2025-12-16 10:00:00.072 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+2025-12-16 10:00:00.078 [INFO] Running scheduled automatic testing
+2025-12-16 10:00:00.079 [INFO] Running automatic test: cast_creation (1/8)
+🔔 Checking price alerts...
+🔍 Checking active price alerts...
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+2025-12-16 10:30:01.239 [INFO] Running scheduled automatic testing
+2025-12-16 10:30:01.239 [INFO] Running automatic test: user_authentication (2/8)
+2025-12-16 11:00:00.063 [INFO] Running scheduled automatic testing
+2025-12-16 11:00:00.064 [INFO] Running automatic test: tournament_management (3/8)
+Running scheduled creek cache refresh: 2025-12-16T11:00:01.265Z
+2025-12-16 11:00:01.266 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+2025-12-16 11:30:00.041 [INFO] Running scheduled automatic testing
+2025-12-16 11:30:00.044 [INFO] Running automatic test: lure_tracking (4/8)
+Running scheduled creek cache refresh: 2025-12-16T12:00:00.016Z
+2025-12-16 12:00:00.018 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+🔔 Checking price alerts...
+🔍 Checking active price alerts...
+2025-12-16 12:00:00.046 [INFO] Running scheduled automatic testing
+2025-12-16 12:00:00.047 [INFO] Running automatic test: creek_reports (5/8)
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+2025-12-16 12:30:00.020 [INFO] Running scheduled automatic testing
+2025-12-16 12:30:00.021 [INFO] Running automatic test: payment_processing (6/8)
+Running scheduled creek cache refresh: 2025-12-16T13:00:00.006Z
+2025-12-16 13:00:00.007 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+🔔 Checking price alerts...
+🔍 Checking active price alerts...
+2025-12-16 13:00:00.029 [INFO] Running scheduled automatic testing
+2025-12-16 13:00:00.030 [INFO] Running automatic test: admin_dashboard (7/8)
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+2025-12-16 13:30:00.006 [INFO] Running scheduled automatic testing
+2025-12-16 13:30:00.008 [INFO] Running automatic test: mobile_responsiveness (0/8)
+Running scheduled creek cache refresh: 2025-12-16T14:00:00.010Z
+2025-12-16 14:00:00.016 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+🔔 Checking price alerts...
+🔍 Checking active price alerts...
+2025-12-16 14:00:00.086 [INFO] Running scheduled automatic testing
+2025-12-16 14:00:00.088 [INFO] Running automatic test: cast_creation (1/8)
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+2025-12-16 14:30:00.016 [INFO] Running scheduled automatic testing
+2025-12-16 14:30:00.023 [INFO] Running automatic test: user_authentication (2/8)
+Running scheduled creek cache refresh: 2025-12-16T15:00:00.007Z
+2025-12-16 15:00:00.015 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+🔔 Checking price alerts...
+🔍 Checking active price alerts...
+2025-12-16 15:00:00.056 [INFO] Running scheduled automatic testing
+2025-12-16 15:00:00.058 [INFO] Running automatic test: tournament_management (3/8)
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+2025-12-16 15:30:00.012 [INFO] Running scheduled automatic testing
+2025-12-16 15:30:00.014 [INFO] Running automatic test: lure_tracking (4/8)
+2025-12-16 16:00:00.003 [INFO] Running scheduled automatic testing
+2025-12-16 16:00:00.005 [INFO] Running automatic test: creek_reports (5/8)
+Running scheduled creek cache refresh: 2025-12-16T16:00:00.010Z
+2025-12-16 16:00:00.010 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+🔔 Checking price alerts...
+🔍 Checking active price alerts...
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+2025-12-16 16:30:00.018 [INFO] Running scheduled automatic testing
+2025-12-16 16:30:00.019 [INFO] Running automatic test: payment_processing (6/8)
+Running scheduled creek cache refresh: 2025-12-16T17:00:00.017Z
+2025-12-16 17:00:00.018 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+🔔 Checking price alerts...
+🔍 Checking active price alerts...
+2025-12-16 17:00:00.071 [INFO] Running scheduled automatic testing
+2025-12-16 17:00:00.079 [INFO] Running automatic test: admin_dashboard (7/8)
+🎣 Starting scheduled price monitoring job...
+🚀 Starting comprehensive price monitoring...
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+Starting price update for 24 lures...
+Updating price for lure "Rapala Original Floater" from source 7...
+Updating price for lure "Strike King KVD Jerkbait" from source 7...
+Updating price for lure "Booyah Pad Crasher" from source 7...
+Updating price for lure "Hit Stick" from source 9...
+Updating price for lure "Frittside™" from source 9...
+Updating price for lure "Fusion19™ Bucktail Jigs" from source 9...
+Updating price for lure "Dredger" from source 9...
+Updating price for lure "Digger" from source 9...
+Updating price for lure "Flicker Shad®" from source 9...
+Updating price for lure "Flicker Minnow™" from source 9...
+Updating price for lure "Fusion19™ Swimbait Jighead" from source 9...
+Updating price for lure "Finisher" from source 9...
+Updating price for lure "Froggin' Haul of Fame™" from source 9...
+Updating price for lure "Crankbait Haul of Fame™" from source 9...
+Updating price for lure "Swimbait Haul of Fame™" from source 9...
+Updating price for lure "Topwater Haul of Fame™" from source 9...
+Updating price for lure "Catch and Cook Fillet Kit" from source 9...
+Updating price for lure "Angler Essential Plier Kit" from source 9...
+Updating price for lure "Swigs for Bigs™ Drink Set" from source 9...
+Updating price for lure "Swigs for Bigs™ Flicker Shad® Drink Set" from source 9...
+Updating price for lure "Short Sleeve Distressed Logo T-Shirt" from source 9...
+Updating price for lure "Short Sleeve Splitter T-Shirt" from source 9...
+Updating price for lure "Short Sleeve Striper T-Shirt" from source 9...
+Updating price for lure "Splitter Rope Hat" from source 9...
+Price update completed successfully
+✅ Price monitoring completed successfully in 104s
+2025-12-16 17:30:00.011 [INFO] Running scheduled automatic testing
+2025-12-16 17:30:00.015 [INFO] Running automatic test: mobile_responsiveness (0/8)
+2025-12-16 18:00:00.002 [INFO] Running scheduled automatic testing
+2025-12-16 18:00:00.004 [INFO] Running automatic test: cast_creation (1/8)
+Running scheduled creek cache refresh: 2025-12-16T18:00:00.008Z
+2025-12-16 18:00:00.009 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+🔔 Checking price alerts...
+🔍 Checking active price alerts...
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+2025-12-16 18:30:00.013 [INFO] Running scheduled automatic testing
+2025-12-16 18:30:00.014 [INFO] Running automatic test: user_authentication (2/8)
+Running scheduled creek cache refresh: 2025-12-16T19:00:00.016Z
+2025-12-16 19:00:00.017 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+🔔 Checking price alerts...
+🔍 Checking active price alerts...
+2025-12-16 19:00:00.060 [INFO] Running scheduled automatic testing
+2025-12-16 19:00:00.066 [INFO] Running automatic test: tournament_management (3/8)
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+2025-12-16 19:30:00.011 [INFO] Running scheduled automatic testing
+2025-12-16 19:30:00.013 [INFO] Running automatic test: lure_tracking (4/8)
+Running scheduled creek cache refresh: 2025-12-16T20:00:00.064Z
+2025-12-16 20:00:00.066 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+🔔 Checking price alerts...
+🔍 Checking active price alerts...
+2025-12-16 20:00:00.100 [INFO] Running scheduled automatic testing
+2025-12-16 20:00:00.101 [INFO] Running automatic test: creek_reports (5/8)
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+2025-12-16 20:30:00.012 [INFO] Running scheduled automatic testing
+2025-12-16 20:30:00.018 [INFO] Running automatic test: payment_processing (6/8)
+Running scheduled creek cache refresh: 2025-12-16T21:00:00.009Z
+2025-12-16 21:00:00.012 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+🔔 Checking price alerts...
+🔍 Checking active price alerts...
+2025-12-16 21:00:00.101 [INFO] Running scheduled automatic testing
+2025-12-16 21:00:00.103 [INFO] Running automatic test: admin_dashboard (7/8)
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+2025-12-16 21:30:00.018 [INFO] Running scheduled automatic testing
+2025-12-16 21:30:00.019 [INFO] Running automatic test: mobile_responsiveness (0/8)
+2025-12-16 22:00:00.009 [INFO] Running scheduled automatic testing
+2025-12-16 22:00:00.010 [INFO] Running automatic test: cast_creation (1/8)
+Running scheduled creek cache refresh: 2025-12-16T22:00:00.016Z
+2025-12-16 22:00:00.018 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+🔔 Checking price alerts...
+🔍 Checking active price alerts...
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+2025-12-16 22:30:00.030 [INFO] Running scheduled automatic testing
+2025-12-16 22:30:00.030 [INFO] Running automatic test: user_authentication (2/8)
+🎣 Starting scheduled price monitoring job...
+🚀 Starting comprehensive price monitoring...
+Running scheduled creek cache refresh: 2025-12-16T23:00:02.900Z
+2025-12-16 23:00:02.942 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+2025-12-16 23:00:03.421 [INFO] Running scheduled automatic testing
+2025-12-16 23:00:03.437 [INFO] Running automatic test: tournament_management (3/8)
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+Starting price update for 24 lures...
+Updating price for lure "Rapala Original Floater" from source 7...
+Updating price for lure "Strike King KVD Jerkbait" from source 7...
+Updating price for lure "Booyah Pad Crasher" from source 7...
+Updating price for lure "Hit Stick" from source 9...
+Updating price for lure "Frittside™" from source 9...
+Updating price for lure "Fusion19™ Bucktail Jigs" from source 9...
+Updating price for lure "Dredger" from source 9...
+Updating price for lure "Digger" from source 9...
+Updating price for lure "Flicker Shad®" from source 9...
+Updating price for lure "Flicker Minnow™" from source 9...
+Updating price for lure "Fusion19™ Swimbait Jighead" from source 9...
+Updating price for lure "Finisher" from source 9...
+Updating price for lure "Froggin' Haul of Fame™" from source 9...
+Updating price for lure "Crankbait Haul of Fame™" from source 9...
+Updating price for lure "Swimbait Haul of Fame™" from source 9...
+Updating price for lure "Topwater Haul of Fame™" from source 9...
+Updating price for lure "Catch and Cook Fillet Kit" from source 9...
+Updating price for lure "Angler Essential Plier Kit" from source 9...
+Updating price for lure "Swigs for Bigs™ Drink Set" from source 9...
+Updating price for lure "Swigs for Bigs™ Flicker Shad® Drink Set" from source 9...
+Updating price for lure "Short Sleeve Distressed Logo T-Shirt" from source 9...
+Updating price for lure "Short Sleeve Splitter T-Shirt" from source 9...
+Updating price for lure "Short Sleeve Striper T-Shirt" from source 9...
+Updating price for lure "Splitter Rope Hat" from source 9...
+Price update completed successfully
+✅ Price monitoring completed successfully in 114s
+2025-12-16 23:30:00.204 [INFO] Running scheduled automatic testing
+2025-12-16 23:30:00.319 [INFO] Running automatic test: lure_tracking (4/8)
+🔔 Checking price alerts...
+🔍 Checking active price alerts...
+Running scheduled creek cache refresh: 2025-12-17T00:00:02.005Z
+2025-12-17 00:00:02.029 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+2025-12-17 00:00:02.200 [INFO] Running scheduled automatic testing
+2025-12-17 00:00:02.210 [INFO] Running automatic test: creek_reports (5/8)
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+2025-12-17 00:30:00.251 [INFO] Running scheduled automatic testing
+2025-12-17 00:30:00.318 [INFO] Running automatic test: payment_processing (6/8)
+🔔 Checking price alerts...
+🔍 Checking active price alerts...
+Running scheduled creek cache refresh: 2025-12-17T01:00:00.342Z
+2025-12-17 01:00:00.372 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+2025-12-17 01:00:00.389 [INFO] Running scheduled automatic testing
+2025-12-17 01:00:00.390 [INFO] Running automatic test: admin_dashboard (7/8)
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+2025-12-17 01:30:00.061 [INFO] Running scheduled automatic testing
+2025-12-17 01:30:00.078 [INFO] Running automatic test: mobile_responsiveness (0/8)
+2025-12-17 02:00:00.027 [INFO] Running scheduled automatic testing
+2025-12-17 02:00:00.028 [INFO] Running automatic test: cast_creation (1/8)
+🔔 Checking price alerts...
+🔍 Checking active price alerts...
+Running scheduled creek cache refresh: 2025-12-17T02:00:00.371Z
+2025-12-17 02:00:00.381 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+cache refresh: 2025-12-16T17:00:00.193Z
+2025-12-16 17:00:00.194 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+2025-12-16 17:00:00.200 [INFO] Running scheduled automatic testing
+2025-12-16 17:00:00.201 [INFO] RunninFound 0 counties with creeks for stateStarting price update for 24 lures...
+Updating price for lure "Rapala OrFound 0 counties with creeks for Found 0 countiesStarting price update for 24 lures...
+Updating price for lure "Rapala Original Floater" from source 7...
+Updating price for lure "Strike King KVD Jerkbait" from source 7...
+Updating price for lure "Booyah Pad Crasher" from source 7...
+Updating price for lure "Hit Stick" from source 9...
+Updating price for lure "Frittside™" from source 9...
+Updating price for lure "Fusion19™ Bucktail Jigs" from source 9...
+Updating price for lure "Dredger" from source 9...
+Updating price for lure "Digger" from source 9...
+Updating price for lure "Flicker Shad®" from source 9...
+Updating price for lure "Flicker Minnow™" from source 9...
+Updating price for lure "Fusion19™ Swimbait Jighead" from source 9...
+Updating price for lure "Finisher" from source 9...
+Updating price for lure "Froggin' Haul of Fame™" from source 9...
+Updating price for lure "Crankbait Haul of Fame™" from source 9...
+Updating price for lure "Swimbait Haul of Fame™" from source 9...
+Updating price for lure "Topwater Haul of Fame™" from source 9...
+Updating price for lure "Catch and Cook Fillet Kit" from source 9...
+Updating price for lure "Angler Essential Plier Kit" from source 9...
+Updating price for lure "Swigs for Bigs™ Drink Set" from source 9...
+Updating price for lure "Swigs for Bigs™ Flicker Shad® Drink Set" from source 9...
+Updating price for lure "Short Sleeve Distressed Logo T-Shirt" from source 9...
+Updating price for lure "Short Sleeve Splitter T-Shirt" from source 9...
+Updating price for lure "Short Sleeve Striper T-Shirt" from source 9...
+Updating price for lure "Splitter Rope Hat" from source 9...
+Price update completed successfully
+✅ Price monitoring completed successfully in 112s
+2025-12-16 17:30:00.030 [INFO] Running scheduled automatic testing
+2025-12-16 17:30:00.030 [INFO] Running automatic test: user_authentication (2/8)
+2025-12-16 18:00:00.035 [INFO] Running scheduled automatic testing
+2025-12-16 18:00:00.040 [INFO] Running automatic test: tournament_management (3/8)
+Running scheduled creek cache refresh: 2025-12-16T18:00:00.056Z
+2025-12-16 18:00:00.068 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+🔔 Checking price alerts...
+🔍 Checking active price alerts...
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+ScheduFound 0 counties with creeks for states: OH, IN, KY, TN2025-12-16 18:30:00.014 [INFO] Running2025-12-16 18:30:00.018 [INFO] Running scheduled automatic testing
+2025-12-16 18:30:00.018 [INFO] Runnin2025-12-16 19:00:00.015 [INFO] Running scheduled automatic testing
+2025-12-16 19:00:00.016 [INFO] Running automatic test: creek_reports (5/8)
+Running scheduled creek cache refresh: 2025-12-16T19:00:00.024Z
+2025-12-16 19:00:00.026 [INFO] Creek metadata🔔 Checking price alerts...
+🔍 Checking active price alerts...
+Running scheduled creek cache refresh: 2025-12-16T19:00:00.081Z
+2025-12-16 19:00:00.081 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameterFound 0 counties with creeks for stateFound 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek2025-12-16 19:30:00.012 [INFO] Running2025-12-16 19:30:00.011 [INFO] Running scheduled automatic testing
+20252025-12-16 19:30:00.011 [INFO] Running🔔 Checking price alerts...
+🔍 CheRunning scheduled creek cache refresh: 2025-12-16T20:00:00.080Z
+2025-12-16 20:00:00.082 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadaRunning scheduled creek cache refresh: 2025-12-16T20:00:00.094Z
+2025-12-16 20:00:00.096 [INFO] Creek metadata cache cleared, will fetch fresh dInput states paramCreek metadata cFiltering counties by states: OH, IN, KY, StartinFinal filter states: ["OH","IFetching fresh data🔔 Checking price alerts...
+🔍 Checking active price alerts...
+2025-12-16 20:00:00.148 [INFO] Running scheduled automatic testing
+2025-12-16 20:00:00.149 [INFO] Running Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+2025-12-16 20:30:00.020 [INFO] Running2025-12-16 20:30:00.030 [INFO] Running scheduled automatic testing
+2025-12-16 20:30:00.031 [INFO] Running automa🔔 Checking price alerts...
+🔍 Checking active price alerts...
+Running scheduled creek cache refresh: 2025-12-16T21:00:00.035Z
+2025-12-16 21:00:00.039 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleRunning scheduled creek cache refresh: 2025-12-16T21:00:00.053Z
+2025-12-16 21:00:00.055 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS Final filter states: ["OH","IN","KY","TN"Fetchin2025-12-16 21:00:00.098 [INFO] Running scheduled automatic testing
+2025-12-16 21:00:00.099 [INFO] Running automatic test: cast_creation (1/8)
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+2025-12-16 21:30:00.001 [INFO] Running2025-12-16 21:30:00.024 [INFO] Running scheduled automatic testing
+2025-2025-12-16 21:30:00.024 [INFO] Running🔔 Checking price alerts...
+🔍 Checking active price alerts...
+Running scheduled creek cache refresh: 2025-12-16T22:00:00.058Z
+2025-12-16 22:00:00.058 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+2025-12-16 22:00:00.064 [INFO] Running scheduled automatic testing
+2025-12-16 22:00:00.067 [INFO] Running automa2025-12-16 22:00:00.069 [INFO] RunningFound 0 counties with creeks for stateFound 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek2025-12-16 22:30:00.016 [INFO] Running2025-12-16 22:30:00.018 [INFO] Running scheduled automatic testing
+2025-12-16 22:30:00.019 [INFO] Runnin🎣 Starting scheduled price monitoriRunning scheduled creek cache refresh: 2025-12-16T23:00:01Running scheduled creek cache refresh: 2025-12-16T23:00:03.310Z
+2025-12-16 23:00:03.339 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+2025-12-16 23:00:03.634 [INFO] Running scheduled automatic testing
+2025-12-16 23:00:Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+2025-12-16 23:30:00.290 [INFO] Running scheduled automatic testing
+2025-12-16 23:30:00.334 [INFO] Running automatic test: payment_processing (6/8)
+🔔 Checking price alerts...
+🔍 Checking active price alerts...
+Running scheduled creek cache refresh: 2025-12-17T00:00:01.423Z
+2025-12-17 00:00:01.490 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+2025-12-17 00:00:01.894 [INFO] Running scheduled automatic testing
+2025-12-17 00:00:01.901 [INFO] Running automatic test: admin_dashboard (7/8)
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+2025-12-17 00:30:00.205 [INFO] Running scheduled automatic testing
+2025-12-17 00:30:00.258 [INFO] Running automatic test: mobile_responsiveness (0/8)
+2025-12-17 01:00:00.039 [INFO] Running scheduled automatic testing2025-12-17 01:00:00.050 [INFO] Running scheduled automatic testing
+2025-12-17 01:00:00.083 [INFO] Running automatic test: user_authenticatio2025-12-Running scheduled creek cache refresh: 2025-12-17T01:00:00.128Z
+2025-12-17 01:00:00.138 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by sta🔔 Checking price alerts...
+🔍 Checking active price alerts...
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+ completed
+Scheduled minimal creek cache refresh completed successfully
+2025-12-17 01:30:00.141 [INFO] Running scheduled automatic testing
+2025-12-17 01:30:00.160 [INFO] Running automatic test: tournament_management (3/8)
+2025-12-17 02:00:00.015 [INFO] Running scheduled automatic testing
+2025-12-17 02:00:00.016 [INFO] Running automatic test: lure_tracking (4/8)
+Running scheduled creek cache refresh: 2025-12-17T02:00:00.039Z
+2025-12-17 02:00:00.061 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+🔔 Checking price alerts...
+🔍 Checking active price alerts...
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully
+he refresh: 2025-12-17T01:00:00.317Z
+2025-12-17 01:00:00.318 [INFO] Creek metadata cache cleared, will fetch fresh data from USGS API
+Creek metadata cache cleared - will fetch fresh USGS data
+Starting creek cache refresh job...
+Fetching fresh data for counties, completely bypassing cache
+Input states parameter: undefined
+Filtering counties by states: OH, IN, KY, TN, PA
+Final filter states: ["OH","IN","KY","TN","PA"]
+2025-12-17 01:00:00.343 [INFO] Running scheduled automatic testing
+2025-12-17 01:00:00.344 [INFO] Running automatic test: cast_creation (1/8)
+Found 0 counties with creeks for states: OH, IN, KY, TN, PA
+Minimal creek cache refresh completed
+Scheduled minimal creek cache refresh completed successfully

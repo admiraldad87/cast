@@ -609,7 +609,9 @@ export default function UserManagement() {
                         <Shield className="h-4 w-4" />
                       )}
                     </Button>
-                    <Dialog>
+                    <Dialog open={resetPasswordUser?.id === user.id} onOpenChange={(open) => {
+                      if (!open) setResetPasswordUser(null);
+                    }}>
                       <DialogTrigger asChild>
                         <Button 
                           variant="ghost" 
@@ -621,6 +623,47 @@ export default function UserManagement() {
                           <Key className="h-4 w-4" />
                         </Button>
                       </DialogTrigger>
+                      <DialogContent className="max-w-xs w-full sm:max-w-md">
+                        <DialogHeader>
+                          <DialogTitle>Reset Password</DialogTitle>
+                          <DialogDescription>
+                            Set a new password for <span className="font-semibold">{user.username}</span>.
+                          </DialogDescription>
+                        </DialogHeader>
+                        <form onSubmit={resetPasswordForm.handleSubmit(handleResetPassword)} className="space-y-4">
+                          <div className="flex flex-col space-y-1.5">
+                            <Label htmlFor="reset-password">New Password</Label>
+                            <Input 
+                              id="reset-password"
+                              type="password"
+                              {...resetPasswordForm.register("password")}
+                            />
+                            {resetPasswordForm.formState.errors.password && (
+                              <p className="text-sm text-destructive">
+                                {resetPasswordForm.formState.errors.password.message}
+                              </p>
+                            )}
+                          </div>
+                          <div className="flex flex-col space-y-1.5">
+                            <Label htmlFor="reset-confirm">Confirm Password</Label>
+                            <Input 
+                              id="reset-confirm"
+                              type="password"
+                              {...resetPasswordForm.register("confirmPassword")}
+                            />
+                            {resetPasswordForm.formState.errors.confirmPassword && (
+                              <p className="text-sm text-destructive">
+                                {resetPasswordForm.formState.errors.confirmPassword.message}
+                              </p>
+                            )}
+                          </div>
+                          <DialogFooter>
+                            <Button type="submit" disabled={resetPasswordMutation.isPending}>
+                              {resetPasswordMutation.isPending ? "Resetting..." : "Reset Password"}
+                            </Button>
+                          </DialogFooter>
+                        </form>
+                      </DialogContent>
                     </Dialog>
                     <Dialog>
                       <DialogTrigger asChild>
@@ -681,28 +724,7 @@ export default function UserManagement() {
           </TableBody>
         </Table>
       </div>
-
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <Button
-            variant="outline"
-            onClick={() => setPage(p => Math.max(1, p - 1))}
-            disabled={page === 1}
-          >
-            Previous
-          </Button>
-          <div className="text-sm text-muted-foreground">
-            Page {page} of {totalPages}
-          </div>
-          <Button
-            variant="outline"
-            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-            disabled={page === totalPages}
-          >
-            Next
-          </Button>
-        </div>
-      )}
     </div>
   );
 }
+                              

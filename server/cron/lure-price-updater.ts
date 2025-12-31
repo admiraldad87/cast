@@ -183,7 +183,7 @@ async function updateLurePrices() {
 
           newLures++;
         } catch (error) {
-          console.log(`Lure already exists, skipping: ${catalogLure.name}`);
+          //console.log(`Lure already exists, skipping: ${catalogLure.name}`);
           // Continue processing other lures
         }
       }

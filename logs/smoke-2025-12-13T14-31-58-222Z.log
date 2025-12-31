@@ -1,0 +1,7 @@
+Start: 2025-12-13T14:31:58.239Z | duration=8h | interval=300s
+--- Check @ 2025-12-13T14:31:58.241Z ---
+2025-12-13T14:31:58.243Z | http://localhost:5000/ | status=ERR | ok=false | ms=- | err=fetch failed
+2025-12-13T14:31:58.425Z | http://localhost:5000/api/creeks | status=ERR | ok=false | ms=- | err=fetch failed
+2025-12-13T14:31:58.436Z | http://localhost:5000/api/lures | status=ERR | ok=false | ms=- | err=fetch failed
+2025-12-13T14:31:58.443Z | http://localhost:5000/api/notifications | status=ERR | ok=false | ms=- | err=fetch failed
+2025-12-13T14:31:58.451Z | http://localhost:5000/api/auth/whoami | status=ERR | ok=false | ms=- | err=fetch failed

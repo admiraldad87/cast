@@ -146,8 +146,8 @@ export class PushNotificationService {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${this.getAuthToken()}`
           },
+          credentials: 'include',
           body: JSON.stringify({
             endpoint: this.subscription.endpoint
           })
@@ -191,9 +191,9 @@ export class PushNotificationService {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${this.getAuthToken()}`
       },
-      body: JSON.stringify(subscriptionData)
+      credentials: 'include',
+      body: JSON.stringify({ subscription: subscriptionData })
     });
   }
 
@@ -251,8 +251,8 @@ export class PushNotificationService {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${this.getAuthToken()}`
       },
+      credentials: 'include',
       body: JSON.stringify({ types })
     });
   }

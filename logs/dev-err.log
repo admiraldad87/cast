@@ -1,0 +1,2415 @@
+Twilio credentials not found in environment variables
+Twilio credentials not found in environment variables
+Redis connection error: Error: connect ECONNREFUSED 127.0.0.1:6379
+    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1637:16) {
+  errno: -4078,
+  code: 'ECONNREFUSED',
+  syscall: 'connect',
+  address: '127.0.0.1',
+  port: 6379
+}
+Missing Google OAuth credentials - GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET not set
+Port 5000 is already in use. Finding alternative port...
+2025-12-16 02:00:01.942 [ERROR] Error executing automatic test: FetchError: request to http://localhost:5000/admin/api/test/custom failed, reason: 
+    at ClientRequest.<anonymous> (file:///C:/Users/andre/ourcasts/cast/node_modules/node-fetch/src/index.js:108:11)
+    at ClientRequest.emit (node:events:520:35)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  type: 'system',
+  errno: 'ECONNREFUSED',
+  code: 'ECONNREFUSED',
+  erroredSysCall: undefined
+}
+2025-12-16 02:30:00.617 [ERROR] Automatic test user_authentication failed with status: 404
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+2025-12-16 03:00:01.716 [ERROR] Automatic test tournament_management failed with status: 404
+2025-12-16 03:30:00.592 [ERROR] Automatic test lure_tracking failed with status: 404
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+2025-12-16 04:00:02.094 [ERROR] Automatic test creek_reports failed with status: 404
+2025-12-16 04:30:00.698 [ERROR] Automatic test payment_processing failed with status: 404
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+Error updating scores for creator 9: error: column "total_click_throughs" of relation "creator_scoring_history" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async CronJob.calculateCreatorScores (C:\Users\andre\ourcasts\cast\server\scoring.ts:111:9) {
+  length: 157,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '153',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_target.c',
+  line: '1071',
+  routine: 'checkInsertTargets'
+}
+Error updating scores for creator 11: error: column "total_click_throughs" of relation "creator_scoring_history" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async CronJob.calculateCreatorScores (C:\Users\andre\ourcasts\cast\server\scoring.ts:111:9) {
+  length: 157,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '153',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_target.c',
+  line: '1071',
+  routine: 'checkInsertTargets'
+}
+2025-12-16 05:00:03.514 [ERROR] Automatic test admin_dashboard failed with status: 404
+Error updating scores for creator 13: error: column "total_click_throughs" of relation "creator_scoring_history" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async CronJob.calculateCreatorScores (C:\Users\andre\ourcasts\cast\server\scoring.ts:111:9) {
+  length: 157,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '153',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_target.c',
+  line: '1071',
+  routine: 'checkInsertTargets'
+}
+Error updating scores for creator 12: error: column "total_click_throughs" of relation "creator_scoring_history" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async CronJob.calculateCreatorScores (C:\Users\andre\ourcasts\cast\server\scoring.ts:111:9) {
+  length: 157,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '153',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_target.c',
+  line: '1071',
+  routine: 'checkInsertTargets'
+}
+Error updating scores for creator 1: error: column "total_click_throughs" of relation "creator_scoring_history" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async CronJob.calculateCreatorScores (C:\Users\andre\ourcasts\cast\server\scoring.ts:111:9) {
+  length: 157,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '153',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_target.c',
+  line: '1071',
+  routine: 'checkInsertTargets'
+}
+Error updating scores for creator 17: error: column "total_click_throughs" of relation "creator_scoring_history" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async CronJob.calculateCreatorScores (C:\Users\andre\ourcasts\cast\server\scoring.ts:111:9) {
+  length: 157,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '153',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_target.c',
+  line: '1071',
+  routine: 'checkInsertTargets'
+}
+Error updating scores for creator 19: error: column "total_click_throughs" of relation "creator_scoring_history" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async CronJob.calculateCreatorScores (C:\Users\andre\ourcasts\cast\server\scoring.ts:111:9) {
+  length: 157,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '153',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_target.c',
+  line: '1071',
+  routine: 'checkInsertTargets'
+}
+Error updating scores for creator 7: error: column "total_click_throughs" of relation "creator_scoring_history" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async CronJob.calculateCreatorScores (C:\Users\andre\ourcasts\cast\server\scoring.ts:111:9) {
+  length: 157,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '153',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_target.c',
+  line: '1071',
+  routine: 'checkInsertTargets'
+}
+Error updating scores for creator 6: error: column "total_click_throughs" of relation "creator_scoring_history" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async CronJob.calculateCreatorScores (C:\Users\andre\ourcasts\cast\server\scoring.ts:111:9) {
+  length: 157,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '153',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_target.c',
+  line: '1071',
+  routine: 'checkInsertTargets'
+}
+Error updating scores for creator 14: error: column "total_click_throughs" of relation "creator_scoring_history" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async CronJob.calculateCreatorScores (C:\Users\andre\ourcasts\cast\server\scoring.ts:111:9) {
+  length: 157,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '153',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_target.c',
+  line: '1071',
+  routine: 'checkInsertTargets'
+}
+Error updating scores for creator 5: error: column "total_click_throughs" of relation "creator_scoring_history" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async CronJob.calculateCreatorScores (C:\Users\andre\ourcasts\cast\server\scoring.ts:111:9) {
+  length: 157,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '153',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_target.c',
+  line: '1071',
+  routine: 'checkInsertTargets'
+}
+Error updating scores for creator 18: error: column "total_click_throughs" of relation "creator_scoring_history" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async CronJob.calculateCreatorScores (C:\Users\andre\ourcasts\cast\server\scoring.ts:111:9) {
+  length: 157,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '153',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_target.c',
+  line: '1071',
+  routine: 'checkInsertTargets'
+}
+Error updating scores for creator 20: error: column "total_click_throughs" of relation "creator_scoring_history" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async CronJob.calculateCreatorScores (C:\Users\andre\ourcasts\cast\server\scoring.ts:111:9) {
+  length: 157,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '153',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_target.c',
+  line: '1071',
+  routine: 'checkInsertTargets'
+}
+Error updating scores for creator 8: error: column "total_click_throughs" of relation "creator_scoring_history" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async CronJob.calculateCreatorScores (C:\Users\andre\ourcasts\cast\server\scoring.ts:111:9) {
+  length: 157,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '153',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_target.c',
+  line: '1071',
+  routine: 'checkInsertTargets'
+}
+Error updating scores for creator 15: error: column "total_click_throughs" of relation "creator_scoring_history" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async CronJob.calculateCreatorScores (C:\Users\andre\ourcasts\cast\server\scoring.ts:111:9) {
+  length: 157,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '153',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_target.c',
+  line: '1071',
+  routine: 'checkInsertTargets'
+}
+Error updating scores for creator 10: error: column "total_click_throughs" of relation "creator_scoring_history" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async CronJob.calculateCreatorScores (C:\Users\andre\ourcasts\cast\server\scoring.ts:111:9) {
+  length: 157,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '153',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_target.c',
+  line: '1071',
+  routine: 'checkInsertTargets'
+}
+Error updating scores for creator 16: error: column "total_click_throughs" of relation "creator_scoring_history" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async CronJob.calculateCreatorScores (C:\Users\andre\ourcasts\cast\server\scoring.ts:111:9) {
+  length: 157,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '153',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_target.c',
+  line: '1071',
+  routine: 'checkInsertTargets'
+}
+Failed to scrape price from https://www.berkley-fishing.com/products/hit-stick: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/frittside: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/fusion19-bucktail-jigs: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/dredger: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/digger: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/flicker-shad: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/flicker-minnow: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/fusion19-swimbait-jighead: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/finisher: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/froggin-haul-of-fame: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/crankbait-haul-of-fame: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/swimbait-haul-of-fame: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/topwater-haul-of-fame: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/catch-and-cook-fillet-kit: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/angler-essential-plier-kit: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/swigs-for-bigs-drink-set: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/swigs-for-bigs-flicker-shad-drink-set: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/short-sleeve-distressed-logo-t-shirt: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/short-sleeve-splitter-t-shirt: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/short-sleeve-striper-t-shirt: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/splitter-rope-hat: No scraping configuration found for source: Berkley Fishing
+2025-12-16 05:30:00.405 [ERROR] Automatic test mobile_responsiveness failed with status: 404
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+2025-12-16 06:00:01.852 [ERROR] Automatic test cast_creation failed with status: 404
+2025-12-16 06:30:00.240 [ERROR] Automatic test user_authentication failed with status: 404
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+2025-12-16 07:00:01.105 [ERROR] Automatic test tournament_management failed with status: 404
+2025-12-16 07:30:00.363 [ERROR] Automatic test lure_tracking failed with status: 404
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+2025-12-16 08:00:00.977 [ERROR] Automatic test creek_reports failed with status: 404
+2025-12-16 08:30:00.279 [ERROR] Automatic test payment_processing failed with status: 404
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+2025-12-16 09:00:00.942 [ERROR] Automatic test admin_dashboard failed with status: 404
+2025-12-16 09:30:00.343 [ERROR] Automatic test mobile_responsiveness failed with status: 404
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+2025-12-16 10:00:01.095 [ERROR] Automatic test cast_creation failed with status: 404
+2025-12-16 10:30:01.554 [ERROR] Automatic test user_authentication failed with status: 404
+2025-12-16 11:00:00.451 [ERROR] Automatic test tournament_management failed with status: 404
+[2025-12-16T11:00:01.236Z] [PID: 18692] [32m[NODE-CRON][32m [33m[WARN][0m missed execution at Tue Dec 16 2025 06:00:00 GMT-0500 (Eastern Standard Time)! Possible blocking IO or high CPU user at the same process used by node-cron.
+[2025-12-16T11:00:01.270Z] [PID: 18692] [32m[NODE-CRON][32m [33m[WARN][0m missed execution at Tue Dec 16 2025 06:00:00 GMT-0500 (Eastern Standard Time)! Possible blocking IO or high CPU user at the same process used by node-cron.
+2025-12-16 11:30:00.416 [ERROR] Automatic test lure_tracking failed with status: 404
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+2025-12-16 12:00:01.469 [ERROR] Automatic test creek_reports failed with status: 404
+2025-12-16 12:30:00.316 [ERROR] Automatic test payment_processing failed with status: 404
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+2025-12-16 13:00:01.040 [ERROR] Automatic test admin_dashboard failed with status: 404
+2025-12-16 13:30:00.305 [ERROR] Automatic test mobile_responsiveness failed with status: 404
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+2025-12-16 14:00:01.083 [ERROR] Automatic test cast_creation failed with status: 404
+2025-12-16 14:30:00.351 [ERROR] Automatic test user_authentication failed with status: 404
+2025-12-16 15:00:00.733 [ERROR] Automatic test tournament_management failed with status: 404
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+2025-12-16 15:30:00.298 [ERROR] Automatic test lure_tracking failed with status: 404
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+2025-12-16 16:00:00.994 [ERROR] Automatic test creek_reports failed with status: 404
+2025-12-16 16:30:00.290 [ERROR] Automatic test payment_processing failed with status: 404
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+2025-12-16 17:00:01.510 [ERROR] Automatic test admin_dashboard failed with status: 404
+Failed to scrape price from https://www.berkley-fishing.com/products/hit-stick: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/frittside: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/fusion19-bucktail-jigs: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/dredger: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/digger: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/flicker-shad: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/flicker-minnow: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/fusion19-swimbait-jighead: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/finisher: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/froggin-haul-of-fame: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/crankbait-haul-of-fame: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/swimbait-haul-of-fame: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/topwater-haul-of-fame: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/catch-and-cook-fillet-kit: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/angler-essential-plier-kit: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/swigs-for-bigs-drink-set: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/swigs-for-bigs-flicker-shad-drink-set: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/short-sleeve-distressed-logo-t-shirt: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/short-sleeve-splitter-t-shirt: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/short-sleeve-striper-t-shirt: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/splitter-rope-hat: No scraping configuration found for source: Berkley Fishing
+2025-12-16 17:30:00.287 [ERROR] Automatic test mobile_responsiveness failed with status: 404
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+2025-12-16 18:00:00.819 [ERROR] Automatic test cast_creation failed with status: 404
+2025-12-16 18:30:00.347 [ERROR] Automatic test user_authentication failed with status: 404
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+2025-12-16 19:00:00.887 [ERROR] Automatic test tournament_management failed with status: 404
+2025-12-16 19:30:00.219 [ERROR] Automatic test lure_tracking failed with status: 404
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+2025-12-16 20:00:00.929 [ERROR] Automatic test creek_reports failed with status: 404
+2025-12-16 20:30:00.331 [ERROR] Automatic test payment_processing failed with status: 404
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+2025-12-16 21:00:00.996 [ERROR] Automatic test admin_dashboard failed with status: 404
+2025-12-16 21:30:00.282 [ERROR] Automatic test mobile_responsiveness failed with status: 404
+2025-12-16 22:00:00.752 [ERROR] Automatic test cast_creation failed with status: 404
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+2025-12-16 22:30:00.334 [ERROR] Automatic test user_authentication failed with status: 404
+[2025-12-16T23:00:03.204Z] [PID: 18692] [32m[NODE-CRON][32m [33m[WARN][0m missed execution at Tue Dec 16 2025 18:00:00 GMT-0500 (Eastern Standard Time)! Possible blocking IO or high CPU user at the same process used by node-cron.
+2025-12-16 23:00:04.614 [ERROR] Automatic test tournament_management failed with status: 404
+Failed to scrape price from https://www.berkley-fishing.com/products/hit-stick: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/frittside: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/fusion19-bucktail-jigs: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/dredger: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/digger: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/flicker-shad: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/flicker-minnow: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/fusion19-swimbait-jighead: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/finisher: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/froggin-haul-of-fame: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/crankbait-haul-of-fame: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/swimbait-haul-of-fame: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/topwater-haul-of-fame: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/catch-and-cook-fillet-kit: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/angler-essential-plier-kit: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/swigs-for-bigs-drink-set: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/swigs-for-bigs-flicker-shad-drink-set: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/short-sleeve-distressed-logo-t-shirt: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/short-sleeve-splitter-t-shirt: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/short-sleeve-striper-t-shirt: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/splitter-rope-hat: No scraping configuration found for source: Berkley Fishing
+2025-12-16 23:30:01.072 [ERROR] Error executing automatic test: FetchError: request to http://localhost:5000/admin/api/test/custom failed, reason: 
+    at ClientRequest.<anonymous> (file:///C:/Users/andre/ourcasts/cast/node_modules/node-fetch/src/index.js:108:11)
+    at ClientRequest.emit (node:events:520:35)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  type: 'system',
+  errno: 'ECONNREFUSED',
+  code: 'ECONNREFUSED',
+  erroredSysCall: undefined
+}
+2025-12-17 00:00:02.420 [ERROR] Error executing automatic test: FetchError: request to http://localhost:5000/admin/api/test/custom failed, reason: 
+    at ClientRequest.<anonymous> (file:///C:/Users/andre/ourcasts/cast/node_modules/node-fetch/src/index.js:108:11)
+    at ClientRequest.emit (node:events:520:35)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  type: 'system',
+  errno: 'ECONNREFUSED',
+  code: 'ECONNREFUSED',
+  erroredSysCall: undefined
+}
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+2025-12-17 00:30:00.815 [ERROR] Error executing automatic test: FetchError: request to http://localhost:5000/admin/api/test/custom failed, reason: 
+    at ClientRequest.<anonymous> (file:///C:/Users/andre/ourcasts/cast/node_modules/node-fetch/src/index.js:108:11)
+    at ClientRequest.emit (node:events:520:35)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  type: 'system',
+  errno: 'ECONNREFUSED',
+  code: 'ECONNREFUSED',
+  erroredSysCall: undefined
+}
+2025-12-17 01:00:00.407 [ERROR] Error executing automatic test: FetchError: request to http://localhost:5000/admin/api/test/custom failed, reason: 
+    at ClientRequest.<anonymous> (file:///C:/Users/andre/ourcasts/cast/node_modules/node-fetch/src/index.js:108:11)
+    at ClientRequest.emit (node:events:520:35)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  type: 'system',
+  errno: 'ECONNREFUSED',
+  code: 'ECONNREFUSED',
+  erroredSysCall: undefined
+}
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+2025-12-17 01:30:00.120 [ERROR] Error executing automatic test: FetchError: request to http://localhost:5000/admin/api/test/custom failed, reason: 
+    at ClientRequest.<anonymous> (file:///C:/Users/andre/ourcasts/cast/node_modules/node-fetch/src/index.js:108:11)
+    at ClientRequest.emit (node:events:520:35)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  type: 'system',
+  errno: 'ECONNREFUSED',
+  code: 'ECONNREFUSED',
+  erroredSysCall: undefined
+}
+2025-12-17 02:00:00.483 [ERROR] Error executing automatic test: FetchError: request to http://localhost:5000/admin/api/test/custom failed, reason: 
+    at ClientRequest.<anonymous> (file:///C:/Users/andre/ourcasts/cast/node_modules/node-fetch/src/index.js:108:11)
+    at ClientRequest.emit (node:events:520:35)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  type: 'system',
+  errno: 'ECONNREFUSED',
+  code: 'ECONNREFUSED',
+  erroredSysCall: undefined
+}
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+Failed to scrape price from https://www.berkley-fishing.com/products/hit-stick: No scraping configuration found for sFailed to scrape price Failed to scrape price from https://www.berkley-fishing.com/products/frittside: No scraping configuration found for sFailed to scrape price Failed to scrape price from https://www.berkley-fishing.com/products/fusion19-bucktail-jigs: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/dredger: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/digger: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/flicker-shad: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/flicker-minnow: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/fusion19-swimbait-jighead: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/finisher: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/froggin-haul-of-fame: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/crankbait-haul-of-fame: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/swimbait-haul-of-fame: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/topwater-haul-of-fame: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/catch-and-cook-fillet-kit: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/angler-essential-plier-kit: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/swigs-for-bigs-drink-set: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/swigs-for-bigs-flicker-shad-drink-set: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/short-sleeve-distressed-logo-t-shirt: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/short-sleeve-splitter-t-shirt: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/short-sleeve-striper-t-shirt: No scraping configuration found for source: Berkley Fishing
+Failed to scrape price from https://www.berkley-fishing.com/products/splitter-rope-hat: No scraping configuration found for source: Berkley Fishing
+2025-12-16 17:30:00.316 [ERROR] Automatic test tournament_management failed with status: 404
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\n❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType:2025-12-16 18:00:00.871 [ERROR] Automatic test lure_tracking failed with status: 404
+2025-12-16 18:30:00.234 [ERROR] Automatic test creek_reports failed with status: 404
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modu❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  d2025-12-16 19:00:01.121 [ERROR] Automatic test payment_processing failed with status: 404
+2025-12-16 19:30:00.382 [ERROR] Automatic test admin_dashboard failed with status: 404
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_mo❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dat2025-12-16 20:00:00.943 [ERROR] Automatic test mobile_responsiveness failed with status: 404
+2025-12-16 20:30:00.288 [ERROR] Automatic test cast_creation failed with status: 404
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+2025-12-16 21:00:01.010 [ERROR] Automatic test user_authentication failed with status: 404
+2025-12-16 21:30:00.359 [ERROR] Automatic test tournament_management failed with status: 404
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\n❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  ro2025-12-16 22:30:00.350 [ERROR] Automatic test creek_reports failed with status: 404
+[2025-12-16T23:00:03.164Z] [PID: 16632] [32m[NODE-CRON][32m [33m[WARN][0m missed execution at Tue Dec 16 2025 18:00:00 [2025-12-16T23:00:03.169Z] [PID: 3972] [32m[NODE-CRON][32m [33m[WARN][0m missed execution at Tue Dec 16 202[2025-12-16T23:00:03.762Z] [PID: 16632] [32m[NODE-CRON][32m [33m[WARN][0m missed execution at Tue Dec 16 2025 18:00:002025-12-16 23:00:04.679 [ERROR] Automatic test creek_reports failed with status: 404
+Failed to scrape price from https://www.berkley-fishing.com/products/hit-stick: No scraping configuration found for s2025-12-16 23:30:00.976 [ERROR] Error executing automatic test: FetchError: request to http://localhost:5000/admin/a2025-12-16 23:30:00.942 [ERROR] Error executing automatic test: FetchError: request to http://localhost:5000/admin/api/test/custom failed, reason: 
+    at ClientRequest.<anonymous> (file:///C:/Users/andre/ourcasts/cast/node_modules/node-fetch/src/index.js:108:11)
+    at ClientRequest.emit (node:events:520:35)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/ta2025-12-17 00:00:01.693 [ERROR] Error executing automatic test: FetchError: request to http://localhost:5000/admin/a2025-12-17 00:00:02.142 [ERROR] Error executing automatic test: FetchError: request to http://localhost:5000/admin/api/test/custom failed, reason: 
+    at ClientRequest.<anonymous> (file:///C:/Users/andre/ourcasts/cast/node_modules/node-fetch/src/index.js:108:11)
+    at ClientRequest.emit (node:events:520:35)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/ta❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\no❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType2025-12-17 00:30:00.593 [ERROR] Error executing automatic test: FetchError: request to http://localhost:5000/admin/a2025-12-17 00:30:00.789 [ERROR] Error executing automatic test: FetchError: request to http://localhost:5000/admin/api/test/custom failed, reason: 
+    at ClientRequest.<anonymous> (file:///C:/Users/andre/ourcasts/cast/node_modules/node-fetch/src/index.js:108:11)
+    at ClientRequest.emit (node:events:520:35)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/ta2025-12-17 01:00:00.353 [ERROR] Error executing automatic test: FetchError: request to http://localhost:5000/admin/api/test/custom failed, reason: 
+    at ClientRequest.<anonymous> (file:///C:/Users/andre/ourcasts/cast/node_modules/node-fetch/src/index.js:108:11)
+    at ClientRequest.emit (node:events:520:35)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  type: 'system',
+  errno: 'ECONNREFUSED',
+  code: 'ECONNREFUSED',
+  erroredSysCall: undefined
+}
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\no❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType2025-12-17 01:30:00.276 [ERROR] Error executing automatic test: FetchError: request to http://localhost:5000/admin/api/test/custom failed, reason: 
+    at ClientRequest.<anonymous> (file:///C:/Users/andre/ourcasts/cast/node_modules/node-fetch/src/index.js:108:11)
+    at ClientRequest.emit (node:events:520:35)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  type: 'system',
+  errno: 'ECONNREFUSED',
+  code: 'ECONNREFUSED',
+  erroredSysCall: undefined
+}
+2025-12-17 02:00:00.681 [ERROR] Error executing automatic test: FetchError: request to http://localhost:5000/admin/api/test/custom failed, reason: 
+    at ClientRequest.<anonymous> (file:///C:/Users/andre/ourcasts/cast/node_modules/node-fetch/src/index.js:108:11)
+    at ClientRequest.emit (node:events:520:35)
+    at emitErrorEvent (node:_http_client:107:11)
+    at Socket.socketErrorListener (node:_http_client:574:5)
+    at Socket.emit (node:events:508:28)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  type: 'system',
+  errno: 'ECONNREFUSED',
+  code: 'ECONNREFUSED',
+  erroredSysCall: undefined
+}
+❌ Failed to check price alerts: error: column "target_price" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async PriceMonitoringScheduler.checkPriceAlerts (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:64:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\cron\price-monitoring.ts:26:7)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+ at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\node-cron\src\scheduler\runner.ts:94:30) {
+  length: 112,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '36',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           Error fetching random creators: TypeError: Cannot read properties of undefined (reading 'findMany')
+    at <anonymous> (C:\Users\andre\ourcasts\cast\server\routes\creator-routes.ts:13:52)
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:284:15
+    at router.process_params (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:280:10)
+    at router.handle (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:175:3)
+    at router (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:47:12)
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:286:9
+    at router.process_params (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:280:10)
+    at initialize (C:\Users\andre\ourcasts\cast\node_modules\passport\lib\middleware\initialize.js:98:5)
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:286:9
+    at router.process_params (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:280:10)
+    at <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:371:7)
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:286:9
+    at router.process_params (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:280:10)
+    at botDetectionMiddleware (C:\Users\andre\ourcasts\cast\server\middleware\bot-detection.ts:131:14)
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:286:9
+    at router.process_params (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:280:10)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:646:15
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:265:14)
+    at router.handle (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:175:3)
+    at router (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:47:12)
+    ... collapsed 9 duplicate lines matching above lines ...
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:286:9
+    at router.process_params (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:346:12)
+[HTTP_ERROR] {"method":"GET","path":"/api/creators/random?limit=3","status":500,"durationMs":14}
+[HTTP_ERROR] {"method":"GET","path":"/api/seo/by-route?route=%2F","status":404,"durationMs":533}
+Error fetching popular creeks: error: operator does not exist: uuid = integer
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes\creek-routes.ts:137:20) {
+  length: 200,
+  severity: 'ERROR',
+  code: '42883',
+  detail: undefined,
+  hint: 'No operator matches the given name and argument types. You might need to add explicit type casts.',
+  position: '167',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_oper.c',
+  line: '656',
+  routine: 'op_error'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/creeks/popular","status":500,"durationMs":44}
+Error fetching active alerts: error: relation "weather_alerts" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async WeatherAlertMonitor.getAllActiveAlerts (C:\Users\andre\ourcasts\cast\server\services\weather-alert-enhanced.ts:225:22)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes\weather-alerts-enhanced.ts:9:20) {
+  length: 114,
+  severity: 'ERROR',
+  code: '42P01',
+  detail: undefined,
+  hint: undefined,
+  position: '205',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '1452',
+  routine: 'parserOpenTable'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/creators/profile","status":404,"durationMs":26}
+Error fetching cast comments: error: column "parent_id" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:1561:28) {
+  length: 109,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '47',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/casts/60/comments","status":500,"durationMs":29}
+Error fetching cast awards: error: column awards_awardType.description does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:9064:28) {
+  length: 127,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '353',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/awards/cast/60","status":500,"durationMs":33}
+Error fetching cast comments: error: column "parent_id" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:1561:28) {
+  length: 109,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '47',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/casts/32/comments","status":500,"durationMs":23}
+Error fetching cast comments: error: column "parent_id" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:1561:28) {
+  length: 109,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '47',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/casts/26/comments","status":500,"durationMs":7}
+Error fetching award types: error: column "description" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:9044:30) {
+  length: 111,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '22',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/awards/types","status":500,"durationMs":504}
+Error fetching cast awards: error: column awards_awardType.description does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:9064:28) {
+  length: 127,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '353',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/awards/cast/32","status":500,"durationMs":491}
+Error fetching random creators: TypeError: Cannot read properties of undefined (reading 'findMany')
+    at <anonymous> (C:\Users\andre\ourcasts\cast\server\routes\creator-routes.ts:13:52)
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:284:15
+    at router.process_params (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:280:10)
+    at router.handle (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:175:3)
+    at router (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:47:12)
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:286:9
+    at router.process_params (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:280:10)
+    at initialize (C:\Users\andre\ourcasts\cast\node_modules\passport\lib\middleware\initialize.js:98:5)
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:286:9
+    at router.process_params (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:280:10)
+    at <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:371:7)
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:286:9
+    at router.process_params (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:280:10)
+    at botDetectionMiddleware (C:\Users\andre\ourcasts\cast\server\middleware\bot-detection.ts:131:14)
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:286:9
+    at router.process_params (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:280:10)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:646:15
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:265:14)
+    at router.handle (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:175:3)
+    at router (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:47:12)
+    ... collapsed 9 duplicate lines matching above lines ...
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:286:9
+    at router.process_params (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:346:12)
+[HTTP_ERROR] {"method":"GET","path":"/api/creators/random?limit=3","status":500,"durationMs":6}
+Error fetching popular creeks: error: operator does not exist: uuid = integer
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes\creek-routes.ts:137:20) {
+  length: 200,
+  severity: 'ERROR',
+  code: '42883',
+  detail: undefined,
+  hint: 'No operator matches the given name and argument types. You might need to add explicit type casts.',
+  position: '167',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_oper.c',
+  line: '656',
+  routine: 'op_error'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/creeks/popular","status":500,"durationMs":9}
+Error fetching cast comments: error: column "parent_id" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:1561:28) {
+  length: 109,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '47',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/casts/60/comments","status":500,"durationMs":24}
+Error fetching cast awards: error: column awards_awardType.description does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:9064:28) {
+  length: 127,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '353',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/awards/cast/60","status":500,"durationMs":21}
+Error fetching cast awards: error: column awards_awardType.description does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:9064:28) {
+  length: 127,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '353',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/awards/cast/26","status":500,"durationMs":876}
+Error fetching cast comments: error: column "parent_id" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:1561:28) {
+  length: 109,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '47',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/casts/32/comments","status":500,"durationMs":8}
+Error fetching cast comments: error: column "parent_id" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:1561:28) {
+  length: 109,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '47',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/casts/26/comments","status":500,"durationMs":7}
+Error fetching award types: error: column "description" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:9044:30) {
+  length: 111,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '22',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/awards/types","status":500,"durationMs":131}
+Error fetching cast awards: error: column awards_awardType.description does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:9064:28) {
+  length: 127,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '353',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/awards/cast/32","status":500,"durationMs":148}
+Error fetching cast awards: error: column awards_awardType.description does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:9064:28) {
+  length: 127,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '353',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/awards/cast/26","status":500,"durationMs":153}
+Error fetching random creators: TypeError: Cannot read properties of undefined (reading 'findMany')
+    at <anonymous> (C:\Users\andre\ourcasts\cast\server\routes\creator-routes.ts:13:52)
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:284:15
+    at router.process_params (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:280:10)
+    at router.handle (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:175:3)
+    at router (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:47:12)
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:286:9
+    at router.process_params (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:280:10)
+    at initialize (C:\Users\andre\ourcasts\cast\node_modules\passport\lib\middleware\initialize.js:98:5)
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:286:9
+    at router.process_params (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:280:10)
+    at <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:371:7)
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:286:9
+    at router.process_params (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:280:10)
+    at botDetectionMiddleware (C:\Users\andre\ourcasts\cast\server\middleware\bot-detection.ts:131:14)
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:286:9
+    at router.process_params (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:280:10)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:646:15
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:265:14)
+    at router.handle (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:175:3)
+    at router (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:47:12)
+    ... collapsed 9 duplicate lines matching above lines ...
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:286:9
+    at router.process_params (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:346:12)
+[HTTP_ERROR] {"method":"GET","path":"/api/creators/random?limit=3","status":500,"durationMs":8}
+Error fetching popular creeks: error: operator does not exist: uuid = integer
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes\creek-routes.ts:137:20) {
+  length: 200,
+  severity: 'ERROR',
+  code: '42883',
+  detail: undefined,
+  hint: 'No operator matches the given name and argument types. You might need to add explicit type casts.',
+  position: '167',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_oper.c',
+  line: '656',
+  routine: 'op_error'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/creeks/popular","status":500,"durationMs":7}
+Error fetching cast comments: error: column "parent_id" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:1561:28) {
+  length: 109,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '47',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/casts/60/comments","status":500,"durationMs":242}
+Error fetching cast awards: error: column awards_awardType.description does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:9064:28) {
+  length: 127,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '353',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/awards/cast/60","status":500,"durationMs":244}
+Error fetching cast comments: error: column "parent_id" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:1561:28) {
+  length: 109,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '47',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/casts/32/comments","status":500,"durationMs":221}
+Error fetching cast comments: error: column "parent_id" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:1561:28) {
+  length: 109,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '47',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/casts/26/comments","status":500,"durationMs":146}
+Error fetching award types: error: column "description" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:9044:30) {
+  length: 111,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '22',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/awards/types","status":500,"durationMs":152}
+Error fetching cast awards: error: column awards_awardType.description does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:9064:28) {
+  length: 127,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '353',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/awards/cast/32","status":500,"durationMs":144}
+Error fetching cast awards: error: column awards_awardType.description does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:9064:28) {
+  length: 127,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '353',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/awards/cast/26","status":500,"durationMs":92}
+Error fetching random creators: TypeError: Cannot read properties of undefined (reading 'findMany')
+    at <anonymous> (C:\Users\andre\ourcasts\cast\server\routes\creator-routes.ts:13:52)
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\route.js:149:13)
+    at Route.dispatch (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\route.js:119:3)
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:284:15
+    at router.process_params (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:280:10)
+    at router.handle (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:175:3)
+    at router (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:47:12)
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:286:9
+    at router.process_params (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:280:10)
+    at initialize (C:\Users\andre\ourcasts\cast\node_modules\passport\lib\middleware\initialize.js:98:5)
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:286:9
+    at router.process_params (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:280:10)
+    at <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:371:7)
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:286:9
+    at router.process_params (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:280:10)
+    at botDetectionMiddleware (C:\Users\andre\ourcasts\cast\server\middleware\bot-detection.ts:131:14)
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:286:9
+    at router.process_params (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:346:12)
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:280:10)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:646:15
+    at next (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:265:14)
+    at router.handle (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:175:3)
+    at router (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:47:12)
+    ... collapsed 9 duplicate lines matching above lines ...
+    at Layer.handle [as handle_request] (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\layer.js:95:5)
+    at trim_prefix (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:328:13)
+    at C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:286:9
+    at router.process_params (C:\Users\andre\ourcasts\cast\node_modules\express\lib\router\index.js:346:12)
+[HTTP_ERROR] {"method":"GET","path":"/api/creators/random?limit=3","status":500,"durationMs":10}
+Error fetching popular creeks: error: operator does not exist: uuid = integer
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes\creek-routes.ts:137:20) {
+  length: 200,
+  severity: 'ERROR',
+  code: '42883',
+  detail: undefined,
+  hint: 'No operator matches the given name and argument types. You might need to add explicit type casts.',
+  position: '167',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_oper.c',
+  line: '656',
+  routine: 'op_error'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/creeks/popular","status":500,"durationMs":8}
+Error fetching cast comments: error: column "parent_id" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:1561:28) {
+  length: 109,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '47',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/casts/60/comments","status":500,"durationMs":9}
+Error fetching cast awards: error: column awards_awardType.description does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:9064:28) {
+  length: 127,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '353',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/awards/cast/60","status":500,"durationMs":108}
+Error fetching cast comments: error: column "parent_id" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:1561:28) {
+  length: 109,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '47',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/casts/32/comments","status":500,"durationMs":106}
+Error fetching cast comments: error: column "parent_id" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:1561:28) {
+  length: 109,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '47',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/casts/26/comments","status":500,"durationMs":156}
+Error fetching award types: error: column "description" does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:9044:30) {
+  length: 111,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '22',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/awards/types","status":500,"durationMs":143}
+Error fetching cast awards: error: column awards_awardType.description does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:9064:28) {
+  length: 127,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '353',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/awards/cast/32","status":500,"durationMs":127}
+Error fetching cast awards: error: column awards_awardType.description does not exist
+    at C:\Users\andre\ourcasts\cast\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:105:5)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\node_modules\src\node-postgres\session.ts:104:19)
+    at async <anonymous> (C:\Users\andre\ourcasts\cast\server\routes.ts:9064:28) {
+  length: 127,
+  severity: 'ERROR',
+  code: '42703',
+  detail: undefined,
+  hint: undefined,
+  position: '353',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'parse_relation.c',
+  line: '3727',
+  routine: 'errorMissingColumn'
+}
+[HTTP_ERROR] {"method":"GET","path":"/api/awards/cast/26","status":500,"durationMs":108}

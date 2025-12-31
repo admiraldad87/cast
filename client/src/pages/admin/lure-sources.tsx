@@ -1,69 +1,31 @@
 
-import { useState } from 'react';
-import { HelmetProvider, Helmet } from 'react-helmet-async';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
-import { DataTable } from '@/components/ui/data-table';
-import { useToast } from '@/hooks/use-toast';
-import { useLureAdmin } from '@/hooks/use-lure-admin';
-import AdminLayout from '@/components/layouts/AdminLayout';
 
 export function AdminLureSourcesPage() {
   const { toast } = useToast();
   const helmetContext = {};
   const [search, setSearch] = useState('');
-  const { sources, sourcesLoading, createSource, updateSource, deleteSource, triggerScraping } = useLureAdmin();
+  const { sources, sourcesLoading, createSource, updateSource, deleteSource, triggerScraping, testSource } = useLureAdmin();
 
   // Filter sources based on search
-  const filteredSources = sources?.filter(source => 
+  const filteredSources = sources?.filter(source =>
     source.name.toLowerCase().includes(search.toLowerCase()) ||
-    source.url.toLowerCase().includes(search.toLowerCase())
+    (source.baseUrl && source.baseUrl.toLowerCase().includes(search.toLowerCase()))
   ) ?? [];
 
   const columns = [
-    {
-      accessorKey: 'name',
-      header: 'Name',
-    },
-    {
-      accessorKey: 'url',
-      header: 'URL',
-    },
-    {
-      accessorKey: 'isActive',
-      header: 'Status',
-      cell: ({ row }) => (
-        <Badge variant={row.original.isActive ? 'default' : 'outline'}>
-          {row.original.isActive ? 'Active' : 'Inactive'}
-        </Badge>
-      ),
-    },
-    {
-      accessorKey: 'actions',
-      header: 'Actions',
-      cell: ({ row }) => (
-        <div className="flex gap-2">
-          <Button onClick={() => triggerScraping(row.original.id)} size="sm">
-            Scrape
-          </Button>
-          <Button 
-            onClick={() => updateSource(row.original.id, { isActive: !row.original.isActive })}
-            variant="outline"
-            size="sm"
-          >
-            {row.original.isActive ? 'Deactivate' : 'Activate'}
-          </Button>
-          <Button 
-            onClick={() => deleteSource(row.original.id)}
-            variant="destructive"
-            size="sm"
-          >
-            Delete
-          </Button>
-        </div>
-      ),
-    },
+    { accessorKey: 'name', header: 'Name' },
+    { accessorKey: 'baseUrl', header: 'Base URL' },
+    { accessorKey: 'status', header: 'Status', cell: ({ row }: any) => <Badge variant={row.original.status === 'active' ? 'default' : 'outline'}>{row.original.status}</Badge> },
+    { accessorKey: 'lastSync', header: 'Last Sync', cell: ({ row }: any) => <span>{row.original.lastSync ? new Date(row.original.lastSync).toLocaleString() : '—'}</span> },
+    { accessorKey: 'successRate', header: 'Success Rate', cell: ({ row }: any) => <span>{row.original.successRate ? `${row.original.successRate}%` : '—'}</span> },
+    { accessorKey: 'actions', header: 'Actions', cell: ({ row }: any) => (
+      <div className="flex gap-2">
+        <Button onClick={() => triggerScraping(row.original.id)} size="sm">Sync</Button>
+        <Button onClick={() => testSource(row.original.id)} size="sm" variant="outline">Test</Button>
+        <Button onClick={() => updateSource(row.original.id, { status: row.original.status === 'active' ? 'inactive' : 'active' })} variant="outline" size="sm">{row.original.status === 'active' ? 'Deactivate' : 'Activate'}</Button>
+        <Button onClick={() => deleteSource(row.original.id)} variant="destructive" size="sm">Delete</Button>
+      </div>
+    ) },
   ];
 
   return (
@@ -84,14 +46,14 @@ export function AdminLureSourcesPage() {
               onChange={(e) => setSearch(e.target.value)}
               className="max-w-sm"
             />
-            <Button onClick={() => createSource({ name: '', url: '', isActive: true })}>
+            <Button onClick={() => createSource({ name: '', baseUrl: '', status: 'active' })}>
               Add New Source
             </Button>
           </div>
         </div>
 
-        <DataTable 
-          columns={columns} 
+        <DataTable
+          columns={columns}
           data={filteredSources}
           isLoading={sourcesLoading}
           noResultsMessage="No lure sources found"

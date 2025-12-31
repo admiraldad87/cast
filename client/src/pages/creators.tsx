@@ -43,10 +43,9 @@ import { motion } from "framer-motion";
 
 const creatorTypes = [
   { value: "bass", label: "Bass Fishing" },
-  { value: "catfish", label: "Catfishing" },
-  { value: "panfish", label: "Panfishing" },
-  { value: "muskie", label: "Muskie Fishing" },
-  { value: "multi", label: "Multi-Species" },
+  { value: "cat", label: "Catfishing" },
+  { value: "pan", label: "Panfishing" },
+  { value: "mixed", label: "Multi-Species" },
 ];
 
 type CreatorWithCasts = Creator & {

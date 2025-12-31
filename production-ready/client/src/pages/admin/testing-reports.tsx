@@ -575,58 +575,18 @@ export default function TestingReports() {
       case 'high': return 'bg-orange-100 text-orange-800';
       case 'medium': return 'bg-yellow-100 text-yellow-800';
       case 'low': return 'bg-blue-100 text-blue-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
-  };
-
-  const renderBugCard = (bug: any) => {
-    if (!bug || !bug.id) {
-      return null;
-    }
-    
-    return (
-      <Card className="mb-4">
-        <CardContent className="p-4">
-          <div className="flex justify-between items-start mb-2">
-            <div className="flex items-center space-x-2">
-              <Badge className={getSeverityColor(bug.severity || 'low')}>
-                {bug.severity || 'unknown'}
-              </Badge>
-              <Badge variant="outline">{bug.type || 'Unknown'}</Badge>
-              {bug.status && (
-                <Badge className={
-                  bug.status === 'fixed' || bug.status === 'patched' 
                     ? 'bg-green-100 text-green-800' 
                     : 'bg-gray-100 text-gray-800'
                 }>
-                  {bug.status}
-                </Badge>
-              )}
-            </div>
-            <div className="flex space-x-2">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  setSelectedBug({ bug, reportFilename: bug.reportFilename || '' });
-                  setNoteDialogOpen(true);
-                }}
-              >
-                <Plus className="h-4 w-4 mr-1" />
-                Note
-              </Button>
-              {bug.status !== 'fixed' && bug.status !== 'patched' && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    setSelectedBug({ bug, reportFilename: bug.reportFilename || '' });
-                    setFixDialogOpen(true);
-                  }}
-                >
-                  <CheckSquare className="h-4 w-4 mr-1" />
-                  Mark Fixed
-                </Button>
+                    const response = await fetch('/admin/api/reports', {
+                      headers: {
+                        'Content-Type': 'application/json'
+                      }
+                    });
+
+                    if (!response.ok) {
+                      throw new Error(`HTTP error! status: ${response.status}`);
+                    }
               )}
             </div>
           </div>

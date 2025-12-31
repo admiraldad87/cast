@@ -45,14 +45,14 @@ export default function CreatorPage() {
     return <div>Creator not found</div>;
   }
 
-  // Get stats for this specific creator
-  const creatorId = parseInt(id);
-  const stats = creatorStats?.[creatorId] || { totalCasts: 0, totalLikes: 0, totalShares: 0, timesCollected: 0 };
+  // Get stats for this specific creator using the numeric creator.id
+  const creatorId = creator.id;
+  const statsForCreator = creatorStats?.[creatorId];
   
   // Use API stats when available, otherwise fallback to client-side calculation
-  const totalCasts = stats.totalCasts ?? creatorCasts?.length ?? 0;
-  const totalLikes = stats.totalLikes ?? (creatorCasts?.reduce((sum, cast) => sum + (cast.likes || 0), 0) ?? 0);
-  const timesCollected = stats.timesCollected ?? 0;
+  const totalCasts = statsForCreator?.totalCasts ?? (creatorCasts?.length ?? 0);
+  const totalLikes = statsForCreator?.totalLikes ?? (creatorCasts?.reduce((sum, cast) => sum + (typeof cast.likes === 'number' && !isNaN(cast.likes) ? cast.likes : 0), 0) ?? 0);
+  const timesCollected = statsForCreator?.timesCollected ?? 0;
 
   // Prepare social links
   const socialLinks = [];

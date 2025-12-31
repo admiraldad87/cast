@@ -1,0 +1,3903 @@
+{
+  "timestamp": "2025-12-12T22:00:20.399Z",
+  "testResults": {
+    "passed": 9,
+    "failed": 0,
+    "warnings": 0,
+    "total": 2
+  },
+  "bugSummary": {
+    "total": 228,
+    "critical": 0,
+    "high": 1,
+    "medium": 223,
+    "low": 4
+  },
+  "bugs": [
+    {
+      "id": "BUG-1765576726385-digtelt6n",
+      "timestamp": "2025-12-12T21:58:46.386Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576727401-hiyc28kv8",
+      "timestamp": "2025-12-12T21:58:47.401Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576727413-k1hlj99zx",
+      "timestamp": "2025-12-12T21:58:47.413Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576727702-p850pcmih",
+      "timestamp": "2025-12-12T21:58:47.702Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576728788-ia228xdt1",
+      "timestamp": "2025-12-12T21:58:48.788Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576728810-cq77ugfnu",
+      "timestamp": "2025-12-12T21:58:48.810Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576728811-1wc928lbo",
+      "timestamp": "2025-12-12T21:58:48.811Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576728812-ws29has4k",
+      "timestamp": "2025-12-12T21:58:48.812Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576734842-eoj39z5w1",
+      "timestamp": "2025-12-12T21:58:54.842Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576736784-b2ydbq4ie",
+      "timestamp": "2025-12-12T21:58:56.784Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576736874-9rwlo1lej",
+      "timestamp": "2025-12-12T21:58:56.874Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576736925-i2th121rg",
+      "timestamp": "2025-12-12T21:58:56.925Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576737039-g65ahfvgw",
+      "timestamp": "2025-12-12T21:58:57.039Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576737148-6zyn1x0ej",
+      "timestamp": "2025-12-12T21:58:57.148Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576737150-punm5oafd",
+      "timestamp": "2025-12-12T21:58:57.150Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576737151-g5539fsod",
+      "timestamp": "2025-12-12T21:58:57.151Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576737338-g5rq4t97w",
+      "timestamp": "2025-12-12T21:58:57.338Z",
+      "url": "http://localhost:5000/",
+      "type": "missing_navigation",
+      "severity": "medium",
+      "description": "Navigation element missing: Tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576737589-zz4aig79v",
+      "timestamp": "2025-12-12T21:58:57.589Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576737836-xfsub0o78",
+      "timestamp": "2025-12-12T21:58:57.836Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576737920-zdrvhsvre",
+      "timestamp": "2025-12-12T21:58:57.920Z",
+      "url": "http://localhost:5000/",
+      "type": "missing_navigation",
+      "severity": "medium",
+      "description": "Navigation element missing: Creeks",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576738040-5j2vu7to2",
+      "timestamp": "2025-12-12T21:58:58.040Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576738214-0xnkrjesh",
+      "timestamp": "2025-12-12T21:58:58.214Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576738473-j7ibj3ltd",
+      "timestamp": "2025-12-12T21:58:58.473Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576738680-9dupt51y9",
+      "timestamp": "2025-12-12T21:58:58.680Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576739139-f6drdzxmc",
+      "timestamp": "2025-12-12T21:58:59.139Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576739285-4fuavytu4",
+      "timestamp": "2025-12-12T21:58:59.286Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576739343-px49bp93m",
+      "timestamp": "2025-12-12T21:58:59.343Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576739419-x09we907r",
+      "timestamp": "2025-12-12T21:58:59.419Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576739467-uyh4klume",
+      "timestamp": "2025-12-12T21:58:59.467Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576739571-b79jrblol",
+      "timestamp": "2025-12-12T21:58:59.571Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576739691-14frfawz1",
+      "timestamp": "2025-12-12T21:58:59.691Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576739739-nomq399z8",
+      "timestamp": "2025-12-12T21:58:59.739Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576739778-rewjgycaw",
+      "timestamp": "2025-12-12T21:58:59.778Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576739824-r81v3podp",
+      "timestamp": "2025-12-12T21:58:59.824Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576739889-4bva2792m",
+      "timestamp": "2025-12-12T21:58:59.889Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576739985-wsls5zqdn",
+      "timestamp": "2025-12-12T21:58:59.985Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576740095-m72438big",
+      "timestamp": "2025-12-12T21:59:00.095Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576740106-n543qz0us",
+      "timestamp": "2025-12-12T21:59:00.106Z",
+      "url": "http://localhost:5000/",
+      "type": "content_loading_issue",
+      "severity": "medium",
+      "description": "No featured content cards visible on home page",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576740262-6d0ndm3uq",
+      "timestamp": "2025-12-12T21:59:00.262Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576740639-mjq4cs8zf",
+      "timestamp": "2025-12-12T21:59:00.639Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576740745-fknharvli",
+      "timestamp": "2025-12-12T21:59:00.745Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576744072-r43u7p5up",
+      "timestamp": "2025-12-12T21:59:04.072Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576744108-xtfkfg0ml",
+      "timestamp": "2025-12-12T21:59:04.108Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576744174-vfzm1ps0u",
+      "timestamp": "2025-12-12T21:59:04.174Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576744510-h883o0sf0",
+      "timestamp": "2025-12-12T21:59:04.510Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576744837-njzpxpim1",
+      "timestamp": "2025-12-12T21:59:04.837Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576744916-s5n331x27",
+      "timestamp": "2025-12-12T21:59:04.916Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576745066-5qnsxs4d7",
+      "timestamp": "2025-12-12T21:59:05.066Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576745106-m0m4vuv8e",
+      "timestamp": "2025-12-12T21:59:05.106Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576745174-uvznprc93",
+      "timestamp": "2025-12-12T21:59:05.174Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576745229-xbstbe7et",
+      "timestamp": "2025-12-12T21:59:05.229Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576745512-vgyjnskqy",
+      "timestamp": "2025-12-12T21:59:05.512Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576745826-hc46579eu",
+      "timestamp": "2025-12-12T21:59:05.826Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576745845-erwogr0ix",
+      "timestamp": "2025-12-12T21:59:05.845Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576745967-fbyxj34o7",
+      "timestamp": "2025-12-12T21:59:05.967Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576746103-ia4g3ot86",
+      "timestamp": "2025-12-12T21:59:06.103Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576746157-kjt6i1l5t",
+      "timestamp": "2025-12-12T21:59:06.157Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576746199-qrieq6uxt",
+      "timestamp": "2025-12-12T21:59:06.199Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576746343-8wtdylvio",
+      "timestamp": "2025-12-12T21:59:06.343Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "no_tournaments_displayed",
+      "severity": "medium",
+      "description": "No tournaments displayed on tournaments page",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576747671-sde75rdn9",
+      "timestamp": "2025-12-12T21:59:07.671Z",
+      "url": "http://localhost:5000/submit-cast",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/submit-cast",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576748715-hiza2k2kt",
+      "timestamp": "2025-12-12T21:59:08.715Z",
+      "url": "http://localhost:5000/submit-cast",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/submit-cast",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576749302-jp3cqvguq",
+      "timestamp": "2025-12-12T21:59:09.302Z",
+      "url": "http://localhost:5000/submit-cast",
+      "type": "missing_form_field",
+      "severity": "medium",
+      "description": "Cast submission missing required field: input[type=\"file\"]",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576749311-rruhcga6z",
+      "timestamp": "2025-12-12T21:59:09.311Z",
+      "url": "http://localhost:5000/submit-cast",
+      "type": "missing_form_field",
+      "severity": "medium",
+      "description": "Cast submission missing required field: textarea",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576749322-vsvnmxawa",
+      "timestamp": "2025-12-12T21:59:09.322Z",
+      "url": "http://localhost:5000/submit-cast",
+      "type": "missing_form_field",
+      "severity": "medium",
+      "description": "Cast submission missing required field: select, input[list]",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576750978-m424yv1ck",
+      "timestamp": "2025-12-12T21:59:10.978Z",
+      "url": "http://localhost:5000/creeks",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "location": "http://localhost:5000/creeks",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576752379-bzyb143s0",
+      "timestamp": "2025-12-12T21:59:12.379Z",
+      "url": "http://localhost:5000/creeks",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/creeks",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576752549-ge9k5ll1d",
+      "timestamp": "2025-12-12T21:59:12.549Z",
+      "url": "http://localhost:5000/creeks",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/creeks",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576753001-fdykzzuxf",
+      "timestamp": "2025-12-12T21:59:13.001Z",
+      "url": "http://localhost:5000/creeks",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/creeks",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576753089-859riabcg",
+      "timestamp": "2025-12-12T21:59:13.089Z",
+      "url": "http://localhost:5000/creeks",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "location": "http://localhost:5000/creeks",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576753167-2vpgucdsi",
+      "timestamp": "2025-12-12T21:59:13.167Z",
+      "url": "http://localhost:5000/creeks",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/creeks",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576753321-gnsfeg6vu",
+      "timestamp": "2025-12-12T21:59:13.321Z",
+      "url": "http://localhost:5000/creeks",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/creeks",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576753397-3uwxjtj9s",
+      "timestamp": "2025-12-12T21:59:13.397Z",
+      "url": "http://localhost:5000/creeks",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/creeks",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576753703-eb1rgv71d",
+      "timestamp": "2025-12-12T21:59:13.703Z",
+      "url": "http://localhost:5000/creeks",
+      "type": "no_creeks_displayed",
+      "severity": "medium",
+      "description": "No creek cards displayed on creeks page",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576753710-jr2xliihx",
+      "timestamp": "2025-12-12T21:59:13.710Z",
+      "url": "http://localhost:5000/creeks",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/creeks",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576754033-24dp1012n",
+      "timestamp": "2025-12-12T21:59:14.033Z",
+      "url": "http://localhost:5000/creeks",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/creeks",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576754163-1p6xyjfbk",
+      "timestamp": "2025-12-12T21:59:14.163Z",
+      "url": "http://localhost:5000/creeks",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "location": "http://localhost:5000/creeks",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576755030-sxws5gutk",
+      "timestamp": "2025-12-12T21:59:15.030Z",
+      "url": "http://localhost:5000/bass-coins",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/bass-coins",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576755626-vpxitgq59",
+      "timestamp": "2025-12-12T21:59:15.627Z",
+      "url": "http://localhost:5000/bass-coins",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "location": "http://localhost:5000/bass-coins",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576755916-x2bc2m8kk",
+      "timestamp": "2025-12-12T21:59:15.916Z",
+      "url": "http://localhost:5000/bass-coins",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/bass-coins",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576756644-lb25r7uzx",
+      "timestamp": "2025-12-12T21:59:16.644Z",
+      "url": "http://localhost:5000/bass-coins",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/bass-coins",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576757049-pyeolqcuj",
+      "timestamp": "2025-12-12T21:59:17.049Z",
+      "url": "http://localhost:5000/bass-coins",
+      "type": "bass_coins_ui_missing",
+      "severity": "medium",
+      "description": "Bass Coins balance not displayed properly",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576757077-k366enbu1",
+      "timestamp": "2025-12-12T21:59:17.077Z",
+      "url": "http://localhost:5000/bass-coins",
+      "type": "no_payment_options",
+      "severity": "medium",
+      "description": "No payment options visible on Bass Coins page",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576757268-nfardxpqx",
+      "timestamp": "2025-12-12T21:59:17.268Z",
+      "url": "http://localhost:5000/bass-coins",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "location": "http://localhost:5000/bass-coins",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576757283-5q1p6otpu",
+      "timestamp": "2025-12-12T21:59:17.283Z",
+      "url": "http://localhost:5000/bass-coins",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/bass-coins",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576757396-kcn5jrsv5",
+      "timestamp": "2025-12-12T21:59:17.396Z",
+      "url": "http://localhost:5000/bass-coins",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/bass-coins",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576757518-jri2nw90u",
+      "timestamp": "2025-12-12T21:59:17.518Z",
+      "url": "http://localhost:5000/bass-coins",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/bass-coins",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576757859-elim25s9m",
+      "timestamp": "2025-12-12T21:59:17.859Z",
+      "url": "http://localhost:5000/bass-coins",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/bass-coins",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576758777-29171m4nf",
+      "timestamp": "2025-12-12T21:59:18.777Z",
+      "url": "http://localhost:5000/admin",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/admin",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576760352-onzs6b4kz",
+      "timestamp": "2025-12-12T21:59:20.352Z",
+      "url": "http://localhost:5000/login",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/login",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576761294-o41q9kxnd",
+      "timestamp": "2025-12-12T21:59:21.294Z",
+      "url": "http://localhost:5000/login",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/login",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576761718-37vveoe33",
+      "timestamp": "2025-12-12T21:59:21.718Z",
+      "url": "http://localhost:5000/login",
+      "type": "admin_access_issue",
+      "severity": "high",
+      "description": "Admin panel not accessible or not loading",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "high",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576762694-kx03bfchk",
+      "timestamp": "2025-12-12T21:59:22.694Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576763362-bw12txh82",
+      "timestamp": "2025-12-12T21:59:23.362Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576763362-eys4vvgb9",
+      "timestamp": "2025-12-12T21:59:23.363Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576763584-fzocce3y9",
+      "timestamp": "2025-12-12T21:59:23.584Z",
+      "url": "http://localhost:5000/",
+      "type": "responsive_overflow",
+      "severity": "medium",
+      "description": "Horizontal overflow on Mobile (375px)",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576764016-fl8egn0ee",
+      "timestamp": "2025-12-12T21:59:24.016Z",
+      "url": "http://localhost:5000/",
+      "type": "navigation_hidden",
+      "severity": "medium",
+      "description": "Navigation not visible on Mobile",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576764053-454x75yrw",
+      "timestamp": "2025-12-12T21:59:24.053Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576764178-cnpajnk1d",
+      "timestamp": "2025-12-12T21:59:24.179Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576764519-hrktj8nmq",
+      "timestamp": "2025-12-12T21:59:24.519Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576764604-yt7yfms9q",
+      "timestamp": "2025-12-12T21:59:24.604Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576764775-n6qfznqj9",
+      "timestamp": "2025-12-12T21:59:24.775Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576764829-1tbok7h73",
+      "timestamp": "2025-12-12T21:59:24.829Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576764933-nimi5bmrf",
+      "timestamp": "2025-12-12T21:59:24.933Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576765885-b3grhm7aa",
+      "timestamp": "2025-12-12T21:59:25.885Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576766900-uj3m0vhas",
+      "timestamp": "2025-12-12T21:59:26.901Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576766929-xrpqbqdk6",
+      "timestamp": "2025-12-12T21:59:26.929Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576766931-5lhwy2o4c",
+      "timestamp": "2025-12-12T21:59:26.931Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576766932-z8gvzqotj",
+      "timestamp": "2025-12-12T21:59:26.932Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576766942-84to0a6fy",
+      "timestamp": "2025-12-12T21:59:26.942Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576767127-64eydaodt",
+      "timestamp": "2025-12-12T21:59:27.127Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576767402-aow8aar4l",
+      "timestamp": "2025-12-12T21:59:27.402Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576767496-o4y7j1a0m",
+      "timestamp": "2025-12-12T21:59:27.496Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 404 ()",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576767518-zly0vjrtn",
+      "timestamp": "2025-12-12T21:59:27.518Z",
+      "url": "http://localhost:5000/",
+      "type": "navigation_hidden",
+      "severity": "medium",
+      "description": "Navigation not visible on Tablet",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576768133-4vixgmks8",
+      "timestamp": "2025-12-12T21:59:28.133Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 404 ()",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576768365-4x9tpzzoe",
+      "timestamp": "2025-12-12T21:59:28.365Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576772797-csyp2orw9",
+      "timestamp": "2025-12-12T21:59:32.797Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576773418-ddwefr4mw",
+      "timestamp": "2025-12-12T21:59:33.418Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576773809-rvpmb0abs",
+      "timestamp": "2025-12-12T21:59:33.810Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576773932-5kqxzlh2c",
+      "timestamp": "2025-12-12T21:59:33.932Z",
+      "url": "http://localhost:5000/",
+      "type": "navigation_hidden",
+      "severity": "medium",
+      "description": "Navigation not visible on Desktop",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576773934-ssjbkjgm2",
+      "timestamp": "2025-12-12T21:59:33.934Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576775175-bfui5k6uh",
+      "timestamp": "2025-12-12T21:59:35.175Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576775351-on5fevir6",
+      "timestamp": "2025-12-12T21:59:35.351Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576775449-bzo74d0r8",
+      "timestamp": "2025-12-12T21:59:35.449Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576775552-jonfza3fo",
+      "timestamp": "2025-12-12T21:59:35.552Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576777211-n35lapm4h",
+      "timestamp": "2025-12-12T21:59:37.211Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576777241-uk4rac22j",
+      "timestamp": "2025-12-12T21:59:37.241Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576777247-lbbklkfxm",
+      "timestamp": "2025-12-12T21:59:37.247Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576777258-6wx0jrp0m",
+      "timestamp": "2025-12-12T21:59:37.258Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576777262-te1mo0pej",
+      "timestamp": "2025-12-12T21:59:37.262Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576778344-nsjnhsruu",
+      "timestamp": "2025-12-12T21:59:38.344Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576778499-wf97xoyp1",
+      "timestamp": "2025-12-12T21:59:38.499Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576778784-b3mjcg3im",
+      "timestamp": "2025-12-12T21:59:38.784Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576778886-6ai4sgq32",
+      "timestamp": "2025-12-12T21:59:38.886Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576780242-ktqh3o6rs",
+      "timestamp": "2025-12-12T21:59:40.242Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576781036-y99xkmu6n",
+      "timestamp": "2025-12-12T21:59:41.036Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576781807-iq10mfskl",
+      "timestamp": "2025-12-12T21:59:41.807Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576781809-2jgiyt742",
+      "timestamp": "2025-12-12T21:59:41.809Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576782425-3rdl71krs",
+      "timestamp": "2025-12-12T21:59:42.425Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576782576-4m15iwszj",
+      "timestamp": "2025-12-12T21:59:42.576Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576782910-ftj4k3zfy",
+      "timestamp": "2025-12-12T21:59:42.910Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576782950-53ilqq2sy",
+      "timestamp": "2025-12-12T21:59:42.950Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576783187-bt12a7992",
+      "timestamp": "2025-12-12T21:59:43.187Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576783474-cq7y12a35",
+      "timestamp": "2025-12-12T21:59:43.474Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576783540-sbhws0z90",
+      "timestamp": "2025-12-12T21:59:43.540Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576783622-6b8zbqt32",
+      "timestamp": "2025-12-12T21:59:43.622Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576788742-11eeugxg4",
+      "timestamp": "2025-12-12T21:59:48.742Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576789556-k72uiqfbv",
+      "timestamp": "2025-12-12T21:59:49.556Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576789558-sll5fhgri",
+      "timestamp": "2025-12-12T21:59:49.558Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576789559-ny8jxyzy8",
+      "timestamp": "2025-12-12T21:59:49.559Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576789560-5niv5jgkv",
+      "timestamp": "2025-12-12T21:59:49.560Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576789973-5tz72axpj",
+      "timestamp": "2025-12-12T21:59:49.973Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576790076-vareldkoe",
+      "timestamp": "2025-12-12T21:59:50.076Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576790266-uzmqdu3uy",
+      "timestamp": "2025-12-12T21:59:50.266Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576790728-uvccunuob",
+      "timestamp": "2025-12-12T21:59:50.728Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576790862-fefqpwvx0",
+      "timestamp": "2025-12-12T21:59:50.862Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576791156-c3if6aljh",
+      "timestamp": "2025-12-12T21:59:51.156Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576793741-fkhxk9401",
+      "timestamp": "2025-12-12T21:59:53.741Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576793742-16qi3ueod",
+      "timestamp": "2025-12-12T21:59:53.742Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576793743-8bn92ob8s",
+      "timestamp": "2025-12-12T21:59:53.743Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576793743-axfrzyt4b",
+      "timestamp": "2025-12-12T21:59:53.743Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576793795-vvbgzf9t0",
+      "timestamp": "2025-12-12T21:59:53.795Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576794635-g7b70ifk6",
+      "timestamp": "2025-12-12T21:59:54.635Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576794786-qqdr6f40d",
+      "timestamp": "2025-12-12T21:59:54.786Z",
+      "url": "http://localhost:5000/",
+      "type": "unoptimized_image",
+      "severity": "low",
+      "description": "Potentially unoptimized image: /ourcasts-fish-logo.png",
+      "location": "/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "low",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576794790-t8uozivj1",
+      "timestamp": "2025-12-12T21:59:54.790Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576794790-e4vo26ivs",
+      "timestamp": "2025-12-12T21:59:54.790Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576795124-78qqgcy4k",
+      "timestamp": "2025-12-12T21:59:55.124Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576795125-xpb12h025",
+      "timestamp": "2025-12-12T21:59:55.125Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576795128-62yh1sl7t",
+      "timestamp": "2025-12-12T21:59:55.128Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576795512-2pa2d51i0",
+      "timestamp": "2025-12-12T21:59:55.512Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576795872-8xy27cesh",
+      "timestamp": "2025-12-12T21:59:55.872Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576795873-278f1n8vh",
+      "timestamp": "2025-12-12T21:59:55.873Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576795875-bztkhgay0",
+      "timestamp": "2025-12-12T21:59:55.875Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576795942-et0n61cja",
+      "timestamp": "2025-12-12T21:59:55.942Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576796105-s6vigo837",
+      "timestamp": "2025-12-12T21:59:56.105Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576796204-6mir5wgfr",
+      "timestamp": "2025-12-12T21:59:56.204Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576796279-bb6vy25t5",
+      "timestamp": "2025-12-12T21:59:56.279Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576796423-l6dtzbyg7",
+      "timestamp": "2025-12-12T21:59:56.423Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576796474-z1cjsrf7m",
+      "timestamp": "2025-12-12T21:59:56.474Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576796725-8ilgfawje",
+      "timestamp": "2025-12-12T21:59:56.725Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576796827-jwrvdvtjo",
+      "timestamp": "2025-12-12T21:59:56.827Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576797023-i0bsptodd",
+      "timestamp": "2025-12-12T21:59:57.023Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576797109-28myh049b",
+      "timestamp": "2025-12-12T21:59:57.109Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576797219-n7d640k4f",
+      "timestamp": "2025-12-12T21:59:57.219Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576797239-3yl0rf8hm",
+      "timestamp": "2025-12-12T21:59:57.239Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576797259-fpr5jowog",
+      "timestamp": "2025-12-12T21:59:57.259Z",
+      "url": "http://localhost:5000/",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576798038-16r8smsrv",
+      "timestamp": "2025-12-12T21:59:58.038Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576798041-1je393afc",
+      "timestamp": "2025-12-12T21:59:58.041Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576798472-29sg636z3",
+      "timestamp": "2025-12-12T21:59:58.473Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "unoptimized_image",
+      "severity": "low",
+      "description": "Potentially unoptimized image: /ourcasts-fish-logo.png",
+      "location": "/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "low",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576798491-nlqfdbiq9",
+      "timestamp": "2025-12-12T21:59:58.491Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576799004-oe9tm7qed",
+      "timestamp": "2025-12-12T21:59:59.004Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576799166-fgd0j30lr",
+      "timestamp": "2025-12-12T21:59:59.166Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576799186-ip2dhr19g",
+      "timestamp": "2025-12-12T21:59:59.186Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576799305-0lh0z0x5u",
+      "timestamp": "2025-12-12T21:59:59.305Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576799344-hqoiks6cm",
+      "timestamp": "2025-12-12T21:59:59.344Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576799395-bqswnln5w",
+      "timestamp": "2025-12-12T21:59:59.395Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576799503-vtrdcpb6y",
+      "timestamp": "2025-12-12T21:59:59.503Z",
+      "url": "http://localhost:5000/tournaments",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/tournaments",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576800759-1vnyutrf8",
+      "timestamp": "2025-12-12T22:00:00.759Z",
+      "url": "http://localhost:5000/creeks",
+      "type": "unoptimized_image",
+      "severity": "low",
+      "description": "Potentially unoptimized image: /ourcasts-fish-logo.png",
+      "location": "/creeks",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "low",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576801894-51yyr3iew",
+      "timestamp": "2025-12-12T22:00:01.894Z",
+      "url": "http://localhost:5000/creeks",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "location": "http://localhost:5000/creeks",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576802806-01emoxdxo",
+      "timestamp": "2025-12-12T22:00:02.806Z",
+      "url": "http://localhost:5000/creeks",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/creeks",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576803127-o6yu8avsk",
+      "timestamp": "2025-12-12T22:00:03.127Z",
+      "url": "http://localhost:5000/creeks",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/creeks",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576803212-q9ucdsg3x",
+      "timestamp": "2025-12-12T22:00:03.212Z",
+      "url": "http://localhost:5000/creeks",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/creeks",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576803494-rzt03o7se",
+      "timestamp": "2025-12-12T22:00:03.494Z",
+      "url": "http://localhost:5000/creeks",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/creeks",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576803708-riw0rd39w",
+      "timestamp": "2025-12-12T22:00:03.708Z",
+      "url": "http://localhost:5000/creeks",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "location": "http://localhost:5000/creeks",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576803794-zot5frarp",
+      "timestamp": "2025-12-12T22:00:03.794Z",
+      "url": "http://localhost:5000/creeks",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/creeks",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576803892-en118njaz",
+      "timestamp": "2025-12-12T22:00:03.892Z",
+      "url": "http://localhost:5000/creeks",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/creeks",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576803944-6uu6c7vba",
+      "timestamp": "2025-12-12T22:00:03.944Z",
+      "url": "http://localhost:5000/creeks",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/creeks",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576805259-vba0a1ysm",
+      "timestamp": "2025-12-12T22:00:05.259Z",
+      "url": "http://localhost:5000/casts",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "location": "http://localhost:5000/casts",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576805345-vj2l6eq3m",
+      "timestamp": "2025-12-12T22:00:05.345Z",
+      "url": "http://localhost:5000/casts",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/casts",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576805363-1sys02mhe",
+      "timestamp": "2025-12-12T22:00:05.363Z",
+      "url": "http://localhost:5000/casts",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/casts",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576809558-7lye7wgy7",
+      "timestamp": "2025-12-12T22:00:09.558Z",
+      "url": "http://localhost:5000/casts",
+      "type": "unoptimized_image",
+      "severity": "low",
+      "description": "Potentially unoptimized image: /ourcasts-fish-logo.png",
+      "location": "/casts",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "low",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576809566-82w50btjg",
+      "timestamp": "2025-12-12T22:00:09.566Z",
+      "url": "http://localhost:5000/casts",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "location": "http://localhost:5000/casts",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576809567-yzycaxrt6",
+      "timestamp": "2025-12-12T22:00:09.567Z",
+      "url": "http://localhost:5000/casts",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/casts",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576810211-zxlbj1kfx",
+      "timestamp": "2025-12-12T22:00:10.211Z",
+      "url": "http://localhost:5000/casts",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 404 ()",
+      "location": "http://localhost:5000/casts",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576810260-9wa18enzs",
+      "timestamp": "2025-12-12T22:00:10.261Z",
+      "url": "http://localhost:5000/casts",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 404 ()",
+      "location": "http://localhost:5000/casts",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576810333-kzja0thqq",
+      "timestamp": "2025-12-12T22:00:10.336Z",
+      "url": "http://localhost:5000/casts",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 404 ()",
+      "location": "http://localhost:5000/casts",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576810539-kqgd5wl23",
+      "timestamp": "2025-12-12T22:00:10.539Z",
+      "url": "http://localhost:5000/casts",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/casts",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576810540-807r53fvn",
+      "timestamp": "2025-12-12T22:00:10.540Z",
+      "url": "http://localhost:5000/casts",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/casts",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576810541-itrvcw3ui",
+      "timestamp": "2025-12-12T22:00:10.541Z",
+      "url": "http://localhost:5000/casts",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/casts",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576810542-lu2w9krwu",
+      "timestamp": "2025-12-12T22:00:10.542Z",
+      "url": "http://localhost:5000/casts",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/casts",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576810542-txfoocse2",
+      "timestamp": "2025-12-12T22:00:10.542Z",
+      "url": "http://localhost:5000/casts",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/casts",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576810786-6h3w0lwks",
+      "timestamp": "2025-12-12T22:00:10.786Z",
+      "url": "http://localhost:5000/casts",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 404 ()",
+      "location": "http://localhost:5000/casts",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576811042-fnl2xbyg7",
+      "timestamp": "2025-12-12T22:00:11.042Z",
+      "url": "http://localhost:5000/casts",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/casts",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576811075-ld13a4e3c",
+      "timestamp": "2025-12-12T22:00:11.075Z",
+      "url": "http://localhost:5000/casts",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/casts",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576811805-ab8vef14n",
+      "timestamp": "2025-12-12T22:00:11.805Z",
+      "url": "http://localhost:5000/casts",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/casts",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576811837-kv0d14h5t",
+      "timestamp": "2025-12-12T22:00:11.837Z",
+      "url": "http://localhost:5000/casts",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/casts",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576811843-mdvwfs2k4",
+      "timestamp": "2025-12-12T22:00:11.843Z",
+      "url": "http://localhost:5000/casts",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+      "location": "http://localhost:5000/casts",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576819918-i7oic37ww",
+      "timestamp": "2025-12-12T22:00:19.918Z",
+      "url": "http://localhost:5000/admin",
+      "type": "slow_page_load",
+      "severity": "medium",
+      "description": "Page /admin loads slowly: 10359ms",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    },
+    {
+      "id": "BUG-1765576820215-7wxnizwbf",
+      "timestamp": "2025-12-12T22:00:20.215Z",
+      "url": "http://localhost:5000/admin",
+      "type": "console_error",
+      "severity": "medium",
+      "description": "Console Error: Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "location": "http://localhost:5000/admin",
+      "aiAnalysis": {
+        "summary": "Local analysis: See bug details.",
+        "rootCause": "Manual review required.",
+        "impact": "Unknown",
+        "priority": "medium",
+        "suggestedFix": "See bug description.",
+        "prevention": "Add more tests."
+      }
+    }
+  ],
+  "recommendations": [
+    {
+      "priority": "High",
+      "action": "Optimize page load times and image sizes",
+      "count": 1
+    },
+    {
+      "priority": "Medium",
+      "action": "Improve form validation and user feedback",
+      "count": 3
+    }
+  ],
+  "aiInsights": [
+    {
+      "qualityScore": "Manual review required",
+      "criticalPatterns": [
+        "See bug list"
+      ],
+      "riskLevel": "Unknown",
+      "priorityAreas": [
+        "Review failed tests and critical bugs"
+      ],
+      "testingStrategy": "Continue with automated and manual tests."
+    }
+  ]
+}

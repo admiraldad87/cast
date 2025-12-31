@@ -13,6 +13,17 @@
 
 import { db } from '../server/db.ts';
 import { lureSources, lures, lurePrices } from '../shared/lure-schema.ts';
+import { BRAND_KEYWORDS } from './brand-keywords.ts';
+
+// Utility to extract brand from a lure object using common keywords
+function extractBrand(lureObj) {
+  for (const key of BRAND_KEYWORDS) {
+    if (lureObj[key] && typeof lureObj[key] === 'string' && lureObj[key].trim()) {
+      return lureObj[key].trim();
+    }
+  }
+  return null;
+}
 
 // Major fishing lure brands
 const MAJOR_BRANDS = [
@@ -254,7 +265,11 @@ async function importComprehensiveLures() {
         // Generate lures for this category
         const lureInserts = [];
         for (let j = 0; j < luresPerCategory && totalImported < 50000; j++) {
-          const brand = MAJOR_BRANDS[Math.floor(Math.random() * MAJOR_BRANDS.length)];
+          // Try to extract brand from data, fallback to random major brand
+          let brand = extractBrand(lureData || {});
+          if (!brand) {
+            brand = MAJOR_BRANDS[Math.floor(Math.random() * MAJOR_BRANDS.length)];
+          }
           const name = generateLureName(species, categoryName);
           const basePrice = generatePrice(categoryName);
           const source = insertedSources[Math.floor(Math.random() * insertedSources.length)];

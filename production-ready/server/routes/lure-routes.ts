@@ -172,20 +172,40 @@ router.get('/admin/lures/:id', requireAdmin, async (req, res) => {
       return res.status(400).json({ message: 'Invalid lure ID' });
     }
 
-    const result = await db.execute(sql`
-      SELECT 
-        id, name, brand, model, description, image_url as "imageUrl",
-        price, size, weight, length, color, color_description as "colorDescription",
-        pattern, hook_size as "hookSize", material, manufacturer,
-        buy_url as "buyUrl", article_url as "articleUrl",
-        availability_status as "availabilityStatus",
-        featured, is_active as "isActive",
-        average_rating as "averageRating", review_count as "reviewCount",
-        view_count as "viewCount", created_at as "createdAt",
-        updated_at as "updatedAt", slug
-      FROM lures 
-      WHERE id = ${lureId}
-    `);
+        const result = await db.execute(sql`
+          SELECT 
+            id,
+            name,
+            COALESCE(
+              (SELECT name FROM lure_brands WHERE id = brand_id),
+              manufacturer
+            ) AS brand,
+            description,
+            image_url AS "imageUrl",
+            price,
+            size,
+            weight,
+            length,
+            color,
+            color_description AS "colorDescription",
+            pattern,
+            hook_size AS "hookSize",
+            material,
+            manufacturer,
+            buy_url AS "buyUrl",
+            article_url AS "articleUrl",
+            availability_status AS "availabilityStatus",
+            featured,
+            is_active AS "isActive",
+            average_rating AS "averageRating",
+            review_count AS "reviewCount",
+            view_count AS "viewCount",
+            created_at AS "createdAt",
+            updated_at AS "updatedAt",
+            slug
+          FROM lures 
+          WHERE id = ${lureId}
+        `);
 
     if (result.rows.length === 0) {
       return res.status(404).json({ message: 'Lure not found' });
@@ -207,20 +227,40 @@ router.get('/api/admin/lures', requireAdmin, async (req, res) => {
   try {
     console.log('Admin lures endpoint reached - fetching real data from database');
     
-    const result = await db.execute(sql`
-      SELECT 
-        id, name, brand, model, description, image_url as "imageUrl",
-        price, size, weight, length, color, color_description as "colorDescription",
-        pattern, hook_size as "hookSize", material, manufacturer,
-        buy_url as "buyUrl", article_url as "articleUrl",
-        availability_status as "availabilityStatus",
-        featured, is_active as "isActive",
-        average_rating as "averageRating", review_count as "reviewCount",
-        view_count as "viewCount", created_at as "createdAt",
-        updated_at as "updatedAt", slug
-      FROM lures 
-      ORDER BY id ASC
-    `);
+        const result = await db.execute(sql`
+          SELECT 
+            id,
+            name,
+            COALESCE(
+              (SELECT name FROM lure_brands WHERE id = brand_id),
+              manufacturer
+            ) AS brand,
+            description,
+            image_url AS "imageUrl",
+            price,
+            size,
+            weight,
+            length,
+            color,
+            color_description AS "colorDescription",
+            pattern,
+            hook_size AS "hookSize",
+            material,
+            manufacturer,
+            buy_url AS "buyUrl",
+            article_url AS "articleUrl",
+            availability_status AS "availabilityStatus",
+            featured,
+            is_active AS "isActive",
+            average_rating AS "averageRating",
+            review_count AS "reviewCount",
+            view_count AS "viewCount",
+            created_at AS "createdAt",
+            updated_at AS "updatedAt",
+            slug
+          FROM lures 
+          ORDER BY id ASC
+        `);
     
     console.log(`Successfully fetched ${result.rows.length} lures from database`);
     res.json(result.rows);
@@ -297,11 +337,11 @@ router.get('/lures', async (req, res) => {
       }
     }
 
-    const luresList = await db.select().from(lures)
-      .where(whereConditions.length > 0 ? and(...whereConditions) : undefined)
-      .orderBy(desc(lures.createdAt))
-      .limit(limit)
-      .offset((page - 1) * limit);
+      const luresList = await db.select().from(lures)
+        .where(whereConditions.length > 0 ? and(...whereConditions) : undefined)
+        .orderBy(desc(lures.createdAt))
+        .limit(limit)
+        .offset((page - 1) * limit);
 
     res.json(luresList);
   } catch (error) {

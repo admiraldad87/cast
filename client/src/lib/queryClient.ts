@@ -60,10 +60,7 @@ export async function apiRequest(
     credentials = 'include' 
   } = options;
 
-  // Get token from localStorage if available
-  const token = localStorage.getItem('auth_token');
-  
-  // Make sure we include the token in all requests
+  // Build base request options for session-based auth
   const requestOptions: RequestInit = {
     method,
     headers: {
@@ -71,7 +68,6 @@ export async function apiRequest(
       'Accept': 'application/json',
       'X-Requested-With': 'XMLHttpRequest',
       'X-API-Request': 'true',
-      ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
       ...headers,
     },
     credentials,
@@ -80,7 +76,7 @@ export async function apiRequest(
   
   // Log request info for debugging
   console.log(`API Request: ${method} ${url}`);
-  console.log('Token available:', !!token);
+  console.log('Using session-based auth (no JWT token required)');
 
   const response = await fetch(url, requestOptions);
 
@@ -100,42 +96,36 @@ export async function apiRequest(
       // Check if user has explicitly logged out - if so, don't try to refresh
       const loggedOut = sessionStorage.getItem('logged_out');
       if (loggedOut) {
-        console.log('User logged out, skipping token refresh');
+        console.log('User logged out, skipping session refresh');
         throw new Error(errorMessage);
       }
-      
-      // Try to refresh token automatically only if user hasn't logged out
+
+      // For session-based auth, try a lightweight refresh to see if
+      // the session is still valid, then optionally retry once.
       try {
         const refreshResponse = await fetch('/api/auth/refresh', {
           method: 'POST',
           credentials: 'include',
           headers: {
             'Content-Type': 'application/json',
-            ...(token ? { 'Authorization': `Bearer ${token}` } : {}),
           }
         });
-        
+
         if (refreshResponse.ok) {
-          const refreshData = await refreshResponse.json();
-          if (refreshData.token) {
-            localStorage.setItem('auth_token', refreshData.token);
-            // Retry the original request with new token
-            const retryResponse = await fetch(url, {
-              ...requestOptions,
-              headers: {
-                ...requestOptions.headers,
-                'Authorization': `Bearer ${refreshData.token}`
-              }
-            });
-            if (retryResponse.ok) {
+          console.log('Session refresh succeeded, retrying original request');
+          const retryResponse = await fetch(url, requestOptions);
+          if (retryResponse.ok) {
+            const retryContentType = retryResponse.headers.get('content-type');
+            if (retryContentType && retryContentType.includes('application/json')) {
               return retryResponse.json();
             }
+            return retryResponse;
           }
         }
       } catch (refreshError) {
-        console.log('Token refresh failed:', refreshError);
+        console.log('Session refresh failed:', refreshError);
       }
-      
+
       // Don't use hard redirects - they cause refresh loops
       console.log('Authentication error detected, but not redirecting to prevent loops');
     }

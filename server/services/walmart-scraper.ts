@@ -3,10 +3,12 @@
  * Fetches authentic pricing data for fishing lures from Walmart
  */
 
+
 import axios from 'axios';
 import { db } from '../db';
 import { lures, lureSources, lurePrices } from '../../shared/schema';
 import { eq } from 'drizzle-orm';
+import { SourcePlugin, ScrapedLure } from './source-plugin.js';
 
 interface WalmartProduct {
   itemId: string;
@@ -20,11 +22,56 @@ interface WalmartProduct {
   description?: string;
 }
 
-export class WalmartScraper {
-  private baseUrl = 'https://www.walmart.com';
-  private apiUrl = 'https://www.walmart.com/api';
 
-  constructor() {}
+export class WalmartScraper implements SourcePlugin {
+  readonly name = 'Walmart';
+  readonly baseUrl = 'https://www.walmart.com';
+  private apiUrl = 'https://www.walmart.com/api';
+  async scrapeLures(): Promise<ScrapedLure[]> {
+    // Example: Use a few common lure queries (expand as needed)
+    const queries = ['fishing lure', 'crankbait', 'spinnerbait', 'jig', 'topwater'];
+    const lures: ScrapedLure[] = [];
+    for (const query of queries) {
+      const products = await this.searchLures(query, 20);
+      for (const product of products) {
+        lures.push({
+          name: product.name,
+          brand: product.brand,
+          model: '',
+          price: product.price,
+          description: product.description || product.name,
+          imageUrl: product.imageUrl || '',
+          productUrl: product.url,
+          category: 'Fishing Lures',
+          speciesTarget: 'fish',
+          inStock: product.inStock
+        });
+      }
+      await new Promise(resolve => setTimeout(resolve, 2000));
+    }
+    return lures;
+  }
+
+  async scrapeLureByUrl(productUrl: string): Promise<ScrapedLure | null> {
+    // Extract itemId from URL
+    const match = productUrl.match(/\/ip\/[^/]+\/(\d+)/);
+    if (!match) return null;
+    const itemId = match[1];
+    const product = await this.getProduct(itemId);
+    if (!product) return null;
+    return {
+      name: product.name,
+      brand: product.brand,
+      model: '',
+      price: product.price,
+      description: product.description || product.name,
+      imageUrl: product.imageUrl || '',
+      productUrl: product.url,
+      category: 'Fishing Lures',
+      speciesTarget: 'fish',
+      inStock: product.inStock
+    };
+  }
 
   /**
    * Search for fishing lures on Walmart

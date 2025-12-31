@@ -13,12 +13,12 @@
     "build:client": "vite build",
     "start:production": "NODE_ENV=production PORT=5001 NODE_OPTIONS='--max-old-space-size=8192' node index.js",
     "smoke:daemon": "node scripts/continuous-smoke-check.cjs",
-    "dev:logged": "powershell -File scripts/start-dev-logged.ps1"
+    "dev:logged": "powershell -File scripts/start-dev-logged.ps1",
+    "set-admin-password": "tsx scripts/set-admin-password.ts"
   },
   "dependencies": {
     "@google-cloud/storage": "^7.17.0",
     "@hookform/resolvers": "^3.9.1",
-    "@neondatabase/serverless": "^1.0.1",
     "@paypal/paypal-server-sdk": "^1.1.0",
     "@playwright/test": "^1.53.0",
     "@radix-ui/react-accordion": "^1.2.1",
@@ -69,7 +69,7 @@
     "@types/uuid": "^10.0.0",
     "axios": "^1.9.0",
     "bcrypt": "^5.1.1",
-    "cheerio": "^1.0.0",
+    "cheerio": "^1.1.2",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
     "cmdk": "^1.0.0",
@@ -108,6 +108,8 @@
     "pg": "^8.14.1",
     "playwright": "^1.53.0",
     "playwright-core": "^1.53.0",
+    "puppeteer-extra": "^3.3.6",
+    "puppeteer-extra-plugin-stealth": "^2.11.2",
     "react": "^18.3.1",
     "react-beautiful-dnd": "^13.1.1",
     "react-day-picker": "^8.10.1",

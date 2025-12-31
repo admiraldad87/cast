@@ -8,7 +8,7 @@
 import { chromium } from 'playwright';
 import fs from 'fs/promises';
 import path from 'path';
-import Anthropic from '@anthropic-ai/sdk';
+
 
 class ComprehensiveTestingAgent {
   constructor() {
@@ -26,11 +26,7 @@ class ComprehensiveTestingAgent {
     };
     this.currentUser = null;
     
-    // Initialize Anthropic AI client
-    // the newest Anthropic model is "claude-sonnet-4-20250514" which was released May 14, 2025. Use this by default unless user has already selected claude-3-7-sonnet-20250219
-    this.anthropic = new Anthropic({
-      apiKey: process.env.ANTHROPIC_API_KEY,
-    });
+    // Anthropic AI client removed. All analysis will be local/static.
     this.aiInsights = [];
   }
 
@@ -587,65 +583,24 @@ class ComprehensiveTestingAgent {
       ...bug
     };
     
-    // Get AI analysis of the bug
-    try {
-      const aiAnalysis = await this.analyzeBugWithAI(bugReport);
-      bugReport.aiAnalysis = aiAnalysis;
-      console.log(`🤖 AI Analysis: ${aiAnalysis.summary}`);
-    } catch (error) {
-      console.log('AI analysis failed, continuing with basic bug reporting');
-      bugReport.aiAnalysis = { summary: 'AI analysis unavailable' };
-    }
+    // Local analysis only (no AI)
+    bugReport.aiAnalysis = {
+      summary: 'Local analysis: See bug details.',
+      rootCause: 'Manual review required.',
+      impact: 'Unknown',
+      priority: bug.severity || 'Medium',
+      suggestedFix: 'See bug description.',
+      prevention: 'Add more tests.'
+    };
     
     this.bugs.push(bugReport);
     console.log(`🐛 Bug found: ${bug.type} - ${bug.description}`);
   }
 
-  async analyzeBugWithAI(bug) {
-    try {
-      const prompt = `Analyze this web application bug and provide detailed insights:
 
-Bug Type: ${bug.type}
-Description: ${bug.description}
-Location: ${bug.url || 'Unknown'}
-Severity: ${bug.severity || 'Unknown'}
-Stack Trace: ${bug.stack || 'None'}
-
-As an expert QA engineer, please provide:
-1. Root cause analysis
-2. Impact assessment
-3. Priority level (Critical/High/Medium/Low)
-4. Suggested fix approach
-5. Prevention strategies
-
-Respond in JSON format with keys: summary, rootCause, impact, priority, suggestedFix, prevention`;
-
-      const response = await this.anthropic.messages.create({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 1024,
-        messages: [{
-          role: 'user',
-          content: prompt
-        }]
-      });
-
-      return JSON.parse(response.content[0].text);
-    } catch (error) {
-      return {
-        summary: 'AI analysis unavailable',
-        rootCause: 'Unable to analyze',
-        impact: 'Unknown',
-        priority: bug.severity || 'Medium',
-        suggestedFix: 'Manual investigation required',
-        prevention: 'Regular testing recommended'
-      };
-    }
-  }
 
   async generateReport() {
-    // Generate AI-powered insights for the overall test session
-    const aiInsights = await this.generateAIInsights();
-    
+    // Local insights only (no AI)
     const report = {
       timestamp: new Date().toISOString(),
       testResults: this.testResults,
@@ -658,106 +613,105 @@ Respond in JSON format with keys: summary, rootCause, impact, priority, suggeste
       },
       bugs: this.bugs,
       recommendations: this.generateRecommendations(),
-      aiInsights: aiInsights
+      aiInsights: [{
+        qualityScore: 'Manual review required',
+        criticalPatterns: ['See bug list'],
+        riskLevel: 'Unknown',
+        priorityAreas: ['Review failed tests and critical bugs'],
+        testingStrategy: 'Continue with automated and manual tests.'
+      }]
     };
-    
-    // Save report
-    const filename = `comprehensive-test-report-${Date.now()}.json`;
-    await fs.writeFile(`testing-agent/reports/${filename}`, JSON.stringify(report, null, 2));
-    
-    console.log(`📊 Report generated: ${filename}`);
+
+    // Save report to database
+    const reportId = `comprehensive-${Date.now()}`;
+    try {
+      const pg = await import('pg');
+      const { Client } = pg.default || pg;
+
+      const client = new Client({
+        host: 'localhost',
+        port: 5432,
+        database: 'ourcasts',
+        user: 'ourcasts',
+        password: 'QWasZX123!',
+      });
+
+      await client.connect();
+
+      await client.query(`
+        INSERT INTO testing_reports (report_id, timestamp, test_type, instructions, bugs_found, total_tests, success_rate, report_data)
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        ON CONFLICT (report_id) DO UPDATE SET
+          timestamp = EXCLUDED.timestamp,
+          bugs_found = EXCLUDED.bugs_found,
+          total_tests = EXCLUDED.total_tests,
+          success_rate = EXCLUDED.success_rate,
+          report_data = EXCLUDED.report_data
+      `, [
+        reportId,
+        new Date(),
+        'comprehensive_endpoint_testing',
+        'Automated comprehensive testing of all features',
+        report.bugSummary.total,
+        report.testResults.total,
+        report.testResults.total > 0 ? Math.round((report.testResults.passed / report.testResults.total) * 100) : 0,
+        JSON.stringify(report)
+      ]);
+
+      await client.end();
+      console.log(`📊 Report saved to database: ${reportId}`);
+    } catch (dbError) {
+      console.error('Failed to save report to database:', dbError);
+      // Fallback to file saving
+      const filename = `comprehensive-test-report-${Date.now()}.json`;
+      await fs.writeFile(`testing-agent/reports/${filename}`, JSON.stringify(report, null, 2));
+      console.log(`📊 Report saved to file (fallback): ${filename}`);
+    }
+
     return report;
   }
 
-  async generateAIInsights() {
-    try {
-      const bugSummary = this.bugs.map(bug => ({
-        type: bug.type,
-        severity: bug.severity,
-        description: bug.description,
-        aiAnalysis: bug.aiAnalysis?.summary || 'No AI analysis'
-      }));
 
-      const prompt = `Analyze this comprehensive testing session for a fishing platform application:
-
-Test Results:
-- Passed: ${this.testResults.passed}
-- Failed: ${this.testResults.failed}
-- Warnings: ${this.testResults.warnings}
-- Total: ${this.testResults.total}
-
-Bugs Found: ${JSON.stringify(bugSummary, null, 2)}
-
-As a senior QA architect, provide:
-1. Overall application quality assessment
-2. Critical patterns in the bugs found
-3. Risk assessment for production deployment
-4. Top 3 priority areas for improvement
-5. Recommended testing strategy for future cycles
-
-Respond in JSON format with keys: qualityScore (1-10), criticalPatterns, riskLevel (Low/Medium/High/Critical), priorityAreas, testingStrategy`;
-
-      const response = await this.anthropic.messages.create({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 1500,
-        messages: [{
-          role: 'user',
-          content: prompt
-        }]
-      });
-
-      return JSON.parse(response.content[0].text);
-    } catch (error) {
-      return {
-        qualityScore: 'Unable to assess',
-        criticalPatterns: ['AI analysis unavailable'],
-        riskLevel: 'Unknown',
-        priorityAreas: ['Manual review required'],
-        testingStrategy: 'Continue with current testing approach'
-      };
-    }
-  }
 
   async generateSmartTestCases() {
-    try {
-      const prompt = `Generate intelligent test cases for a comprehensive fishing platform with these features:
-- User authentication and profiles
-- Tournament management and registration
-- Cast submissions with photo verification
-- Lure comparison and price tracking
-- Payment processing (PayPal, Stripe, BASS COINS)
-- Real-time chat and notifications
-- Admin dashboard and user management
-
-Create 5 sophisticated test scenarios that would catch edge cases and real-world issues. 
-Each test should include:
-1. Test name
-2. Detailed steps
-3. Expected behavior
-4. Potential failure points
-5. Business impact if bugs exist
-
-Respond in JSON format as an array of test objects.`;
-
-      const response = await this.anthropic.messages.create({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 2000,
-        messages: [{
-          role: 'user',
-          content: prompt
-        }]
-      });
-
-      return JSON.parse(response.content[0].text);
-    } catch (error) {
-      return [{
+    // Static/deterministic test cases (no AI)
+    return [
+      {
         name: 'Basic functionality test',
         steps: ['Navigate to home page', 'Verify page loads'],
         expectedBehavior: 'Page should load without errors',
         failurePoints: ['Network issues', 'Server errors'],
         businessImpact: 'Users cannot access the application'
-      }];
-    }
+      },
+      {
+        name: 'Authentication test',
+        steps: ['Go to login page', 'Enter credentials', 'Submit form'],
+        expectedBehavior: 'User is logged in and redirected',
+        failurePoints: ['Invalid credentials', 'Server error'],
+        businessImpact: 'Users cannot log in'
+      },
+      {
+        name: 'Tournament creation test',
+        steps: ['Go to tournaments', 'Click create', 'Submit empty form'],
+        expectedBehavior: 'Validation errors are shown',
+        failurePoints: ['No validation', 'Form submits with missing data'],
+        businessImpact: 'Bad data in tournaments'
+      },
+      {
+        name: 'Cast submission test',
+        steps: ['Go to submit cast', 'Try to submit with no data'],
+        expectedBehavior: 'Validation errors are shown',
+        failurePoints: ['No validation', 'Form submits with missing data'],
+        businessImpact: 'Bad data in casts'
+      },
+      {
+        name: 'Admin panel access test',
+        steps: ['Go to /admin', 'Check for dashboard'],
+        expectedBehavior: 'Admin dashboard loads',
+        failurePoints: ['Access denied', 'Page error'],
+        businessImpact: 'Admins cannot manage site'
+      }
+    ];
   }
 
   async executeSmartTestCase(testCase) {

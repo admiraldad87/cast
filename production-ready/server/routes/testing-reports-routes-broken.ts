@@ -702,7 +702,14 @@ router.get('/admin/api/reports', async (req, res) => {
     const reports = await manager.getAllReports();
     res.json(reports);
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    console.error('Error in GET /admin/api/reports:', error);
+    // In development, expose stack to aid debugging and return safe fallback
+    if (process.env.NODE_ENV !== 'production') {
+      return res.status(500).json({ error: error.message, stack: error.stack, hint: 'TestingReportsManager.getAllReports failed' });
+    }
+
+    // In production, avoid leaking internals but return a safe empty list
+    return res.status(500).json({ error: 'Internal Server Error' });
   }
 });
 

@@ -22,9 +22,17 @@ router.get('/api/creeks', async (req, res) => {
     const { getCachedCreeks } = await import('../utils/creek-cache');
     
     // Get cached creeks (or fresh if not cached)
-    const allCreeks = await getCachedCreeks();
-    
-    res.json(allCreeks);
+    try {
+      const allCreeks = await getCachedCreeks();
+      return res.json(allCreeks);
+    } catch (err: any) {
+      // Fallback to a safe, minimal query if any error occurs (schema mismatch or otherwise)
+      console.warn('getCachedCreeks failed, falling back to minimal creeks query:', err && (err.message || err));
+      const minimalCreeks = await db
+        .select({ id: sql`id`, usgs_id: sql`usgs_id`, name: sql`name`, state_code: sql`state_code`, county_name: sql`county_name` })
+        .from(creeks as any);
+      return res.json(minimalCreeks.map((c: any) => ({ id: c.id, usgsId: c.usgs_id, name: c.name, stateCode: c.state_code, countyName: c.county_name })));
+    }
   } catch (error) {
     console.error('Error fetching all creeks:', error);
     res.status(500).json({ error: 'Failed to fetch creeks' });

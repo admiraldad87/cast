@@ -596,6 +596,21 @@ export const userTutorialProgressRelations = relations(userTutorialProgress, ({ 
   }),
 }));
 
+export const testingReports = pgTable("testing_reports", {
+  id: serial("id").primaryKey(),
+  reportId: text("report_id").unique().notNull(),
+  timestamp: timestamp("timestamp").defaultNow(),
+  testType: text("test_type").notNull(),
+  instructions: text("instructions"),
+  bugsFound: integer("bugs_found").default(0),
+  totalTests: integer("total_tests").default(0),
+  successRate: decimal("success_rate", { precision: 5, scale: 2 }),
+  reportData: jsonb("report_data").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const testingReportsRelations = relations(testingReports, ({}) => ({}));
+
 export type Tutorial = InferModel<typeof tutorials>;
 export type TutorialStep = InferModel<typeof tutorialSteps>;
 export type UserTutorialProgress = InferModel<typeof userTutorialProgress>;
